@@ -1714,136 +1714,153 @@ p=2*(far+nr)/(far-nr)-(2*far*nr)/(far-nr)
 
 */
 
-#if 0
-#include "cmds.h"
 
-static void C_toggle_texture(void)
-{
-   if ((S_GL_vport->mode&M_MODE)==M_TEXTURE)
-      SetMode(S_GL_vport,(S_GL_vport->mode&~M_MODE)|M_WIRE);
-   else
-      SetMode(S_GL_vport,(S_GL_vport->mode&~M_MODE)|M_TEXTURE);
-   Cmd_SetRedraw(1);
-}
-static void C_toggle_flat(void)
-{
-   if ((S_GL_vport->mode&M_MODE)==M_FLAT)
-      SetMode(S_GL_vport,(S_GL_vport->mode&~M_MODE)|M_WIRE);
-   else
-      SetMode(S_GL_vport,(S_GL_vport->mode&~M_MODE)|M_FLAT);
-   Cmd_SetRedraw(1);
-}
+#include "quest/qfunc.h"
 
-static void C_toggle_3d(void)
-{
-   if (S_GL_vport->mode&M_2D)
-      SetMode(S_GL_vport,(S_GL_vport->mode&M_MODE)|M_3D);
-   else
-      SetMode(S_GL_vport,(S_GL_vport->mode&M_MODE)|M_2D);
-   Cmd_SetRedraw(1);
-}
 
-static void C_toggle_grid(void)
+static void C_gl_toggle_texture(void)
 {
-   switch (S_GL_vport->grid_type)
-   {
-   default:
-   case GRID_NONE:
-      S_GL_vport->grid_type=GRID_NORMAL;
-      break;
-   case GRID_NORMAL:
-      S_GL_vport->grid_type=GRID_NONE; /* TODO: make GRID_SPECIAL work */
-      break;
-   case GRID_SPECIAL:
-      S_GL_vport->grid_type=GRID_NONE;
-      break;
-   }
-   Cmd_SetRedraw(1);
+	if ((S_GL_vport->mode&M_MODE)==M_TEXTURE)
+		SetMode(S_GL_vport,(S_GL_vport->mode&~M_MODE)|M_WIRE);
+	else
+		SetMode(S_GL_vport,(S_GL_vport->mode&~M_MODE)|M_TEXTURE);
+	S_R_SetUpdate(R_UPDATE_CURRENT);
 }
+static func_t F_gl_toggle_texture=
+{"gl.toggle_texture",FUNC_VOID,{fv:C_gl_toggle_texture},NULL,NULL,0,
+{"Toggle textured view in current viewport."}};
 
-#include "fe/3d.h"
-#include "fe/sys.h"
-static void C_profile(void)
+
+static void C_gl_toggle_flat(void)
 {
-   gl_viewport_t *v=S_GL_vport;
-   int i;
-   double et;
+	if ((S_GL_vport->mode&M_MODE)==M_FLAT)
+		SetMode(S_GL_vport,(S_GL_vport->mode&~M_MODE)|M_WIRE);
+	else
+		SetMode(S_GL_vport,(S_GL_vport->mode&~M_MODE)|M_FLAT);
+	S_R_SetUpdate(R_UPDATE_CURRENT);
+}
+static func_t F_gl_toggle_flat=
+{"gl.toggle_flat",FUNC_VOID,{fv:C_gl_toggle_flat},NULL,NULL,0,
+{"Toggle flat-shaded view in current viewport."}};
+
+
+static void C_gl_toggle_3d(void)
+{
+	if (S_GL_vport->mode&M_2D)
+		SetMode(S_GL_vport,(S_GL_vport->mode&M_MODE)|M_3D);
+	else
+		SetMode(S_GL_vport,(S_GL_vport->mode&M_MODE)|M_2D);
+	S_R_SetUpdate(R_UPDATE_CURRENT);
+}
+static func_t F_gl_toggle_3d=
+{"gl.toggle_3d",FUNC_VOID,{fv:C_gl_toggle_3d},NULL,NULL,0,
+{"Toggle 2d/3d view in current viewport."}};
+
+
+static void C_gl_toggle_grid(void)
+{
+	switch (S_GL_vport->grid_type)
+	{
+	default:
+	case GRID_NONE:
+		S_GL_vport->grid_type=GRID_NORMAL;
+		break;
+	case GRID_NORMAL:
+		S_GL_vport->grid_type=GRID_NONE; /* TODO: make GRID_SPECIAL work? */
+		break;
+	case GRID_SPECIAL:
+		S_GL_vport->grid_type=GRID_NONE;
+		break;
+	}
+	S_R_SetUpdate(R_UPDATE_CURRENT);
+}
+static func_t F_gl_toggle_grid=
+{"gl.toggle_grid",FUNC_VOID,{fv:C_gl_toggle_grid},NULL,NULL,0,
+{"Toggle grid type in current viewport."}};
+
+
+#include "quest/fe/3d.h"
+#include "quest/fe/sys.h"
+static void C_gl_profile(void)
+{
+	gl_viewport_t *v=S_GL_vport;
+	int i;
+	double et;
 #define NUM 100
 
-   v->vp.camera_pos.x=75;
-   v->vp.camera_pos.y=500;
-   v->vp.camera_pos.z=150;
+	v->vp.camera_pos.x=75;
+	v->vp.camera_pos.y=500;
+	v->vp.camera_pos.z=150;
 
-   v->vp.rot.z=0;
+	v->vp.rot.z=0;
 
-   et=Sys_Time();
-   for (i=0;i<NUM;i++)
-   {
-      v->vp.rot.z+=11;
-      S_UpdateCurViewport();
-   }
-   et=Sys_Time()-et;
-   printf("gl.profile: %g secs, %g secs/frame\n",
-      et,et/(double)NUM);
+	et=Sys_Time();
+	for (i=0;i<NUM;i++)
+	{
+		v->vp.rot.z+=11;
+		S_UpdateCurViewport();
+	}
+	et=Sys_Time()-et;
+	printf("gl.profile: %g secs, %g secs/frame\n",
+		et,et/(double)NUM);
 #undef NUM
 }
+static func_t F_gl_profile=
+{"gl.profile",FUNC_VOID,{fv:C_gl_profile},NULL,NULL,0,
+{"Profile the OpenGL renderer"}};
 
-cmd_reg_t gl_cmds[]={
-{"gl.toggle_3d"     ,C_toggle_3d     ,{"View/Toggle 3d"     ,"f"},{},"Toggle 2d/3d view in current viewport."},
-{"gl.toggle_texture",C_toggle_texture,{"View/Toggle texture","t"},{},"Toggle textured view in current viewport."},
-{"gl.toggle_flat"   ,C_toggle_flat   ,{"View/Toggle flat"   ,"alt+h"},{},"Toggle flat-shaded view in current viewport."},
-{"gl.toggle_grid"   ,C_toggle_grid   ,{"View/Toggle grid"   ,"g"},{},"Toggle grid type in current viewport."},
 
-{"gl.profile",C_profile,{"Misc/Debug/Profile","control+alt+p"},{},"Profile the OpenGL renderer"},
-};
-#endif
+static func_t *funcs[]={
+	&F_gl_profile,&F_gl_toggle_grid,&F_gl_toggle_3d,
+	&F_gl_toggle_flat,&F_gl_toggle_texture};
+
 
 void S_GL_InitRender(void)
 {
-   int i;
+	int i;
 
-#if 0 /* TODO! */
-   Cmd_Register(NULL,gl_cmds,sizeof(gl_cmds));
-#endif
+	Func_Register(NULL,funcs,sizeof(funcs));
+
 	cv_gl_curve_subdivide=Cfg_DefVar(config_fe,
 		"gl.curve_subdivide","3",
 		"How many times should curves be subdivided (higher values give "
-		 "better quality, but lower speed).");
+		"better quality, but lower speed).");
 	cv_gl_use_display_lists=Cfg_DefVar(config_fe,
 		"gl.use_display_lists","1",
 		"Use display lists to speed up rendering.");
 
-   for (i=1;i<M_MAX_MODE;i++)
-      list[i]=glGenLists(1);
-   memset(valid,0,sizeof(valid));
+	for (i=1;i<M_MAX_MODE;i++)
+		list[i]=glGenLists(1);
+	memset(valid,0,sizeof(valid));
    
-   {
-      char buf[128],cbuf[64];
-      int i;
-      config_var_t *cv;
-      float f[4];
+	{
+		char buf[128],cbuf[64];
+		int i;
+		config_var_t *cv;
+		float f[4];
 
-      for (i=0;i<C_MAX;i++)
-      {
-         sprintf(buf,"gl.color.%s",colors[i].name);
-         sprintf(cbuf,"%0.3f %0.3f %0.3f %0.3f",
-            colors[i].c[0],colors[i].c[1],colors[i].c[2],colors[i].c[3]);
-         cv=Cfg_DefVar(config_fe,buf,cbuf,colors[i].desc);
-         if (sscanf(cv->s,"%f %f %f %f",&f[0],&f[1],&f[2],&f[3])==4)
-         {
-            colors[i].c[0]=f[0];
-            colors[i].c[1]=f[1];
-            colors[i].c[2]=f[2];
-            colors[i].c[3]=f[3];
-         }
-      }
-   }
+		for (i=0;i<C_MAX;i++)
+		{
+			sprintf(buf,"gl.color.%s",colors[i].name);
+			sprintf(cbuf,"%0.3f %0.3f %0.3f %0.3f",
+				colors[i].c[0],colors[i].c[1],colors[i].c[2],colors[i].c[3]);
+
+			cv=Cfg_DefVar(config_fe,buf,cbuf,colors[i].desc);
+			if (sscanf(cv->s,"%f %f %f %f",&f[0],&f[1],&f[2],&f[3])==4)
+			{
+				colors[i].c[0]=f[0];
+				colors[i].c[1]=f[1];
+				colors[i].c[2]=f[2];
+				colors[i].c[3]=f[3];
+			}
+		}
+	}
 }
 
 void S_GL_DoneRender(void)
 {
-   int i;
-   for (i=1;i<M_MAX_MODE;i++)
-      glDeleteLists(list[i],1);
+	int i;
+	for (i=1;i<M_MAX_MODE;i++)
+		glDeleteLists(list[i],1);
 }
 
