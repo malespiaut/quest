@@ -170,6 +170,8 @@ typedef struct entity_s
 
    struct entity_s *disp;
 
+   struct eclass_s *eclass;
+
    int drawn; /* often the only renderer field, avoid having to allocate
                  another structure */
    struct S_r_entity_s *r;

@@ -11,6 +11,7 @@ ALL_OBJECTS= \
 	edit.o \
 	edprim.o \
 	edsel.o \
+	entclass.o \
 	entity.o \
 	game.o \
 	geom.o \
@@ -57,6 +58,7 @@ ALL_OBJECTS= \
 	gtk/g_toolbar.o \
 	gtk/g_popup.o \
 	gtk/unixext.o \
+	gtk/dir.o \
 	\
 	gtk/gl/g_int.o \
 	gtk/gl/g_3d.o \

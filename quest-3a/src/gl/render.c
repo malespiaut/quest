@@ -19,6 +19,7 @@
 #include "brush.h"
 #include "camera.h"
 #include "config.h"
+#include "entclass.h"
 #include "geom.h"
 #include "matrix.h"
 #include "memory.h"
@@ -359,11 +360,16 @@ static void Wire_Draw(void)
       entity_t *e;
       esel_t *es;
 
-      /* TODO */
-      glColor4f(0.8,0.8,0.8,1.0);
       for (e=M.VEntityHead;e;e=e->VNext)
          if (e->drawn==1)
+         {
+            glColor4f(
+               e->eclass->color[0],
+               e->eclass->color[1],
+               e->eclass->color[2],
+               1.0);
             Wire_Ent(e);
+         }
       FOR_EACH_SEL
       {
          if ((s->flags&SEL_DRAW)!=SEL_DRAW)
@@ -488,8 +494,7 @@ static void Tex_BSel(brush_t *b)
 
 static void Tex_Ent(entity_t *e)
 {
-   /* TODO */
-   glColor4f(1,0,0,1);
+   glColor4f(e->eclass->color[0],e->eclass->color[1],e->eclass->color[2],1);
    if (e->num_brushes)
    {
       Wire_Ent(e);
@@ -823,6 +828,8 @@ void S_GL_Render(gl_viewport_t *v)
       glClear(GL_COLOR_BUFFER_BIT);
    else
       glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT);
+
+   if (!M.valid) return;
 
    {
       if (v->mode&M_2D && v->vp.axis_aligned && v->grid_type==GRID_NORMAL)

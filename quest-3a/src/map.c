@@ -12,6 +12,7 @@
 #include "brush.h"
 #include "camera.h"
 #include "config.h"
+#include "entclass.h"
 #include "game.h"
 #include "geom.h"
 #include "quest.h"
@@ -238,6 +239,8 @@ void Map_Unload(void)
    M.modified=0;
    M.mapfilename[0]=0;
    S_SetMapName(NULL);
+
+   M.valid=0;
 }
 
 void Map_New(void)
@@ -263,6 +266,7 @@ void Map_New(void)
    Undo_Clear();
    M.modified=0;
    S_SetMapName(NULL);
+   M.valid=1;
    InitViewports();
    Map_Update();
 }
@@ -330,6 +334,7 @@ int Map_Load(const char *fname)
       Map_New();
       return 0;
    }
+   M.valid=1;
    Map_SetName(fname);
    Map_Update();
    M.modified=0;
@@ -405,19 +410,14 @@ void Map_UpdateVLists(void)
 
       for (e=M.VEntityHead;e;e=e->VNext)
       {
-         /* TODO: lookup the classname and get size, color and model to draw
-         from there */
          if (GetKeyValue(e,"origin")!=NULL)
          {
             double cx,cy,cz;
             cx=cy=cz=0;
             sscanf(GetKeyValue(e,"origin"),"%lf %lf %lf",&cx,&cy,&cz);
             e->center.x=cx; e->center.y=cy; e->center.z=cz;
-            e->min.x=cx-16;  e->min.y=cy-16;  e->min.z=cz-16;
-            e->max.x=cx+16;  e->max.y=cy+16;  e->max.z=cz+16;
-
-            /* Not necessarily true, but since we only use these fields for
-            rendering and selecting, there should't be any problems. */
+            e->min.x=cx+e->eclass->min.x;  e->min.y=cy+e->eclass->min.y;  e->min.z=cz+e->eclass->min.z;
+            e->max.x=cx+e->eclass->max.x;  e->max.y=cy+e->eclass->max.y;  e->max.z=cz+e->eclass->max.z;
          }
          else
          {

@@ -18,6 +18,7 @@ See legal.txt for more information.
 
 #include "entity.h"
 
+#include "entclass.h"
 #include "memory.h"
 #include "quest.h"
 #include "s_error.h"
@@ -140,6 +141,10 @@ int E_Size(const entity_t *e)
 
 void E_Update(entity_t *e)
 {
+   const char *c=GetKeyValue(e,"classname");
+   if (!c || !(e->eclass=FindClass(c)))
+      e->eclass=&eclass_dummy;
+      
    S_R_EntityUpdate(e);
 }
 
