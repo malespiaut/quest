@@ -215,7 +215,7 @@ static void NewViewport(int x,int y,int first)
 #include "plugin.h"
 static void Plugin_Init(void);
 static plugin_t g_3d_plugin=
-{Plugin_Init,"basic/gtk_3d","Fundamental viewport commands (GTK)."};
+{{Plugin_Init},{"basic/gtk_3d","Fundamental viewport commands (GTK)."}};
 
 
 void S_InitViewports(void)

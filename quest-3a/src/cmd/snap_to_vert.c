@@ -161,19 +161,11 @@ static cmd_reg_t cmds[]={
 },
 };
 
-static void Init(void)
-{
-   Cmd_Register(cmds,sizeof(cmds));
-}
-
 #include "plugin.h"
+PLUGIN_HEAD
 
 static plugin_t plugin=
-{Init,"basic/snap_to_vertex","Snap to a vertex."};
+{{Init},{"basic/snap_to_vertex","Command to snap to a vertex."}};
 
-static void Register(void) __attribute__ ((constructor));
-static void Register(void)
-{
-   Plugin_Register(&plugin);
-}
+PLUGIN_FOOT_CMDS
 

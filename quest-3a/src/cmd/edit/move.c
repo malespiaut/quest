@@ -53,7 +53,7 @@ static const char help[]=
 "they will also be moved. If a brush is part of a selected entity, and is "
 "selected itself, it will only be moved once.";
 
-static cmd_reg_t move_cmds[]={
+static cmd_reg_t cmds[]={
 {"edit.move_left"    ,C_move_left    ,{NULL,"shift+left"     },{0,"edit.move"},"Moves selection left."     ,help},
 {"edit.move_right"   ,C_move_right   ,{NULL,"shift+right"    },{0,"edit.move"},"Moves selection right."    ,help},
 {"edit.move_up"      ,C_move_up      ,{NULL,"shift+up"       },{0,"edit.move"},"Moves selection up."       ,help},
@@ -62,19 +62,11 @@ static cmd_reg_t move_cmds[]={
 {"edit.move_backward",C_move_backward,{NULL,"shift+page-down"},{0,"edit.move"},"Moves selection backwards.",help},
 };
 
-static void Init(void)
-{
-   Cmd_Register(move_cmds,sizeof(move_cmds));
-}
-
 #include "plugin.h"
+PLUGIN_HEAD
 
-static plugin_t move=
-{Init,"basic/edit/move","Fundamental selection movement commands."};
+static plugin_t plugin=
+{{Init},{"basic/edit/move","Fundamental selection movement commands."}};
 
-static void Register(void) __attribute__ ((constructor));
-static void Register(void)
-{
-   Plugin_Register(&move);
-}
+PLUGIN_FOOT_CMDS
 

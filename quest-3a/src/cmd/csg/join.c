@@ -208,19 +208,12 @@ static cmd_reg_t cmds[]={
 },
 };
 
-static void Init(void)
-{
-   Cmd_Register(cmds,sizeof(cmds));
-}
-
 #include "plugin.h"
 
-static plugin_t plugin=
-{Init,"basic/csg/join","CSG join command."};
+PLUGIN_HEAD
 
-static void Register(void) __attribute__ ((constructor));
-static void Register(void)
-{
-   Plugin_Register(&plugin);
-}
+static plugin_t plugin=
+{{Init},{"basic/csg/join","CSG join command."}};
+
+PLUGIN_FOOT_CMDS
 

@@ -415,6 +415,8 @@ and you usually don't have that many of them.
    M.modified=1;
 
 #if DEBUG
+   {
+   undo_object_t *o;
    printf("Undo_Done: '%s'\n",CurUndo->name);
    printf("  Brushes: ");
    for (o=CurUndo->b;o;o=o->Next) printf("(%i:%i) ",o->type,o->u);
@@ -427,6 +429,7 @@ and you usually don't have that many of them.
    printf("\n");
 
    printf("  Size: %i\n",Undo_Size(CurUndo));
+   }
 #endif
 
    CurUndo=NULL;
@@ -629,6 +632,6 @@ void Undo_Init(void)
       "Maximum amount of memory spent on undo information, in kb. undo.max_levels also applies. "
       "If undo.min_levels is set, the maximum might be exceeded. Set to 0 for no maximum (not recommended).");
 
-   Cmd_Register(undo_cmds,sizeof(undo_cmds));
+   Cmd_Register(NULL,undo_cmds,sizeof(undo_cmds));
 }
 

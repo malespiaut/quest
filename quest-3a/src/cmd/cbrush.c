@@ -280,7 +280,7 @@ static void C_torus  (void) { CreateBrush(PRIM_TORUS  ); }
 
 
 /* TODO: document */
-static cmd_reg_t cbrush_cmds[]={
+static cmd_reg_t cmds[]={
 {"brush.create.cube",C_brush_create_cube,{"Brush/Create/Cube"   },{},"Create a cube."},
 {"brush.create.room",C_brush_create_room,{"Brush/Create/Room..."},{},"Create a room."},
 
@@ -292,20 +292,12 @@ static cmd_reg_t cbrush_cmds[]={
 {"brush.create.torus"  ,C_torus  ,{"Brush/Create/Torus..."       },{},"Create a torus."        },
 };
 
-static void Init(void)
-{
-   Cmd_Register(cbrush_cmds,sizeof(cbrush_cmds));
-}
-
-
 #include "plugin.h"
 
-static plugin_t cbrush=
-{Init,"basic/cbrush","Brush creation (cube, room)."};
+PLUGIN_HEAD
 
-static void Register(void) __attribute__ ((constructor));
-static void Register(void)
-{
-   Plugin_Register(&cbrush);
-}
+static plugin_t plugin=
+{{Init},{"basic/cbrush","Brush creation (cube, room, etc.)."}};
+
+PLUGIN_FOOT_CMDS
 

@@ -35,19 +35,11 @@ static cmd_reg_t cmds[]={
 {"texture.scale.inc_y",C_s_iy,{NULL,"control+shift+down" },{0,"texture.scale"},"Increase y scale of selected texdefs."},
 };
 
-static void Init(void)
-{
-   Cmd_Register(cmds,sizeof(cmds));
-}
-
 #include "plugin.h"
+PLUGIN_HEAD
 
 static plugin_t plugin=
-{Init,"basic/texmove","Commands to move and scale textures on faces."};
+{{Init},{"basic/texmove","Commands to move and scale textures on faces."}};
 
-static void Register(void) __attribute__ ((constructor));
-static void Register(void)
-{
-   Plugin_Register(&plugin);
-}
+PLUGIN_FOOT_CMDS
 

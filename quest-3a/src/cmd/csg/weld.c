@@ -272,19 +272,11 @@ static cmd_reg_t cmds[]={
 {"csg.weld",C_weld,{"Brush/CSG/Weld","w"},{},"CSG weld",NULL},
 };
 
-static void Init(void)
-{
-   Cmd_Register(cmds,sizeof(cmds));
-}
-
 #include "plugin.h"
+PLUGIN_HEAD
 
 static plugin_t plugin=
-{Init,"basic/csg/weld","CSG weld command."};
+{{Init},{"basic/csg/weld","CSG weld command."}};
 
-static void Register(void) __attribute__ ((constructor));
-static void Register(void)
-{
-   Plugin_Register(&plugin);
-}
+PLUGIN_FOOT_CMDS
 

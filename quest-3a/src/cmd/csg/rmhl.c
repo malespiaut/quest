@@ -204,19 +204,11 @@ static cmd_reg_t cmds[]={
 {"csg.room",C_room,{"Brush/CSG/Room","r"},{},"CSG room",NULL},
 };
 
-static void Init(void)
-{
-   Cmd_Register(cmds,sizeof(cmds));
-}
-
 #include "plugin.h"
+PLUGIN_HEAD
 
 static plugin_t plugin=
-{Init,"basic/csg/intersect","CSG make hollow/room command."};
+{{Init},{"basic/csg/rmhl","CSG make hollow/room command."}};
 
-static void Register(void) __attribute__ ((constructor));
-static void Register(void)
-{
-   Plugin_Register(&plugin);
-}
+PLUGIN_FOOT_CMDS
 

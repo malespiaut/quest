@@ -173,19 +173,11 @@ static cmd_reg_t cmds[]={
 {"entity.edit",C_edit,{"Entity/Edit...","control+e"},{},"Edit the selected entities and the entities of the selected brushes."},
 };
 
-static void Init(void)
-{
-   Cmd_Register(cmds,sizeof(cmds));
-}
-
 #include "plugin.h"
+PLUGIN_HEAD
 
 static plugin_t plugin=
-{Init,"basic/entity","Basic entity commands."};
+{{Init},{"basic/entity","Basic entity commands."}};
 
-static void Register(void) __attribute__ ((constructor));
-static void Register(void)
-{
-   Plugin_Register(&plugin);
-}
+PLUGIN_FOOT_CMDS
 

@@ -367,6 +367,12 @@ static cmd_reg_t quake1_cmds[]={
 };
 
 
+#include "plugin.h"
+PLUGIN_HEAD
+
+static plugin_t plugin=
+{{Init},{"games/quake","Game plugin for Quake I and games/mods based on it (e.g. Hexen 2)."}};
+
 static void Init(void)
 {
    cv_wad_path=Cfg_DefVar("quake1.wad_path","/mnt/msdos_d/quake/id1/tex.wad","Path to the default .wad file to load textures from.");
@@ -390,22 +396,13 @@ static void Init(void)
    qmap_loadtexinfo=Q_LoadTexInfo;
    qmap_savetexinfo=Q_SaveTexInfo;
    
-   Cmd_Register(quake1_cmds,sizeof(quake1_cmds));
+   Cmd_Register(&plugin,quake1_cmds,sizeof(quake1_cmds));
    
 /* TODO */ /*  SetKeyValue(UID_Entity(M.WorldSpawn),"wad",cv_wad_path->s);*/
    LoadWad(cv_wad_path->s,1);
 
-   InitEClass(cv_entity_path->s); /* TODO */
+   InitEClass(cv_entity_path->s);
 }
 
-#include "plugin.h"
-
-static plugin_t games_quake=
-{Init,"games/quake","Game plugin for Quake I and games/mods based on it (e.g. Hexen 2)."};
-
-static void Register(void) __attribute__ ((constructor));
-static void Register(void)
-{
-   Plugin_Register(&games_quake);
-}
+PLUGIN_FOOT
 

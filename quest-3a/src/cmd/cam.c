@@ -205,7 +205,7 @@ static void C_zoom_to(void)
 }
 
 
-static cmd_reg_t cam_cmds[]={
+static cmd_reg_t cmds[]={
 {"cam.turn_right",C_rot_right ,{NULL,"alt+right"},{CMD_MOVE},"Rotate camera right."},
 {"cam.turn_left" ,C_rot_left  ,{NULL,"alt+left" },{CMD_MOVE},"Rotate camera left." },
 {"cam.look_up"   ,C_rot_up    ,{NULL,"alt+up"   },{CMD_MOVE},"Rotate camera up."   },
@@ -228,21 +228,12 @@ static cmd_reg_t cam_cmds[]={
 {"cam.reinit",C_cam_reinit,{"Camera/Reset","control+alt+c"},{},"Reset camera."},
 };
 
-
-static void Init(void)
-{
-   Cmd_Register(cam_cmds,sizeof(cam_cmds));
-}
-
-
 #include "plugin.h"
 
-static plugin_t camera=
-{Init,"basic/camera","Fundamental camera commands (moving around, rotating, zooming)."};
+PLUGIN_HEAD
 
-static void Register(void) __attribute__ ((constructor));
-static void Register(void)
-{
-   Plugin_Register(&camera);
-}
+static plugin_t plugin=
+{{Init},{"basic/camera","Fundamental camera commands (moving around, rotating, zooming)."}};
+
+PLUGIN_FOOT_CMDS
 

@@ -178,19 +178,11 @@ static cmd_reg_t cmds[]={
 {"q3curve.create",C_curve_create,{"Curve/Create..."},{},"Create a Quake 3-style curve."},
 };
 
-static void Init(void)
-{
-   Cmd_Register(cmds,sizeof(cmds));
-}
-
 #include "plugin.h"
+PLUGIN_HEAD
 
 static plugin_t plugin=
-{Init,"basic/crcurve","Create Quake 3-style curves."};
+{{Init},{"basic/crcurve","Create Quake 3-style curves."}};
 
-static void Register(void) __attribute__ ((constructor));
-static void Register(void)
-{
-   Plugin_Register(&plugin);
-}
+PLUGIN_FOOT_CMDS
 

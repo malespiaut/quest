@@ -620,7 +620,7 @@ static void C_face_prev(void)
 }
 
 
-static cmd_reg_t esel_cmds[]={
+static cmd_reg_t cmds[]={
 {"edit.select.control",C_edit_select_control,{NULL,"control+mouse-left"},{CMD_REENTRANT},"Selects brushes, faces, and entities.",
 "This command is used to select brushes, faces, and entities. Click on the "
 "focal point of one of these objects to select it. If the object is already "
@@ -658,19 +658,11 @@ static cmd_reg_t esel_cmds[]={
 
 };
 
-static void Init(void)
-{
-   Cmd_Register(esel_cmds,sizeof(esel_cmds));
-}
-
 #include "plugin.h"
+PLUGIN_HEAD
 
-static plugin_t edit_select=
-{Init,"basic/edit/select","Basic commands to select stuff in viewports."};
+static plugin_t plugin=
+{{Init},{"basic/edit/select","Basic commands to select stuff in viewports."}};
 
-static void Register(void) __attribute__ ((constructor));
-static void Register(void)
-{
-   Plugin_Register(&edit_select);
-}
+PLUGIN_FOOT_CMDS
 

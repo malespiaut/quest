@@ -210,24 +210,16 @@ static void C_paste(void)
 }
 
 
-static cmd_reg_t clipboard_cmds[]={
+static cmd_reg_t cmds[]={
 {"edit.copy" ,C_copy,{"Edit/Copy","control+c"},{},"Copies the current selection to the clipboard."},
 {"edit.paste",C_paste,{"Edit/Paste","control+v"},{},"Pastes the contents of the clipboard."},
 };
 
-static void Init(void)
-{
-   Cmd_Register(clipboard_cmds,sizeof(clipboard_cmds));
-}
-
 #include "plugin.h"
+PLUGIN_HEAD
 
-static plugin_t edit_clipboard=
-{Init,"basic/edit/clipboard","Clipboard commands."};
+static plugin_t plugin=
+{{Init},{"basic/edit/clipboard","Clipboard commands."}};
 
-static void Register(void) __attribute__ ((constructor));
-static void Register(void)
-{
-   Plugin_Register(&edit_clipboard);
-}
+PLUGIN_FOOT_CMDS
 

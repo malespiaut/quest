@@ -24,6 +24,9 @@
 #include "undo.h"
 
 
+/* TODO: don't save undo information if we abort the command */
+
+
 #define STEP 8
 
 #define INSTRUCTIONS \
@@ -286,59 +289,11 @@ static cmd_reg_t cmds[]={
 {"edit.trans.mirror"   ,C_mirror   ,{"Edit/Mirror","control+m"},{},"Mirror the selected objects."  ,tdoc},
 };
 
-static void Init(void)
-{
-   Cmd_Register(cmds,sizeof(cmds));
-}
-
-
 #include "plugin.h"
+PLUGIN_HEAD
 
 static plugin_t plugin=
-{Init,"basic/trans","Object transforming commands (rotate, scale, mirror)."};
+{{Init},{"basic/trans","Object transforming commands (rotate, scale, mirror)."}};
 
-static void Register(void) __attribute__ ((constructor));
-static void Register(void)
-{
-   Plugin_Register(&plugin);
-}
-
-
-/*
-
-2^0*1 + 2^1*2 2^2*3 2^3*4  2^(n-1)*n
----
-2^n
-
-2^-n *1 + 2^-n+1 *2 + 2^-n+2 *3 + 2^-1*n
-
-n + n-1 + n-2 + n-3
-2   4     8     16
-
-A(0)=1
-A(n)=(A(n-1)+n)/2
-
-n  A
-0  1
-1  1
-2  1.5
-3  2.25
-4  3.125
-
-A(n)=n-1+2^(1-n)
-
-
-A(n)=A(n-1)/2+n/2=(n-1-1+2^(1-(n-1))+n)/2=
-
-(2n-2+2^(2-n))/2=
-
-n-1+2^(1-n)
-
-
-Average for 2^n-1 items=n-1+2^(1-n) -> n-1   as n->inf
-
-search in sorted list with n items:
-O(log2 n -1 +2*2^(-log2 n))=O( log2 n - 1 + 2/n )
-
-*/
+PLUGIN_FOOT_CMDS
 

@@ -1512,7 +1512,7 @@ static void C_toggle_grid(void)
       S_GL_vport->grid_type=GRID_NORMAL;
       break;
    case GRID_NORMAL:
-      S_GL_vport->grid_type=GRID_NONE; /* TODO: make GRID_SPECIAl work */
+      S_GL_vport->grid_type=GRID_NONE; /* TODO: make GRID_SPECIAL work */
       break;
    case GRID_SPECIAL:
       S_GL_vport->grid_type=GRID_NONE;
@@ -1558,7 +1558,7 @@ cmd_reg_t gl_cmds[]={
 
 static void GL_Init(void)
 {
-   Cmd_Register(gl_cmds,sizeof(gl_cmds));
+   Cmd_Register(NULL,gl_cmds,sizeof(gl_cmds));
    cv_gl_curve_subdivide=
       Cfg_DefVar("gl.curve_subdivide","3",
          "How many times should curves be subdivided (higher values give "

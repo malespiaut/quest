@@ -91,20 +91,12 @@ static cmd_reg_t cmds[]={
 {"csg.intersect",C_intersect,{"Brush/CSG/Intersect","o"},{},"CSG intersect",help},
 };
 
-static void Init(void)
-{
-   Cmd_Register(cmds,sizeof(cmds));
-}
-
-
 #include "plugin.h"
 
-static plugin_t plugin=
-{Init,"basic/csg/intersect","CSG intersect command."};
+PLUGIN_HEAD
 
-static void Register(void) __attribute__ ((constructor));
-static void Register(void)
-{
-   Plugin_Register(&plugin);
-}
+static plugin_t plugin=
+{{Init},{"basic/csg/intersect","CSG intersect command."}};
+
+PLUGIN_FOOT_CMDS
 

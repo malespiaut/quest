@@ -378,19 +378,11 @@ static cmd_reg_t cmds[]=
 {"preferences",C_prefs,{"File/Preferences...","control+p"},{},"Brings up the preferences dialog, letting you configure Quest."},
 };
 
-static void Init(void)
-{
-   Cmd_Register(cmds,sizeof(cmds));
-}
-
 #include "plugin.h"
+PLUGIN_HEAD
 
 static plugin_t plugin=
-{Init,"basic/gtk/preferences","The preferences dialog."};
+{{Init},{"basic/gtk/preferences","The preferences dialog."}};
 
-static void Register(void) __attribute__ ((constructor));
-static void Register(void)
-{
-   Plugin_Register(&plugin);
-}
+PLUGIN_FOOT_CMDS
 

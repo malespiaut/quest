@@ -324,19 +324,11 @@ static cmd_reg_t cmds[]={
 {"face.split_edge_and_face",C_split_edge_and_face,{"Brush/Face/Split/Face and edge","alt+s"},{},"Split two edges and a face."},
 };
 
-static void Init(void)
-{
-   Cmd_Register(cmds,sizeof(cmds));
-}
-
 #include "plugin.h"
+PLUGIN_HEAD
 
 static plugin_t plugin=
-{Init,"basic/facesplit","Commands to split faces and edges."};
+{{Init},{"basic/facesplit","Commands to split faces and edges."}};
 
-static void Register(void) __attribute__ ((constructor));
-static void Register(void)
-{
-   Plugin_Register(&plugin);
-}
+PLUGIN_FOOT_CMDS
 

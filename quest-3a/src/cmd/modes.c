@@ -100,20 +100,18 @@ static cmd_reg_t mode_cmds[]={
 {"mode.model" ,C_m_model ,{"View/Mode/Model" },{},"Switches to model mode." },
 };
 
+#include "plugin.h"
+
+PLUGIN_HEAD
+
+static plugin_t plugin=
+{{Init},{"basic/modes","Emulates old mode system."}};
+
 static void Init(void)
 {
-   Cmd_Register(mode_cmds,sizeof(mode_cmds));
+   Cmd_Register(&plugin,mode_cmds,sizeof(mode_cmds));
    SetMode(M_BRUSH);
 }
 
-#include "plugin.h"
-
-static plugin_t modes=
-{Init,"basic/modes","Emulates old mode system."};
-
-static void Register(void) __attribute__ ((constructor));
-static void Register(void)
-{
-   Plugin_Register(&modes);
-}
+PLUGIN_FOOT
 

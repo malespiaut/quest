@@ -58,19 +58,11 @@ static cmd_reg_t cmds[]={
 {"group.add_to",C_add_to,{NULL,"alt+shift+g"},{},"Moves the selection to the current group."},
 };
 
-static void Init(void)
-{
-   Cmd_Register(cmds,sizeof(cmds));
-}
-
 #include "plugin.h"
+PLUGIN_HEAD
 
 static plugin_t plugin=
-{Init,"basic/groups","The group editor"};
+{{Init},{"basic/groups","The group editor"}};
 
-static void Register(void) __attribute__ ((constructor));
-static void Register(void)
-{
-   Plugin_Register(&plugin);
-}
+PLUGIN_FOOT_CMDS
 

@@ -74,6 +74,9 @@ static void CreateLink(sel_t *from,sel_t *to,const char *src_name,const char *ds
       /* TODO: this may not always work. E.g. for target/targetname, we might
       use a t%i string that some entity has as a pathtarget key (which would
       be a broken link, but still).
+      Idea: A 'edit.link_names' cvar which lists all of them, and a function
+      in entity.c that checks all of them. Plugins would be free to add stuff
+      to the list.
       */
       i=Target_GetLastNum(src_name);
       j=Target_GetLastNum(dst_name);
@@ -129,19 +132,11 @@ static cmd_reg_t cmds[]={
 {"entity.link",C_link,{"Entity/Link","control+l"},{},"Create a link between entities."},
 };
 
-static void Init(void)
-{
-   Cmd_Register(cmds,sizeof(cmds));
-}
-
 #include "plugin.h"
+PLUGIN_HEAD
 
 static plugin_t plugin=
-{Init,"basic/link","Create links between entities."};
+{{Init},{"basic/link","Create links between entities."}};
 
-static void Register(void) __attribute__ ((constructor));
-static void Register(void)
-{
-   Plugin_Register(&plugin);
-}
+PLUGIN_FOOT_CMDS
 

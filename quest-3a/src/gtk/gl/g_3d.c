@@ -281,7 +281,7 @@ GDK_GL_NONE
 #include "plugin.h"
 static void G_3D_Plugin_Init(void);
 static plugin_t g_3d_plugin=
-{G_3D_Plugin_Init,"basic/gtk_3d","Fundamental viewport commands (GTK)."};
+{{G_3D_Plugin_Init},{"basic/gtk_3d","Fundamental viewport commands (GTK)."}};
 
 void S_InitViewports(void)
 {
@@ -340,6 +340,6 @@ static cmd_reg_t g_3d_cmds[]={
 
 static void G_3D_Plugin_Init(void)
 {
-   Cmd_Register(g_3d_cmds,sizeof(g_3d_cmds));
+   Cmd_Register(&g_3d_plugin,g_3d_cmds,sizeof(g_3d_cmds));
 }
 

@@ -90,7 +90,7 @@ static void C_entity_link(void)
 
 
 /* TODO */
-static cmd_reg_t rflags_cmds[]={
+static cmd_reg_t cmds[]={
 {"render.toggle_brush"          ,C_brush          ,{"View/Display/Brushes"            },{},""},
 {"render.toggle_brush_focal"    ,C_brush_focal    ,{"View/Display/Brush focal-points" },{},""},
 {"render.toggle_brush_vert"     ,C_brush_vert     ,{"View/Display/Brush vertices"     },{},""},
@@ -101,21 +101,17 @@ static cmd_reg_t rflags_cmds[]={
 {"render.toggle_entity_link"    ,C_entity_link    ,{"View/Display/Entity links"       },{},""},
 };
 
+#include "plugin.h"
+PLUGIN_HEAD
+
+static plugin_t plugin=
+{{Init},{"basic/rflags","Commands to change the rendering flags."}};
+
 static void Init(void)
 {
-   Cmd_Register(rflags_cmds,sizeof(rflags_cmds));
+   Cmd_Register(&plugin,cmds,sizeof(cmds));
    UpdateRFlags(0,0,0);
 }
 
-
-#include "plugin.h"
-
-static plugin_t rflags=
-{Init,"basic/rflags","Commands to change the rendering flags."};
-
-static void Register(void) __attribute__ ((constructor));
-static void Register(void)
-{
-   Plugin_Register(&rflags);
-}
+PLUGIN_FOOT
 

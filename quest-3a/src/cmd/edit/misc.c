@@ -68,26 +68,18 @@ static void C_delete(void)
 }
 
 
-static cmd_reg_t misc_cmds[]={
+static cmd_reg_t cmds[]={
 {"edit.grid_inc",C_grid_inc,{NULL,"plus" },{},"Increases the size of the grid."},
 {"edit.grid_dec",C_grid_dec,{NULL,"minus"},{},"Decreases the size of the grid."},
 
 {"edit.delete",C_delete,{"Edit/Delete","delete"},{},"Deletes all selected brushes and entities."},
 };
 
-static void Init(void)
-{
-   Cmd_Register(misc_cmds,sizeof(misc_cmds));
-}
-
 #include "plugin.h"
+PLUGIN_HEAD
 
-static plugin_t ed=
-{Init,"basic/edit/misc","Misc. fundamental editing commands."};
+static plugin_t plugin=
+{{Init},{"basic/edit/misc","Misc. fundamental editing commands."}};
 
-static void Register(void) __attribute__ ((constructor));
-static void Register(void)
-{
-   Plugin_Register(&ed);
-}
+PLUGIN_FOOT_CMDS
 
