@@ -14,6 +14,7 @@
 #include "entity.h"
 #include "quest.h"
 #include "s_message.h"
+#include "s_gui.h"
 #include "status.h"
 
 
@@ -52,6 +53,12 @@ static void C_delete(void)
    
    for (e=M.sel.esel;e;e=e->Next)
    {
+      if (e->Entity->uid==M.WorldSpawn)
+         if (!S_GUI_YesNo("Delete worldspawn?",
+            "Warning: You are about to delete the worldspawn entity. "
+            "Are you REALLY sure you want to do this?"))
+            continue;
+   
       E_Unlink(e->Entity);
       E_Free(e->Entity);
    }
