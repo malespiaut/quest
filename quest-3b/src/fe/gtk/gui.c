@@ -261,52 +261,54 @@ int S_GUI_PopEntity(const char *title,char **keys,char **values,int num_keys)
 
 
 #include "quest/config.h"
+#include "quest/ql.h"
 
 /* TODO: figure out a way to do this without using 'internal' functions */
 /* TODO: for some reason, windows drift 1 pixel up and left each time
 these pairs are used */
 void S_LoadWinPosition(GtkWindow *win,const char *name)
 {
-#if 0 /* TODO */
-   char buf[128];
-   const char *c;
-   int x,y,sx,sy;
+	char buf[128];
+	const char *c;
+	config_var_t *cv;
+	int x,y,sx,sy;
 
-   sprintf(buf,"gtk.win.%s",name);
-   c=Cfg_Str(buf);
-   if (c)
-   {
-      if (sscanf(c,"%i %i %i %i",&x,&y,&sx,&sy)==4)
-      {
-         gtk_window_set_default_size(win,sx,sy);
-         gtk_window_reposition(win,x,y);
-      }
-   }
-#endif
+	sprintf(buf,"gtk.win.%s",name);
+	cv=Cfg_FindVar(buf);
+	if (!cv) return;
+	c=cv->s;
+	if (c)
+	{
+		if (sscanf(c,"%i %i %i %i",&x,&y,&sx,&sy)==4)
+		{
+			gtk_window_set_default_size(win,sx,sy);
+			gtk_window_reposition(win,x,y);
+		}
+	}
 }
 
 void S_SaveWinPosition(GtkWindow *win,const char *name)
 {
-#if 0
-   char buf[128];
-   const char *c;
-   config_var_t *cv;
-   int x,y,sx,sy;
+	char buf[128];
+	const char *c;
+	config_var_t *cv;
+	int x,y,sx,sy;
 	int ox,oy,osx,osy;
    
-   sprintf(buf,"gtk.win.%s",name);
-   c=Cfg_Str(buf);
-   if (c && !strcmp(c,"-"))
-      return;
+	sprintf(buf,"gtk.win.%s",name);
+	cv=Cfg_FindVar(buf);
+	if (!cv)
+		cv=Cfg_DefVar(config_fe,buf,NULL,NULL);
+	c=cv->s;
+	if (!strcmp(c,"-")) return;
 
-   cv=Cfg_DefVar(buf,"",NULL);
-   gdk_window_get_root_origin(GTK_WIDGET(win)->window,&x,&y);
-   gdk_window_get_size(GTK_WIDGET(win)->window,&sx,&sy);
+	gdk_window_get_root_origin(GTK_WIDGET(win)->window,&x,&y);
+	gdk_window_get_size(GTK_WIDGET(win)->window,&sx,&sy);
 	if (sscanf(c,"%i %i %i %i",&ox,&oy,&osx,&osy)==4)
 		if (sx==osx && sy==osy && fabs(x-ox)<=1 && fabs(y-oy)<=1)
 			return; /* ignore small drifts */
-   sprintf(buf,"%i %i %i %i",x,y,sx,sy);
-   Cfg_SetStr(cv,buf);
-#endif
+
+	sprintf(buf,"%i %i %i %i",x,y,sx,sy);
+	Cfg_SetStr(cv,buf);
 }
 

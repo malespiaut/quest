@@ -1,3 +1,5 @@
+/* TODO: this should be cvar.[ch]; cfg.[ch] should deal with configurations */
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <stdarg.h>
@@ -49,6 +51,13 @@ config_var_t *Cfg_DefVar(struct config_s *cfg,const char *name,const char *value
 		QL_SymbolCVar_Default(cfg,sn,a);
 	}
 
+	return s->cv;
+}
+
+
+config_var_t *Cfg_FindVar(const char *name)
+{
+	ql_symbol_t *s=QL_Symbol(QL_SymbolDef(name));
 	return s->cv;
 }
 
