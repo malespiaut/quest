@@ -14,6 +14,8 @@ See legal.txt for more information.
 
 typedef struct
 {
+   int valid;
+
    struct brush_s *BrushHead;   /* head of linked list of brushes */
    struct brush_s *VBrushHead;  /* head of linked list of visible brushes */
    int num_brushes;
