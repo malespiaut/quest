@@ -125,12 +125,8 @@ static char cur_wad[MAX_PATH];
 
    wadhead_t head;
    wadentry_t *entry;
-//   miptex_t miptex;
 
    unsigned char tex_pal[768];
-
-//   unsigned char *buf;
-//   int buf_size;
    
 
    if (!strcmp(cur_wad,wadname))
@@ -219,56 +215,30 @@ static char cur_wad[MAX_PATH];
 #endif
    }
 
-//   buf=NULL;
-//   buf_size=0;
    for (i=0;i<head.numentries;i++)
    {
       if (entry[i].type!=0x44) continue;
 
       {
          g_t *g;
+         struct {s_u32 x; s_u32 y; } h;
 
          g=Q_malloc(sizeof(g_t));
          if (!g) return 0;
          g->ofs=entry[i].offset;
          strlwr(entry[i].name);
-         if (!S_T_AddTexture(entry[i].name,-1,-1,g))
+         
+         fseek(f,entry[i].offset+16,SEEK_SET);
+         fread(&h,sizeof(h),1,f);
+   
+         S_LittleEndian(h.x);
+         S_LittleEndian(h.y);
+         
+         if (!S_T_AddTexture(entry[i].name,h.x,h.y,g))
             return 0;
       }
-#if 0
-      fseek(f,entry[i].offset,SEEK_SET);
-      fread(&miptex,sizeof(miptex_t),1,f);
-
-      S_LittleEndian(miptex.width);
-      S_LittleEndian(miptex.height);
-      S_LittleEndian(miptex.offset1);
-      S_LittleEndian(miptex.offset2);
-      S_LittleEndian(miptex.offset4);
-      S_LittleEndian(miptex.offset8);
-
-      fseek(f,entry[i].offset+miptex.offset1,SEEK_SET);
-      if (buf_size<miptex.width*miptex.height)
-      {
-         buf_size=miptex.width*miptex.height;
-         buf=Q_realloc(buf,buf_size);
-         if (!buf)
-         {
-            fclose(f);
-            wad=NULL;
-            Q_free(entry);
-            S_Error("LoadWad","Out of memory!");
-            return 0;
-         }
-      }
-      fread(buf,miptex.width*miptex.height,1,f);
-      strlwr(miptex.name);
-      if (!S_T_AddTexture8(miptex.name,miptex.width,miptex.height,buf,NULL,NULL))
-         return 0;
-#endif
    }
 
-/*   if (buf)
-      Q_free(buf);*/
 	Q_free(entry);
 
    return 1;
