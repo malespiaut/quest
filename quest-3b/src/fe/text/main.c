@@ -27,6 +27,7 @@ void S_Exit(void)
 
 void S_SetMapName(const char *name)
 {
+	(void)name;
 //	printf("S_SetMapName('%s')\n",name);
 }
 
@@ -55,7 +56,7 @@ void S_R_BrushUpdate(struct brush_s *b) { (void)b; }
 void S_R_BrushFree(struct brush_s *b) { (void)b; }
 void S_R_FaceUpdate(struct face_s *f) { (void)f; }
 void S_R_FaceFree(struct face_s *f) { (void)f; }
-void S_R_SelUpdate(void) {}
+void S_R_SetUpdate(unsigned int flags) { (void)flags; }
 void S_R_Map_Free(void) {}
 
 
@@ -140,6 +141,7 @@ static void C_menu_add(qatom_t *ret,qatom_t a)
 //	printf("menu.add: '%s' to %i:%p\n",a.x.l[1].x.string,a.x.l[0].type,a.x.l[0].x.ptr);
 	ret->type=QAT_MENU;
 	ret->x.ptr=(void *)0x1234;
+	(void)a;
 }
 static func_t F_menu_add=
 {"menu.add",FUNC_ATOM,{faa:C_menu_add},NULL,"[nm]c",FUNC_NOT_USER};
@@ -147,6 +149,7 @@ static func_t F_menu_add=
 static void C_menu_set(qatom_t a)
 {
 //	printf("menu.set: %i:%p\n",a.x.l[0].type,a.x.l[0].x.ptr);
+	(void)a;
 }
 static func_t F_menu_set=
 {"menu.set",FUNC_VOID,{fva:C_menu_set},NULL,"[nm]",FUNC_NOT_USER};
@@ -156,16 +159,17 @@ static void C_menu(qatom_t *ret,qatom_t a)
 //	printf("menu: %i:%s\n",a.x.l[0].type,a.x.l[0].type==QAT_STRING?a.x.l[0].x.string:QL_SymbolName(a.x.l[0].x.symbol));
 	ret->type=QAT_MENU;
 	ret->x.ptr=(void *)0x2345;
+	(void)a;
 }
 static func_t F_menu=
 {"menu",FUNC_ATOM,{faa:C_menu},NULL,"[nc]",FUNC_NOT_USER};
 
 static void C_bind(qatom_t a)
 {
-	int i;
 	func_t *f;
 	f=a.x.l[0].x.func;
-/*	printf("bind: %p ('%s')\n",f,QL_SymbolName(f->symbol));
+/*	int i;
+	printf("bind: %p ('%s')\n",f,QL_SymbolName(f->symbol));
 	for (i=1;i<a.type;i++)
 	{
 		QA_Describe(&a.x.l[i],4);
