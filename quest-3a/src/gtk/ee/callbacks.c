@@ -186,6 +186,8 @@ int S_GUI_EditEntity(entity_t *pe)
    evalue=GTK_ENTRY(lookup_widget(ee,"evalue"));
    desc=GTK_TEXT(lookup_widget(ee,"desc"));
 
+   gtk_text_set_word_wrap(desc,TRUE);
+
    e=pe;
    sel_row=-1;
 
