@@ -14,7 +14,7 @@ See legal.txt for more information.
 
 #ifdef BETA
 
-#define QUEST_VERSION "v3.gtk alpha 3"
+#define QUEST_VERSION "v3.gtk alpha 4"
 
 #else
 
