@@ -25,6 +25,7 @@
 #include "quest/config.h"
 #include "quest/error.h"
 #include "quest/memory.h"
+#include "quest/ql.h"
 #include "quest/texcat.h"
 
 
@@ -198,8 +199,8 @@ static void flow_xa(void)
 
 static void flow_xs(void)
 {
-   ptex_t *p,*p2;
-   int i,j;
+   ptex_t *p,*p2,*p3;
+   int i,j,k;
    int goalx;
    int curx,cury,maxx;
 
@@ -221,10 +222,10 @@ static void flow_xs(void)
             goalx=p2->x2;
          else
          {
-            if (p2->x2<goalx*0.75 || p2->x2>goalx*1.25)
+            if (p2->x2<goalx*3/4 || p2->x2>goalx*5/4)
                continue;
             if (p2->y2+cury+4>t_y)
-               break;
+               continue;
          }
 
          if (p2->x2>maxx)
@@ -240,6 +241,56 @@ static void flow_xs(void)
          if (cury>smax_y) smax_y=cury;
          p2->used=1;
       }
+
+		goalx=maxx/2;
+		/* search for pairs of ~maxx/2 with similar heights */
+		/* TODO: add similar code to flow_ys() ? */
+		for (p2=p,j=i;j<num_pt;j++,p2++)
+		{
+			if (p2->used) continue;
+
+			if (p2->x2<goalx*3/4 || p2->x2>goalx)
+				continue;
+
+			if (p2->y2+cury+4>t_y)
+				continue;
+
+			for (p3=p2+1,k=j+1;k<num_pt;k++,p3++)
+			{
+				if (p3->used)
+					continue;
+
+				if (p3->x2<goalx*3/4 || p3->x2>goalx)
+					continue;
+
+				if (p3->y2+cury+4>t_y)
+					continue;
+
+				break;
+			}
+			if (k==num_pt) continue;
+
+			p3->x1+=curx+p2->x2+1;
+			p3->y1+=cury;
+			p3->x2+=curx+p2->x2+1;
+			p3->y2+=cury;
+
+			p2->x1+=curx-1;
+			p2->y1+=cury;
+			p2->x2+=curx-1;
+			p2->y2+=cury;
+
+			if (p2->y2>p3->y2)
+				cury=p2->y2+4;
+			else
+				cury=p3->y2+4;
+
+			if (cury>smax_y) smax_y=cury;
+			p2->used=1;
+			p3->used=1;
+		}
+
+
       curx+=maxx+4;
       cury=4;
       maxx=0;
@@ -918,24 +969,28 @@ GDK_GL_NONE
 
 
 void S_InitTexturePicker(void)
-{ /* TODO: these should belong to the renderer configuration */
-   cv_gtk_gl_texpick_layout=Cfg_DefVar(NULL,"gtk.gl.texpick.layout","0",
-      "Texture layout method for the OpenGL/Gtk+ texture picker.\n"
-      "0=scroll left-right, alphabetical order\n"
-      "1=scroll left-right, squeezed together\n"
-      "2=scroll up-down, alphabetical order\n"
-      "3=scroll up-down, squeezed together\n");
+{
+	cv_gtk_gl_texpick_layout=Cfg_DefVar(config_fe,
+		"gtk_gl.texpick.layout","0",
+		"Texture layout method for the OpenGL/Gtk+ texture picker.\n"
+		"0=scroll left-right, alphabetical order\n"
+		"1=scroll left-right, squeezed together\n"
+		"2=scroll up-down, alphabetical order\n"
+		"3=scroll up-down, squeezed together\n");
       
-   cv_gtk_gl_texpick_scale=Cfg_DefVar(NULL,"gtk.gl.texpick.scale","1",
-      "Default scale for textures in the OpenGL/Gtk+ texture picker.");
+	cv_gtk_gl_texpick_scale=Cfg_DefVar(config_fe,
+		"gtk_gl.texpick.scale","1",
+		"Default scale for textures in the OpenGL/Gtk+ texture picker.");
       
-   cv_gtk_gl_texpick_min_size=Cfg_DefVar(NULL,"gtk.gl.texpick.min_size","0",
-      "Minimum size of textures in the texture picker (0 for no "
-      "minimum). Textures smaller than this will be enlarged.");
+	cv_gtk_gl_texpick_min_size=Cfg_DefVar(config_fe,
+		"gtk_gl.texpick.min_size","0",
+		"Minimum size of textures in the texture picker (0 for no "
+		"minimum). Textures smaller than this will be enlarged.");
       
-   cv_gtk_gl_texpick_max_size=Cfg_DefVar(NULL,"gtk.gl.texpick.max_size","128",
-      "Maximum size of textures in the texture picker (0 for no "
-      "maximum, not recommended). Textures larger than this will be "
-      "shrunk");
+	cv_gtk_gl_texpick_max_size=Cfg_DefVar(config_fe,
+		"gtk_gl.texpick.max_size","128",
+		"Maximum size of textures in the texture picker (0 for no "
+		"maximum, not recommended). Textures larger than this will be "
+		"shrunk");
 }
 
