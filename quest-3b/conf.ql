@@ -240,8 +240,8 @@ Interfaces with Quest v3.0:
 */
 
 	(menu.set menu_camera)
-	(bind camera.zoom_in "s")
-	(bind camera.zoom_out "x")
+	(bind camera.zoom_in "s" "mouse-wheel-up")
+	(bind camera.zoom_out "x" "mouse-wheel-down")
 	(bind camera.zoom_to "f2" (menu "Zoom _to"))
 	(bind camera.reset "control+alt+c" (menu "_Reset"))
 	(menu.set nil)
