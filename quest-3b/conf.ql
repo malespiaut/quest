@@ -25,6 +25,7 @@ Interfaces with Quest v3.0:
 
 	(default game.sys.quake1.pal "game/quake1/quake.pal")
 	(default game.sys.quake1.wad_path "quake.wad")
+	(default texture.current "quake_todo")
 	
 	(plugin.load game.sys.quake1)
 
@@ -40,6 +41,7 @@ Interfaces with Quest v3.0:
 
 	(default game.sys.quake1.pal "game/hexen/hexen.pal")
 	(default game.sys.quake1.wad_path "hexen.wad")
+	(default texture.current "hexen_todo")
 
 	(plugin.load game.sys.quake1)
 
@@ -296,12 +298,22 @@ Interfaces with Quest v3.0:
 )
 
 
-(config gtk_gl
+(config gtk_gl.settings
+	((description "Internal configuration for GTK+/OpenGL frontend."))
+)
+
+(config gtk_gl.ui
 	(
 		(description "Configuration for GTK+/OpenGL frontend.")
 	)
 	
 	(menu.set menu_view)
-	(bind (lambda () ) (menu "_Foo"))
+	(bind gtk_gl.new_viewport (menu "_New viewport"))
+	(menu nil)
+	(bind gl.toggle_3d "f" (menu "2_d/3d"))
+	(bind gl.toggle_grid "g" (menu "Toggle _grid"))
+	(menu nil)
+	(bind gl.toggle_texture "t" (menu "_Textured"))
+	(bind gl.toggle_flat "alt+h" (menu "_Flat"))
 	(menu.set nil)
 )

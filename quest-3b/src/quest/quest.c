@@ -332,7 +332,9 @@ void InitQuest(int pargc, char **pargv)
 
 	ERR_TRY
 	{
-		Time(QL_LoadConfig(frontend_name));
+		char buf[128];
+		snprintf(buf,sizeof(buf),"%s.ui",frontend_name);
+		Time(QL_LoadConfig(buf));
 	}
 	ERR_CATCH
 	{
@@ -379,5 +381,10 @@ void InitQuest(int pargc, char **pargv)
 void DoneQuest(void)
 {
 	QL_UnloadAll();
+}
+
+void DoneQuestCore(void)
+{
+	QL_SaveConfig();
 }
 

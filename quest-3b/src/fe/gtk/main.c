@@ -74,9 +74,7 @@ local file   ./quest.cfg
    S_DoneMenu();
    S_DoneInput();
 
-#if 0
-   Config_Save("quest.cfg");
-#endif
+	DoneQuestCore();
    
    return 0;
 }

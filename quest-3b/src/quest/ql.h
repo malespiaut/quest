@@ -17,5 +17,7 @@ void QL_UnloadAll(void);
 void QL_Init(void);
 void QL_DidLoad(const char *fe_name);
 
+void QL_SaveConfig(void);
+
 #endif
 
