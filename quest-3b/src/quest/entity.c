@@ -247,6 +247,7 @@ void RemoveKeyValue(entity_t *ent,const char *key)
    ent->num_keys--;
    if (ent->num_keys)
    { /* These shouldn't fail, but if they do, we can just ignore it */
+	/* TODO: decrement above and here?? */
       if ((c=(char **)Q_realloc(ent->key,sizeof(char *)*(ent->num_keys-1))))
          ent->key=c;
       if ((c=(char **)Q_realloc(ent->value,sizeof(char *)*(ent->num_keys-1))))

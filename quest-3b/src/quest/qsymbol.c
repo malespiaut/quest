@@ -24,18 +24,21 @@ int QL_SymbolDef(const char *name)
 {
 	int i,oi,j;
 	ql_symbol_t *s;
+
 	if (!strcmp(name,"nil")) return 0;
+
 	if (!ql_symbols)
 	{
-		ql_symbols=Q_malloc(sizeof(int)+QLS_SIZE(name));
+		ql_symbols=Q_malloc(sizeof(int)+QLS_RND(QLS_SIZE(name)));
 		ERR_MEM(ql_symbols);
-		memset(ql_symbols,0,sizeof(int)+sizeof(ql_symbol_t));
+		memset(ql_symbols,0,sizeof(int)+QLS_RND(QLS_SIZE(name)));
 		*(int *)&ql_symbols[0]=sizeof(int);
 		s=(ql_symbol_t *)&ql_symbols[sizeof(int)];
 		strcpy(s->name,name);
-		s->next=ql_symbols_size=QLS_RND(sizeof(int)+QLS_SIZE(name));
+		s->next=ql_symbols_size=sizeof(int)+QLS_RND(QLS_SIZE(name));
 		return sizeof(int);
 	}
+
 	oi=j=0;
 	for (i=*(int *)&ql_symbols[0];i;)
 	{
@@ -48,7 +51,7 @@ int QL_SymbolDef(const char *name)
 		else
 			i=s->rchild;
 	}
-	ql_symbols=Q_realloc(ql_symbols,ql_symbols_size+QLS_SIZE(name));
+	ql_symbols=Q_realloc(ql_symbols,ql_symbols_size+QLS_RND(QLS_SIZE(name)));
 	ERR_MEM(ql_symbols);
 	i=ql_symbols_size;
 	ql_symbols_size+=QLS_RND(QLS_SIZE(name));

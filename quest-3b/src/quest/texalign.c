@@ -165,6 +165,7 @@ void CalcTexv(brush_t *b,int facenum)
    TextureAxisFromPlane(f->normal,NULL,(vec3_t *)(vecs[0]),(vec3_t *)(vecs[1]));
    MakeVectors(vecs,a);
 
+	/* TODO: handle f->num_verts==0 */
    f->texv=Q_realloc(f->texv,sizeof(vec2_t)*f->num_verts);
    if (!f->texv)
       ABORT("UpdateTexv: Out of memory!");

@@ -336,6 +336,9 @@ void S_InitViewports(void)
 	Func_RegisterOne(NULL,&F_gtk_gl_new_viewport);
 }
 
+
+/* TODO: window manager weirdness causes windows to 'drift'
+highly annoying */
 void S_DoneViewports(void)
 {
 	int i;

@@ -286,7 +286,7 @@ face has a normal. If it doesn't, remove it.
 
    if (b->num_faces<4)
    {
-      Q_free(b->faces);
+      Q_free(b->faces); /* TODO: how can it be Q_free() here and CSG_FreeFace() above? duplicate free or leak? */
       return 1;
    }
    {
@@ -411,6 +411,8 @@ int CSG_SplitFace(cface_t *f,plane_t p,cface_t *front,cface_t *back,int keepback
           -4 - Face was completely ON the plane
 */
 {
+
+/* TODO: shouldn't this be return -3, not return -1? */
 #define ADDPOINT(f,v) do { if ((f).num_pts==MAX_FACE_POINTS) return -1; (f).pts[(f).num_pts++]=(v); } while (0)
 
    cface_t FrontFace;
@@ -718,6 +720,8 @@ int CSG_SplitBrushWithFace(cbrush_t *Bfront, cface_t p,cbrush_t *Bback)
 
    {
       cface_t *f;
+
+		/* TODO: handle num_faces==0 */
 
       f=Q_realloc(Fbrush.faces,sizeof(cface_t)*Fbrush.num_faces);
       Bfront->num_faces = Fbrush.num_faces;

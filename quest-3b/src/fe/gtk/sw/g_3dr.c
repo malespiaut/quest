@@ -85,7 +85,7 @@ void S_R_BrushUpdate(struct brush_s *b)
       memset(b->r,0,sizeof(r_brush_t));
    }
    if (b->r->num_alloc_verts!=b->num_verts)
-   {
+   { /* TODO: handle b->num_verts==0 */
       b->r->tverts=realloc(b->r->tverts,sizeof(vec3_t)*b->num_verts);
       b->r->sverts=realloc(b->r->sverts,sizeof(svec_t)*b->num_verts);
       if (!b->r->tverts || !b->r->sverts)

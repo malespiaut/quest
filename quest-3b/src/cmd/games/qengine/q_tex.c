@@ -215,7 +215,7 @@ static char cur_wad[MAX_PATH];
 	if (fread(entry, sizeof(wadentry_t) * head.numentries, 1, f)!=1)
 	{
 		IOERROR
-		free(entry);
+		Q_free(entry);
 		return 0;
 	}
 
@@ -234,13 +234,13 @@ static char cur_wad[MAX_PATH];
 				if (fseek(f,entry[i].offset,SEEK_SET))
 				{
 					IOERROR
-					free(entry);
+					Q_free(entry);
 					return 0;
 				}
 				if (fread(tex_pal, sizeof(tex_pal), 1, f)!=1)
 				{
 					IOERROR
-					free(entry);
+					Q_free(entry);
 					return 0;
 				}
 				S_T_SetPalette(tex_pal);
@@ -286,13 +286,13 @@ static char cur_wad[MAX_PATH];
 			if (fseek(f,entry[i].offset+16,SEEK_SET))
 			{
 				IOERROR
-				free(entry);
+				Q_free(entry);
 				return 0;
 			}
 			if (fread(&h,sizeof(h),1,f)!=1)
 			{
 				IOERROR
-				free(entry);
+				Q_free(entry);
 				return 0;
 			}
 
