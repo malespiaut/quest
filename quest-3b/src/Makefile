@@ -12,7 +12,7 @@ QUEST_SOURCES := \
 	brush.c camera.c clip.c config.c csg.c edbrush.c edit.c edprim.c \
 	edsel.c entclass.c entity.c error.c game.c geom.c group.c hook.c map.c \
 	matrix.c memory.c plugin.c \
-	ql.c qsymbol.c qatom.c qfunc.c \
+	ql.c qsymbol.c qatom.c qfunc.c qplist.c \
 	quest.c sel.c status.c texalign.c \
 	texcat.c texdef.c texlock.c token.c trace.c transform.c uid.c undo.c
 
@@ -89,7 +89,7 @@ quest-text: $(QUEST_LIB) $(CMD_LIB) $(FE_TEXT_OBJECTS) $(FE_COMMON_OBJECTS)
 FE_GTK_SOURCES := \
 	gl/render.c gl/texture.c \
 	$(addprefix gtk/, \
-	glade_interface.c glade_support.c ee.c ep.c ge.c \
+	glade_interface.c glade_support.c ee.c ep.c ge.c cm.c cm_cvar.c \
 	input.c error.c gui.c int.c main.c message.c \
 	popup.c toolbar.c \
 	gl/g_int.c gl/texpick.c gl/g_3d.c \

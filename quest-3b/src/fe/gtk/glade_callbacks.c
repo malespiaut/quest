@@ -243,3 +243,111 @@ ge_current                             (GtkButton       *button,
 
 }
 
+
+gboolean
+cm_delete                              (GtkWidget       *widget,
+                                        GdkEvent        *event,
+                                        gpointer         user_data)
+{
+
+  return FALSE;
+}
+
+
+void
+cm_done_clicked                        (GtkButton       *button,
+                                        gpointer         user_data)
+{
+
+}
+
+
+void
+cm_load_clicked                        (GtkButton       *button,
+                                        gpointer         user_data)
+{
+
+}
+
+
+void
+cm_unload_clicked                      (GtkButton       *button,
+                                        gpointer         user_data)
+{
+
+}
+
+
+void
+cm_configure_clicked                   (GtkButton       *button,
+                                        gpointer         user_data)
+{
+
+}
+
+
+void
+cm_cvar_clicked                        (GtkButton       *button,
+                                        gpointer         user_data)
+{
+
+}
+
+
+void
+cm_list_select                         (GtkCList        *clist,
+                                        gint             row,
+                                        gint             column,
+                                        GdkEvent        *event,
+                                        gpointer         user_data)
+{
+
+}
+
+
+gboolean
+cm_cv_delete                           (GtkWidget       *widget,
+                                        GdkEvent        *event,
+                                        gpointer         user_data)
+{
+
+  return FALSE;
+}
+
+
+void
+cv_select_row                          (GtkCList        *clist,
+                                        gint             row,
+                                        gint             column,
+                                        GdkEvent        *event,
+                                        gpointer         user_data)
+{
+
+}
+
+
+void
+cv_value_changed                       (GtkEditable     *editable,
+                                        gpointer         user_data)
+{
+
+}
+
+
+void
+cv_done_clicked                        (GtkButton       *button,
+                                        gpointer         user_data)
+{
+
+}
+
+
+gboolean
+cv_delete                              (GtkWidget       *widget,
+                                        GdkEvent        *event,
+                                        gpointer         user_data)
+{
+
+  return FALSE;
+}
+

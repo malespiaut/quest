@@ -18,171 +18,6 @@
 #include "glade_interface.h"
 #include "glade_support.h"
 
-#if 0 /* TODO */
-GtkWidget*
-create_plugin_manager (void)
-{
-  GtkWidget *plugin_manager;
-  GtkWidget *dialog_vbox1;
-  GtkWidget *plugins_label;
-  GtkWidget *scrolledwindow1;
-  GtkWidget *plugins;
-  GtkWidget *label1;
-  GtkWidget *label2;
-  GtkWidget *label3;
-  GtkWidget *dialog_action_area1;
-  guint done_key;
-  GtkWidget *done;
-  guint activate_key;
-  GtkWidget *activate;
-  guint deactivate_key;
-  GtkWidget *deactivate;
-  GtkAccelGroup *accel_group;
-
-  accel_group = gtk_accel_group_new ();
-
-  plugin_manager = gtk_dialog_new ();
-  gtk_object_set_data (GTK_OBJECT (plugin_manager), "plugin_manager", plugin_manager);
-  gtk_container_set_border_width (GTK_CONTAINER (plugin_manager), 4);
-  gtk_window_set_title (GTK_WINDOW (plugin_manager), "Plugins");
-  GTK_WINDOW (plugin_manager)->type = GTK_WINDOW_DIALOG;
-  gtk_window_set_position (GTK_WINDOW (plugin_manager), GTK_WIN_POS_MOUSE);
-  gtk_window_set_modal (GTK_WINDOW (plugin_manager), TRUE);
-  gtk_window_set_default_size (GTK_WINDOW (plugin_manager), 500, 260);
-  gtk_window_set_policy (GTK_WINDOW (plugin_manager), TRUE, TRUE, FALSE);
-
-  dialog_vbox1 = GTK_DIALOG (plugin_manager)->vbox;
-  gtk_object_set_data (GTK_OBJECT (plugin_manager), "dialog_vbox1", dialog_vbox1);
-  gtk_widget_show (dialog_vbox1);
-
-  plugins_label = gtk_label_new ("");
-  gtk_label_parse_uline (GTK_LABEL (plugins_label),
-                         "_Plugins:");
-  gtk_widget_ref (plugins_label);
-  gtk_object_set_data_full (GTK_OBJECT (plugin_manager), "plugins_label", plugins_label,
-                            (GtkDestroyNotify) gtk_widget_unref);
-  gtk_widget_show (plugins_label);
-  gtk_box_pack_start (GTK_BOX (dialog_vbox1), plugins_label, FALSE, FALSE, 0);
-  gtk_label_set_justify (GTK_LABEL (plugins_label), GTK_JUSTIFY_LEFT);
-  gtk_misc_set_alignment (GTK_MISC (plugins_label), 0, 0.5);
-
-  scrolledwindow1 = gtk_scrolled_window_new (NULL, NULL);
-  gtk_widget_ref (scrolledwindow1);
-  gtk_object_set_data_full (GTK_OBJECT (plugin_manager), "scrolledwindow1", scrolledwindow1,
-                            (GtkDestroyNotify) gtk_widget_unref);
-  gtk_widget_show (scrolledwindow1);
-  gtk_box_pack_start (GTK_BOX (dialog_vbox1), scrolledwindow1, TRUE, TRUE, 0);
-
-  plugins = gtk_clist_new (3);
-  gtk_widget_ref (plugins);
-  gtk_object_set_data_full (GTK_OBJECT (plugin_manager), "plugins", plugins,
-                            (GtkDestroyNotify) gtk_widget_unref);
-  gtk_widget_show (plugins);
-  gtk_container_add (GTK_CONTAINER (scrolledwindow1), plugins);
-  gtk_widget_add_accelerator (plugins, "grab_focus", accel_group,
-                              GDK_p, GDK_MOD1_MASK,
-                              GTK_ACCEL_VISIBLE);
-  gtk_clist_set_column_width (GTK_CLIST (plugins), 0, 24);
-  gtk_clist_set_column_width (GTK_CLIST (plugins), 1, 148);
-  gtk_clist_set_column_width (GTK_CLIST (plugins), 2, 74);
-  gtk_clist_column_titles_show (GTK_CLIST (plugins));
-
-  label1 = gtk_label_new ("Active");
-  gtk_widget_ref (label1);
-  gtk_object_set_data_full (GTK_OBJECT (plugin_manager), "label1", label1,
-                            (GtkDestroyNotify) gtk_widget_unref);
-  gtk_widget_show (label1);
-  gtk_clist_set_column_widget (GTK_CLIST (plugins), 0, label1);
-  gtk_label_set_justify (GTK_LABEL (label1), GTK_JUSTIFY_LEFT);
-  gtk_misc_set_alignment (GTK_MISC (label1), 0, 0.5);
-
-  label2 = gtk_label_new ("Name");
-  gtk_widget_ref (label2);
-  gtk_object_set_data_full (GTK_OBJECT (plugin_manager), "label2", label2,
-                            (GtkDestroyNotify) gtk_widget_unref);
-  gtk_widget_show (label2);
-  gtk_clist_set_column_widget (GTK_CLIST (plugins), 1, label2);
-  gtk_label_set_justify (GTK_LABEL (label2), GTK_JUSTIFY_LEFT);
-  gtk_misc_set_alignment (GTK_MISC (label2), 0, 0.5);
-
-  label3 = gtk_label_new ("Description");
-  gtk_widget_ref (label3);
-  gtk_object_set_data_full (GTK_OBJECT (plugin_manager), "label3", label3,
-                            (GtkDestroyNotify) gtk_widget_unref);
-  gtk_widget_show (label3);
-  gtk_clist_set_column_widget (GTK_CLIST (plugins), 2, label3);
-  gtk_label_set_justify (GTK_LABEL (label3), GTK_JUSTIFY_LEFT);
-  gtk_misc_set_alignment (GTK_MISC (label3), 0, 0.5);
-
-  dialog_action_area1 = GTK_DIALOG (plugin_manager)->action_area;
-  gtk_object_set_data (GTK_OBJECT (plugin_manager), "dialog_action_area1", dialog_action_area1);
-  gtk_widget_show (dialog_action_area1);
-  gtk_container_set_border_width (GTK_CONTAINER (dialog_action_area1), 10);
-
-  done = gtk_button_new_with_label ("");
-  done_key = gtk_label_parse_uline (GTK_LABEL (GTK_BIN (done)->child),
-                                   "_Done");
-  gtk_widget_add_accelerator (done, "clicked", accel_group,
-                              done_key, GDK_MOD1_MASK, 0);
-  gtk_widget_ref (done);
-  gtk_object_set_data_full (GTK_OBJECT (plugin_manager), "done", done,
-                            (GtkDestroyNotify) gtk_widget_unref);
-  gtk_widget_show (done);
-  gtk_box_pack_start (GTK_BOX (dialog_action_area1), done, FALSE, FALSE, 0);
-  gtk_widget_add_accelerator (done, "clicked", accel_group,
-                              GDK_d, GDK_MOD1_MASK,
-                              GTK_ACCEL_VISIBLE);
-  gtk_widget_add_accelerator (done, "clicked", accel_group,
-                              GDK_Escape, 0,
-                              GTK_ACCEL_VISIBLE);
-
-  activate = gtk_button_new_with_label ("");
-  activate_key = gtk_label_parse_uline (GTK_LABEL (GTK_BIN (activate)->child),
-                                   "_Activate");
-  gtk_widget_add_accelerator (activate, "clicked", accel_group,
-                              activate_key, GDK_MOD1_MASK, 0);
-  gtk_widget_ref (activate);
-  gtk_object_set_data_full (GTK_OBJECT (plugin_manager), "activate", activate,
-                            (GtkDestroyNotify) gtk_widget_unref);
-  gtk_widget_show (activate);
-  gtk_box_pack_start (GTK_BOX (dialog_action_area1), activate, FALSE, FALSE, 0);
-  gtk_widget_add_accelerator (activate, "clicked", accel_group,
-                              GDK_a, GDK_MOD1_MASK,
-                              GTK_ACCEL_VISIBLE);
-
-  deactivate = gtk_button_new_with_label ("");
-  deactivate_key = gtk_label_parse_uline (GTK_LABEL (GTK_BIN (deactivate)->child),
-                                   "D_eactivate");
-  gtk_widget_add_accelerator (deactivate, "clicked", accel_group,
-                              deactivate_key, GDK_MOD1_MASK, 0);
-  gtk_widget_ref (deactivate);
-  gtk_object_set_data_full (GTK_OBJECT (plugin_manager), "deactivate", deactivate,
-                            (GtkDestroyNotify) gtk_widget_unref);
-  gtk_widget_show (deactivate);
-  gtk_box_pack_start (GTK_BOX (dialog_action_area1), deactivate, FALSE, FALSE, 0);
-  gtk_widget_add_accelerator (deactivate, "clicked", accel_group,
-                              GDK_e, GDK_MOD1_MASK,
-                              GTK_ACCEL_VISIBLE);
-
-  gtk_signal_connect (GTK_OBJECT (plugin_manager), "delete_event",
-                      GTK_SIGNAL_FUNC (pm_delete),
-                      NULL);
-  gtk_signal_connect (GTK_OBJECT (done), "clicked",
-                      GTK_SIGNAL_FUNC (pm_done),
-                      NULL);
-  gtk_signal_connect (GTK_OBJECT (activate), "clicked",
-                      GTK_SIGNAL_FUNC (pm_activate),
-                      NULL);
-  gtk_signal_connect (GTK_OBJECT (deactivate), "clicked",
-                      GTK_SIGNAL_FUNC (pm_deactivate),
-                      NULL);
-
-  gtk_window_add_accel_group (GTK_WINDOW (plugin_manager), accel_group);
-
-  return plugin_manager;
-}
-#endif
-
 GtkWidget*
 create_entity_editor (void)
 {
@@ -718,6 +553,7 @@ create_group_editor (void)
   dialog_vbox1 = GTK_DIALOG (group_editor)->vbox;
   gtk_object_set_data (GTK_OBJECT (group_editor), "dialog_vbox1", dialog_vbox1);
   gtk_widget_show (dialog_vbox1);
+  gtk_container_set_border_width (GTK_CONTAINER (dialog_vbox1), 2);
 
   tree_label = gtk_label_new ("");
   gtk_label_parse_uline (GTK_LABEL (tree_label),
@@ -966,5 +802,449 @@ create_group_editor (void)
   gtk_window_add_accel_group (GTK_WINDOW (group_editor), accel_group);
 
   return group_editor;
+}
+
+GtkWidget*
+create_configuration_manager (void)
+{
+  GtkWidget *configuration_manager;
+  GtkWidget *dialog_vbox2;
+  GtkWidget *vpaned2;
+  GtkWidget *vbox4;
+  guint cm_list_label_key;
+  GtkWidget *cm_list_label;
+  GtkWidget *scrolledwindow4;
+  GtkWidget *cm_list;
+  GtkWidget *cm_list_name;
+  GtkWidget *cm_list_active;
+  GtkWidget *cm_list_desc;
+  GtkWidget *vbox3;
+  guint cm_info_label_key;
+  GtkWidget *cm_info_label;
+  GtkWidget *scrolledwindow6;
+  GtkWidget *cm_info;
+  GtkWidget *dialog_action_area2;
+  guint cm_done_key;
+  GtkWidget *cm_done;
+  guint cm_load_key;
+  GtkWidget *cm_load;
+  guint cm_unload_key;
+  GtkWidget *cm_unload;
+  guint cm_configure_key;
+  GtkWidget *cm_configure;
+  guint cm_cvar_key;
+  GtkWidget *cm_cvar;
+  GtkAccelGroup *accel_group;
+
+  accel_group = gtk_accel_group_new ();
+
+  configuration_manager = gtk_dialog_new ();
+  gtk_object_set_data (GTK_OBJECT (configuration_manager), "configuration_manager", configuration_manager);
+  gtk_container_set_border_width (GTK_CONTAINER (configuration_manager), 4);
+  gtk_window_set_title (GTK_WINDOW (configuration_manager), "Configuration manager");
+  GTK_WINDOW (configuration_manager)->type = GTK_WINDOW_DIALOG;
+  gtk_window_set_position (GTK_WINDOW (configuration_manager), GTK_WIN_POS_MOUSE);
+  gtk_window_set_modal (GTK_WINDOW (configuration_manager), TRUE);
+  gtk_window_set_default_size (GTK_WINDOW (configuration_manager), 600, 400);
+  gtk_window_set_policy (GTK_WINDOW (configuration_manager), TRUE, TRUE, FALSE);
+
+  dialog_vbox2 = GTK_DIALOG (configuration_manager)->vbox;
+  gtk_object_set_data (GTK_OBJECT (configuration_manager), "dialog_vbox2", dialog_vbox2);
+  gtk_widget_show (dialog_vbox2);
+  gtk_container_set_border_width (GTK_CONTAINER (dialog_vbox2), 2);
+
+  vpaned2 = gtk_vpaned_new ();
+  gtk_widget_ref (vpaned2);
+  gtk_object_set_data_full (GTK_OBJECT (configuration_manager), "vpaned2", vpaned2,
+                            (GtkDestroyNotify) gtk_widget_unref);
+  gtk_widget_show (vpaned2);
+  gtk_box_pack_start (GTK_BOX (dialog_vbox2), vpaned2, TRUE, TRUE, 0);
+  gtk_paned_set_position (GTK_PANED (vpaned2), 216);
+
+  vbox4 = gtk_vbox_new (FALSE, 0);
+  gtk_widget_ref (vbox4);
+  gtk_object_set_data_full (GTK_OBJECT (configuration_manager), "vbox4", vbox4,
+                            (GtkDestroyNotify) gtk_widget_unref);
+  gtk_widget_show (vbox4);
+  gtk_paned_pack1 (GTK_PANED (vpaned2), vbox4, FALSE, TRUE);
+  gtk_container_set_border_width (GTK_CONTAINER (vbox4), 2);
+
+  cm_list_label = gtk_label_new ("");
+  cm_list_label_key = gtk_label_parse_uline (GTK_LABEL (cm_list_label),
+                                   "_Configurations:");
+  gtk_widget_ref (cm_list_label);
+  gtk_object_set_data_full (GTK_OBJECT (configuration_manager), "cm_list_label", cm_list_label,
+                            (GtkDestroyNotify) gtk_widget_unref);
+  gtk_widget_show (cm_list_label);
+  gtk_box_pack_start (GTK_BOX (vbox4), cm_list_label, FALSE, FALSE, 0);
+  gtk_widget_add_accelerator (cm_list_label, "grab_focus", accel_group,
+                              GDK_c, GDK_MOD1_MASK,
+                              GTK_ACCEL_VISIBLE);
+  gtk_label_set_justify (GTK_LABEL (cm_list_label), GTK_JUSTIFY_LEFT);
+  gtk_misc_set_alignment (GTK_MISC (cm_list_label), 0, 0.5);
+
+  scrolledwindow4 = gtk_scrolled_window_new (NULL, NULL);
+  gtk_widget_ref (scrolledwindow4);
+  gtk_object_set_data_full (GTK_OBJECT (configuration_manager), "scrolledwindow4", scrolledwindow4,
+                            (GtkDestroyNotify) gtk_widget_unref);
+  gtk_widget_show (scrolledwindow4);
+  gtk_box_pack_start (GTK_BOX (vbox4), scrolledwindow4, TRUE, TRUE, 0);
+
+  cm_list = gtk_clist_new (3);
+  gtk_widget_ref (cm_list);
+  gtk_object_set_data_full (GTK_OBJECT (configuration_manager), "cm_list", cm_list,
+                            (GtkDestroyNotify) gtk_widget_unref);
+  gtk_widget_show (cm_list);
+  gtk_container_add (GTK_CONTAINER (scrolledwindow4), cm_list);
+  gtk_clist_set_column_width (GTK_CLIST (cm_list), 0, 177);
+  gtk_clist_set_column_width (GTK_CLIST (cm_list), 1, 16);
+  gtk_clist_set_column_width (GTK_CLIST (cm_list), 2, 80);
+  gtk_clist_set_selection_mode (GTK_CLIST (cm_list), GTK_SELECTION_BROWSE);
+  gtk_clist_column_titles_show (GTK_CLIST (cm_list));
+
+  cm_list_name = gtk_label_new ("Name");
+  gtk_widget_ref (cm_list_name);
+  gtk_object_set_data_full (GTK_OBJECT (configuration_manager), "cm_list_name", cm_list_name,
+                            (GtkDestroyNotify) gtk_widget_unref);
+  gtk_widget_show (cm_list_name);
+  gtk_clist_set_column_widget (GTK_CLIST (cm_list), 0, cm_list_name);
+
+  cm_list_active = gtk_label_new ("On");
+  gtk_widget_ref (cm_list_active);
+  gtk_object_set_data_full (GTK_OBJECT (configuration_manager), "cm_list_active", cm_list_active,
+                            (GtkDestroyNotify) gtk_widget_unref);
+  gtk_widget_show (cm_list_active);
+  gtk_clist_set_column_widget (GTK_CLIST (cm_list), 1, cm_list_active);
+  gtk_label_set_justify (GTK_LABEL (cm_list_active), GTK_JUSTIFY_LEFT);
+  gtk_misc_set_alignment (GTK_MISC (cm_list_active), 7.45058e-09, 0.5);
+
+  cm_list_desc = gtk_label_new ("Description");
+  gtk_widget_ref (cm_list_desc);
+  gtk_object_set_data_full (GTK_OBJECT (configuration_manager), "cm_list_desc", cm_list_desc,
+                            (GtkDestroyNotify) gtk_widget_unref);
+  gtk_widget_show (cm_list_desc);
+  gtk_clist_set_column_widget (GTK_CLIST (cm_list), 2, cm_list_desc);
+
+  vbox3 = gtk_vbox_new (FALSE, 0);
+  gtk_widget_ref (vbox3);
+  gtk_object_set_data_full (GTK_OBJECT (configuration_manager), "vbox3", vbox3,
+                            (GtkDestroyNotify) gtk_widget_unref);
+  gtk_widget_show (vbox3);
+  gtk_paned_pack2 (GTK_PANED (vpaned2), vbox3, TRUE, TRUE);
+  gtk_container_set_border_width (GTK_CONTAINER (vbox3), 2);
+
+  cm_info_label = gtk_label_new ("");
+  cm_info_label_key = gtk_label_parse_uline (GTK_LABEL (cm_info_label),
+                                   "_Information:");
+  gtk_widget_ref (cm_info_label);
+  gtk_object_set_data_full (GTK_OBJECT (configuration_manager), "cm_info_label", cm_info_label,
+                            (GtkDestroyNotify) gtk_widget_unref);
+  gtk_widget_show (cm_info_label);
+  gtk_box_pack_start (GTK_BOX (vbox3), cm_info_label, FALSE, FALSE, 0);
+  gtk_widget_add_accelerator (cm_info_label, "grab_focus", accel_group,
+                              GDK_i, GDK_MOD1_MASK,
+                              GTK_ACCEL_VISIBLE);
+  gtk_label_set_justify (GTK_LABEL (cm_info_label), GTK_JUSTIFY_LEFT);
+  gtk_misc_set_alignment (GTK_MISC (cm_info_label), 0, 0.5);
+
+  scrolledwindow6 = gtk_scrolled_window_new (NULL, NULL);
+  gtk_widget_ref (scrolledwindow6);
+  gtk_object_set_data_full (GTK_OBJECT (configuration_manager), "scrolledwindow6", scrolledwindow6,
+                            (GtkDestroyNotify) gtk_widget_unref);
+  gtk_widget_show (scrolledwindow6);
+  gtk_box_pack_start (GTK_BOX (vbox3), scrolledwindow6, TRUE, TRUE, 0);
+  gtk_scrolled_window_set_policy (GTK_SCROLLED_WINDOW (scrolledwindow6), GTK_POLICY_NEVER, GTK_POLICY_ALWAYS);
+
+  cm_info = gtk_text_new (NULL, NULL);
+  gtk_widget_ref (cm_info);
+  gtk_object_set_data_full (GTK_OBJECT (configuration_manager), "cm_info", cm_info,
+                            (GtkDestroyNotify) gtk_widget_unref);
+  gtk_widget_show (cm_info);
+  gtk_container_add (GTK_CONTAINER (scrolledwindow6), cm_info);
+
+  dialog_action_area2 = GTK_DIALOG (configuration_manager)->action_area;
+  gtk_object_set_data (GTK_OBJECT (configuration_manager), "dialog_action_area2", dialog_action_area2);
+  gtk_widget_show (dialog_action_area2);
+  gtk_container_set_border_width (GTK_CONTAINER (dialog_action_area2), 10);
+
+  cm_done = gtk_button_new_with_label ("");
+  cm_done_key = gtk_label_parse_uline (GTK_LABEL (GTK_BIN (cm_done)->child),
+                                   "_Done");
+  gtk_widget_add_accelerator (cm_done, "clicked", accel_group,
+                              cm_done_key, GDK_MOD1_MASK, 0);
+  gtk_widget_ref (cm_done);
+  gtk_object_set_data_full (GTK_OBJECT (configuration_manager), "cm_done", cm_done,
+                            (GtkDestroyNotify) gtk_widget_unref);
+  gtk_widget_show (cm_done);
+  gtk_box_pack_start (GTK_BOX (dialog_action_area2), cm_done, FALSE, FALSE, 0);
+  gtk_widget_add_accelerator (cm_done, "clicked", accel_group,
+                              GDK_d, GDK_MOD1_MASK,
+                              GTK_ACCEL_VISIBLE);
+  gtk_widget_add_accelerator (cm_done, "clicked", accel_group,
+                              GDK_Escape, 0,
+                              GTK_ACCEL_VISIBLE);
+
+  cm_load = gtk_button_new_with_label ("");
+  cm_load_key = gtk_label_parse_uline (GTK_LABEL (GTK_BIN (cm_load)->child),
+                                   "_Load");
+  gtk_widget_add_accelerator (cm_load, "clicked", accel_group,
+                              cm_load_key, GDK_MOD1_MASK, 0);
+  gtk_widget_ref (cm_load);
+  gtk_object_set_data_full (GTK_OBJECT (configuration_manager), "cm_load", cm_load,
+                            (GtkDestroyNotify) gtk_widget_unref);
+  gtk_widget_show (cm_load);
+  gtk_box_pack_start (GTK_BOX (dialog_action_area2), cm_load, FALSE, FALSE, 0);
+  gtk_widget_add_accelerator (cm_load, "clicked", accel_group,
+                              GDK_l, GDK_MOD1_MASK,
+                              GTK_ACCEL_VISIBLE);
+
+  cm_unload = gtk_button_new_with_label ("");
+  cm_unload_key = gtk_label_parse_uline (GTK_LABEL (GTK_BIN (cm_unload)->child),
+                                   "_Unload");
+  gtk_widget_add_accelerator (cm_unload, "clicked", accel_group,
+                              cm_unload_key, GDK_MOD1_MASK, 0);
+  gtk_widget_ref (cm_unload);
+  gtk_object_set_data_full (GTK_OBJECT (configuration_manager), "cm_unload", cm_unload,
+                            (GtkDestroyNotify) gtk_widget_unref);
+  gtk_widget_show (cm_unload);
+  gtk_box_pack_start (GTK_BOX (dialog_action_area2), cm_unload, FALSE, FALSE, 0);
+  gtk_widget_add_accelerator (cm_unload, "clicked", accel_group,
+                              GDK_u, GDK_MOD1_MASK,
+                              GTK_ACCEL_VISIBLE);
+
+  cm_configure = gtk_button_new_with_label ("");
+  cm_configure_key = gtk_label_parse_uline (GTK_LABEL (GTK_BIN (cm_configure)->child),
+                                   "C_onfigure");
+  gtk_widget_add_accelerator (cm_configure, "clicked", accel_group,
+                              cm_configure_key, GDK_MOD1_MASK, 0);
+  gtk_widget_ref (cm_configure);
+  gtk_object_set_data_full (GTK_OBJECT (configuration_manager), "cm_configure", cm_configure,
+                            (GtkDestroyNotify) gtk_widget_unref);
+  gtk_widget_show (cm_configure);
+  gtk_box_pack_start (GTK_BOX (dialog_action_area2), cm_configure, FALSE, FALSE, 0);
+  gtk_widget_add_accelerator (cm_configure, "clicked", accel_group,
+                              GDK_o, GDK_MOD1_MASK,
+                              GTK_ACCEL_VISIBLE);
+
+  cm_cvar = gtk_button_new_with_label ("");
+  cm_cvar_key = gtk_label_parse_uline (GTK_LABEL (GTK_BIN (cm_cvar)->child),
+                                   "_Edit cvar:s");
+  gtk_widget_add_accelerator (cm_cvar, "clicked", accel_group,
+                              cm_cvar_key, GDK_MOD1_MASK, 0);
+  gtk_widget_ref (cm_cvar);
+  gtk_object_set_data_full (GTK_OBJECT (configuration_manager), "cm_cvar", cm_cvar,
+                            (GtkDestroyNotify) gtk_widget_unref);
+  gtk_widget_show (cm_cvar);
+  gtk_box_pack_start (GTK_BOX (dialog_action_area2), cm_cvar, FALSE, FALSE, 0);
+  gtk_widget_add_accelerator (cm_cvar, "clicked", accel_group,
+                              GDK_e, GDK_MOD1_MASK,
+                              GTK_ACCEL_VISIBLE);
+
+  gtk_signal_connect (GTK_OBJECT (configuration_manager), "delete_event",
+                      GTK_SIGNAL_FUNC (cm_delete),
+                      NULL);
+  gtk_signal_connect (GTK_OBJECT (cm_list), "select_row",
+                      GTK_SIGNAL_FUNC (cm_list_select),
+                      NULL);
+  gtk_signal_connect (GTK_OBJECT (cm_done), "clicked",
+                      GTK_SIGNAL_FUNC (cm_done_clicked),
+                      NULL);
+  gtk_signal_connect (GTK_OBJECT (cm_load), "clicked",
+                      GTK_SIGNAL_FUNC (cm_load_clicked),
+                      NULL);
+  gtk_signal_connect (GTK_OBJECT (cm_unload), "clicked",
+                      GTK_SIGNAL_FUNC (cm_unload_clicked),
+                      NULL);
+  gtk_signal_connect (GTK_OBJECT (cm_configure), "clicked",
+                      GTK_SIGNAL_FUNC (cm_configure_clicked),
+                      NULL);
+  gtk_signal_connect (GTK_OBJECT (cm_cvar), "clicked",
+                      GTK_SIGNAL_FUNC (cm_cvar_clicked),
+                      NULL);
+
+  gtk_widget_add_accelerator (cm_list, "grab_focus", accel_group,
+                              cm_list_label_key, GDK_MOD1_MASK, 0);
+  gtk_widget_add_accelerator (cm_info, "grab_focus", accel_group,
+                              cm_info_label_key, GDK_MOD1_MASK, 0);
+
+  gtk_window_add_accel_group (GTK_WINDOW (configuration_manager), accel_group);
+
+  return configuration_manager;
+}
+
+GtkWidget*
+create_cm_cvar (void)
+{
+  GtkWidget *cm_cvar;
+  GtkWidget *dialog_vbox3;
+  GtkWidget *scrolledwindow7;
+  GtkWidget *clist1;
+  GtkWidget *ll_name;
+  GtkWidget *ll_value;
+  GtkWidget *ll_desc;
+  GtkWidget *hbox2;
+  GtkWidget *vbox5;
+  GtkWidget *l_name;
+  GtkWidget *name;
+  GtkWidget *vbox6;
+  GtkWidget *l_value;
+  GtkWidget *value;
+  GtkWidget *dialog_action_area3;
+  guint b_done_key;
+  GtkWidget *b_done;
+  GtkAccelGroup *accel_group;
+
+  accel_group = gtk_accel_group_new ();
+
+  cm_cvar = gtk_dialog_new ();
+  gtk_object_set_data (GTK_OBJECT (cm_cvar), "cm_cvar", cm_cvar);
+  gtk_container_set_border_width (GTK_CONTAINER (cm_cvar), 4);
+  gtk_window_set_title (GTK_WINDOW (cm_cvar), "cvar editor");
+  GTK_WINDOW (cm_cvar)->type = GTK_WINDOW_DIALOG;
+  gtk_window_set_position (GTK_WINDOW (cm_cvar), GTK_WIN_POS_MOUSE);
+  gtk_window_set_modal (GTK_WINDOW (cm_cvar), TRUE);
+  gtk_window_set_default_size (GTK_WINDOW (cm_cvar), 540, 320);
+  gtk_window_set_policy (GTK_WINDOW (cm_cvar), TRUE, TRUE, FALSE);
+
+  dialog_vbox3 = GTK_DIALOG (cm_cvar)->vbox;
+  gtk_object_set_data (GTK_OBJECT (cm_cvar), "dialog_vbox3", dialog_vbox3);
+  gtk_widget_show (dialog_vbox3);
+  gtk_container_set_border_width (GTK_CONTAINER (dialog_vbox3), 2);
+
+  scrolledwindow7 = gtk_scrolled_window_new (NULL, NULL);
+  gtk_widget_ref (scrolledwindow7);
+  gtk_object_set_data_full (GTK_OBJECT (cm_cvar), "scrolledwindow7", scrolledwindow7,
+                            (GtkDestroyNotify) gtk_widget_unref);
+  gtk_widget_show (scrolledwindow7);
+  gtk_box_pack_start (GTK_BOX (dialog_vbox3), scrolledwindow7, TRUE, TRUE, 0);
+
+  clist1 = gtk_clist_new (3);
+  gtk_widget_ref (clist1);
+  gtk_object_set_data_full (GTK_OBJECT (cm_cvar), "clist1", clist1,
+                            (GtkDestroyNotify) gtk_widget_unref);
+  gtk_widget_show (clist1);
+  gtk_container_add (GTK_CONTAINER (scrolledwindow7), clist1);
+  gtk_clist_set_column_width (GTK_CLIST (clist1), 0, 184);
+  gtk_clist_set_column_width (GTK_CLIST (clist1), 1, 151);
+  gtk_clist_set_column_width (GTK_CLIST (clist1), 2, 53);
+  gtk_clist_column_titles_show (GTK_CLIST (clist1));
+
+  ll_name = gtk_label_new ("Name");
+  gtk_widget_ref (ll_name);
+  gtk_object_set_data_full (GTK_OBJECT (cm_cvar), "ll_name", ll_name,
+                            (GtkDestroyNotify) gtk_widget_unref);
+  gtk_widget_show (ll_name);
+  gtk_clist_set_column_widget (GTK_CLIST (clist1), 0, ll_name);
+
+  ll_value = gtk_label_new ("Value");
+  gtk_widget_ref (ll_value);
+  gtk_object_set_data_full (GTK_OBJECT (cm_cvar), "ll_value", ll_value,
+                            (GtkDestroyNotify) gtk_widget_unref);
+  gtk_widget_show (ll_value);
+  gtk_clist_set_column_widget (GTK_CLIST (clist1), 1, ll_value);
+
+  ll_desc = gtk_label_new ("Description");
+  gtk_widget_ref (ll_desc);
+  gtk_object_set_data_full (GTK_OBJECT (cm_cvar), "ll_desc", ll_desc,
+                            (GtkDestroyNotify) gtk_widget_unref);
+  gtk_widget_show (ll_desc);
+  gtk_clist_set_column_widget (GTK_CLIST (clist1), 2, ll_desc);
+
+  hbox2 = gtk_hbox_new (FALSE, 4);
+  gtk_widget_ref (hbox2);
+  gtk_object_set_data_full (GTK_OBJECT (cm_cvar), "hbox2", hbox2,
+                            (GtkDestroyNotify) gtk_widget_unref);
+  gtk_widget_show (hbox2);
+  gtk_box_pack_start (GTK_BOX (dialog_vbox3), hbox2, FALSE, TRUE, 0);
+
+  vbox5 = gtk_vbox_new (FALSE, 0);
+  gtk_widget_ref (vbox5);
+  gtk_object_set_data_full (GTK_OBJECT (cm_cvar), "vbox5", vbox5,
+                            (GtkDestroyNotify) gtk_widget_unref);
+  gtk_widget_show (vbox5);
+  gtk_box_pack_start (GTK_BOX (hbox2), vbox5, TRUE, TRUE, 0);
+
+  l_name = gtk_label_new ("");
+  gtk_label_parse_uline (GTK_LABEL (l_name),
+                         "_Name:");
+  gtk_widget_ref (l_name);
+  gtk_object_set_data_full (GTK_OBJECT (cm_cvar), "l_name", l_name,
+                            (GtkDestroyNotify) gtk_widget_unref);
+  gtk_widget_show (l_name);
+  gtk_box_pack_start (GTK_BOX (vbox5), l_name, FALSE, FALSE, 0);
+  gtk_label_set_justify (GTK_LABEL (l_name), GTK_JUSTIFY_LEFT);
+  gtk_misc_set_alignment (GTK_MISC (l_name), 0, 0.5);
+
+  name = gtk_entry_new ();
+  gtk_widget_ref (name);
+  gtk_object_set_data_full (GTK_OBJECT (cm_cvar), "name", name,
+                            (GtkDestroyNotify) gtk_widget_unref);
+  gtk_widget_show (name);
+  gtk_box_pack_start (GTK_BOX (vbox5), name, FALSE, FALSE, 0);
+  gtk_entry_set_editable (GTK_ENTRY (name), FALSE);
+
+  vbox6 = gtk_vbox_new (FALSE, 0);
+  gtk_widget_ref (vbox6);
+  gtk_object_set_data_full (GTK_OBJECT (cm_cvar), "vbox6", vbox6,
+                            (GtkDestroyNotify) gtk_widget_unref);
+  gtk_widget_show (vbox6);
+  gtk_box_pack_start (GTK_BOX (hbox2), vbox6, TRUE, TRUE, 0);
+
+  l_value = gtk_label_new ("");
+  gtk_label_parse_uline (GTK_LABEL (l_value),
+                         "_Value:");
+  gtk_widget_ref (l_value);
+  gtk_object_set_data_full (GTK_OBJECT (cm_cvar), "l_value", l_value,
+                            (GtkDestroyNotify) gtk_widget_unref);
+  gtk_widget_show (l_value);
+  gtk_box_pack_start (GTK_BOX (vbox6), l_value, FALSE, FALSE, 0);
+  gtk_label_set_justify (GTK_LABEL (l_value), GTK_JUSTIFY_LEFT);
+  gtk_misc_set_alignment (GTK_MISC (l_value), 0, 0.5);
+
+  value = gtk_entry_new ();
+  gtk_widget_ref (value);
+  gtk_object_set_data_full (GTK_OBJECT (cm_cvar), "value", value,
+                            (GtkDestroyNotify) gtk_widget_unref);
+  gtk_widget_show (value);
+  gtk_box_pack_start (GTK_BOX (vbox6), value, FALSE, FALSE, 0);
+
+  dialog_action_area3 = GTK_DIALOG (cm_cvar)->action_area;
+  gtk_object_set_data (GTK_OBJECT (cm_cvar), "dialog_action_area3", dialog_action_area3);
+  gtk_widget_show (dialog_action_area3);
+  gtk_container_set_border_width (GTK_CONTAINER (dialog_action_area3), 10);
+
+  b_done = gtk_button_new_with_label ("");
+  b_done_key = gtk_label_parse_uline (GTK_LABEL (GTK_BIN (b_done)->child),
+                                   "_Done");
+  gtk_widget_add_accelerator (b_done, "clicked", accel_group,
+                              b_done_key, GDK_MOD1_MASK, 0);
+  gtk_widget_ref (b_done);
+  gtk_object_set_data_full (GTK_OBJECT (cm_cvar), "b_done", b_done,
+                            (GtkDestroyNotify) gtk_widget_unref);
+  gtk_widget_show (b_done);
+  gtk_box_pack_start (GTK_BOX (dialog_action_area3), b_done, FALSE, FALSE, 0);
+  gtk_widget_add_accelerator (b_done, "clicked", accel_group,
+                              GDK_d, GDK_MOD1_MASK,
+                              GTK_ACCEL_VISIBLE);
+  gtk_widget_add_accelerator (b_done, "clicked", accel_group,
+                              GDK_Escape, 0,
+                              GTK_ACCEL_VISIBLE);
+
+  gtk_signal_connect (GTK_OBJECT (cm_cvar), "delete_event",
+                      GTK_SIGNAL_FUNC (cv_delete),
+                      NULL);
+  gtk_signal_connect (GTK_OBJECT (clist1), "select_row",
+                      GTK_SIGNAL_FUNC (cv_select_row),
+                      NULL);
+  gtk_signal_connect (GTK_OBJECT (value), "changed",
+                      GTK_SIGNAL_FUNC (cv_value_changed),
+                      NULL);
+  gtk_signal_connect (GTK_OBJECT (b_done), "clicked",
+                      GTK_SIGNAL_FUNC (cv_done_clicked),
+                      NULL);
+
+  gtk_window_add_accel_group (GTK_WINDOW (cm_cvar), accel_group);
+
+  return cm_cvar;
 }
 

@@ -23,206 +23,6 @@
 
 <widget>
   <class>GtkDialog</class>
-  <name>plugin_manager</name>
-  <border_width>4</border_width>
-  <signal>
-    <name>delete_event</name>
-    <handler>pm_delete</handler>
-    <last_modification_time>Tue, 14 Nov 2000 16:43:24 GMT</last_modification_time>
-  </signal>
-  <title>Plugins</title>
-  <type>GTK_WINDOW_DIALOG</type>
-  <position>GTK_WIN_POS_MOUSE</position>
-  <modal>True</modal>
-  <default_width>500</default_width>
-  <default_height>260</default_height>
-  <allow_shrink>True</allow_shrink>
-  <allow_grow>True</allow_grow>
-  <auto_shrink>False</auto_shrink>
-
-  <widget>
-    <class>GtkVBox</class>
-    <child_name>Dialog:vbox</child_name>
-    <name>dialog-vbox1</name>
-    <homogeneous>False</homogeneous>
-    <spacing>0</spacing>
-
-    <widget>
-      <class>GtkHBox</class>
-      <child_name>Dialog:action_area</child_name>
-      <name>dialog-action_area1</name>
-      <border_width>10</border_width>
-      <homogeneous>False</homogeneous>
-      <spacing>5</spacing>
-      <child>
-	<padding>0</padding>
-	<expand>False</expand>
-	<fill>True</fill>
-	<pack>GTK_PACK_END</pack>
-      </child>
-
-      <widget>
-	<class>GtkButton</class>
-	<name>done</name>
-	<can_focus>True</can_focus>
-	<accelerator>
-	  <modifiers>GDK_MOD1_MASK</modifiers>
-	  <key>GDK_d</key>
-	  <signal>clicked</signal>
-	</accelerator>
-	<accelerator>
-	  <modifiers>0</modifiers>
-	  <key>GDK_Escape</key>
-	  <signal>clicked</signal>
-	</accelerator>
-	<signal>
-	  <name>clicked</name>
-	  <handler>pm_done</handler>
-	  <last_modification_time>Tue, 14 Nov 2000 16:48:01 GMT</last_modification_time>
-	</signal>
-	<label>_Done</label>
-	<child>
-	  <padding>0</padding>
-	  <expand>False</expand>
-	  <fill>False</fill>
-	</child>
-      </widget>
-
-      <widget>
-	<class>GtkButton</class>
-	<name>activate</name>
-	<can_focus>True</can_focus>
-	<accelerator>
-	  <modifiers>GDK_MOD1_MASK</modifiers>
-	  <key>GDK_a</key>
-	  <signal>clicked</signal>
-	</accelerator>
-	<signal>
-	  <name>clicked</name>
-	  <handler>pm_activate</handler>
-	  <last_modification_time>Tue, 14 Nov 2000 16:48:21 GMT</last_modification_time>
-	</signal>
-	<label>_Activate</label>
-	<child>
-	  <padding>0</padding>
-	  <expand>False</expand>
-	  <fill>False</fill>
-	</child>
-      </widget>
-
-      <widget>
-	<class>GtkButton</class>
-	<name>deactivate</name>
-	<can_focus>True</can_focus>
-	<accelerator>
-	  <modifiers>GDK_MOD1_MASK</modifiers>
-	  <key>GDK_e</key>
-	  <signal>clicked</signal>
-	</accelerator>
-	<signal>
-	  <name>clicked</name>
-	  <handler>pm_deactivate</handler>
-	  <last_modification_time>Tue, 14 Nov 2000 16:48:16 GMT</last_modification_time>
-	</signal>
-	<label>D_eactivate</label>
-	<child>
-	  <padding>0</padding>
-	  <expand>False</expand>
-	  <fill>False</fill>
-	</child>
-      </widget>
-    </widget>
-
-    <widget>
-      <class>GtkLabel</class>
-      <name>plugins_label</name>
-      <label>_Plugins:</label>
-      <justify>GTK_JUSTIFY_LEFT</justify>
-      <wrap>False</wrap>
-      <xalign>0</xalign>
-      <yalign>0.5</yalign>
-      <xpad>0</xpad>
-      <ypad>0</ypad>
-      <child>
-	<padding>0</padding>
-	<expand>False</expand>
-	<fill>False</fill>
-      </child>
-    </widget>
-
-    <widget>
-      <class>GtkScrolledWindow</class>
-      <name>scrolledwindow1</name>
-      <hscrollbar_policy>GTK_POLICY_ALWAYS</hscrollbar_policy>
-      <vscrollbar_policy>GTK_POLICY_ALWAYS</vscrollbar_policy>
-      <hupdate_policy>GTK_UPDATE_CONTINUOUS</hupdate_policy>
-      <vupdate_policy>GTK_UPDATE_CONTINUOUS</vupdate_policy>
-      <child>
-	<padding>0</padding>
-	<expand>True</expand>
-	<fill>True</fill>
-      </child>
-
-      <widget>
-	<class>GtkCList</class>
-	<name>plugins</name>
-	<can_focus>True</can_focus>
-	<accelerator>
-	  <modifiers>GDK_MOD1_MASK</modifiers>
-	  <key>GDK_p</key>
-	  <signal>grab_focus</signal>
-	</accelerator>
-	<columns>3</columns>
-	<column_widths>24,148,74</column_widths>
-	<selection_mode>GTK_SELECTION_SINGLE</selection_mode>
-	<show_titles>True</show_titles>
-	<shadow_type>GTK_SHADOW_IN</shadow_type>
-
-	<widget>
-	  <class>GtkLabel</class>
-	  <child_name>CList:title</child_name>
-	  <name>label1</name>
-	  <label>Active</label>
-	  <justify>GTK_JUSTIFY_LEFT</justify>
-	  <wrap>False</wrap>
-	  <xalign>0</xalign>
-	  <yalign>0.5</yalign>
-	  <xpad>0</xpad>
-	  <ypad>0</ypad>
-	</widget>
-
-	<widget>
-	  <class>GtkLabel</class>
-	  <child_name>CList:title</child_name>
-	  <name>label2</name>
-	  <label>Name</label>
-	  <justify>GTK_JUSTIFY_LEFT</justify>
-	  <wrap>False</wrap>
-	  <xalign>0</xalign>
-	  <yalign>0.5</yalign>
-	  <xpad>0</xpad>
-	  <ypad>0</ypad>
-	</widget>
-
-	<widget>
-	  <class>GtkLabel</class>
-	  <child_name>CList:title</child_name>
-	  <name>label3</name>
-	  <label>Description</label>
-	  <justify>GTK_JUSTIFY_LEFT</justify>
-	  <wrap>False</wrap>
-	  <xalign>0</xalign>
-	  <yalign>0.5</yalign>
-	  <xpad>0</xpad>
-	  <ypad>0</ypad>
-	</widget>
-      </widget>
-    </widget>
-  </widget>
-</widget>
-
-<widget>
-  <class>GtkDialog</class>
   <name>entity_editor</name>
   <border_width>4</border_width>
   <signal>
@@ -918,6 +718,7 @@
     <class>GtkVBox</class>
     <child_name>Dialog:vbox</child_name>
     <name>dialog-vbox1</name>
+    <border_width>2</border_width>
     <homogeneous>False</homogeneous>
     <spacing>2</spacing>
 
@@ -1319,6 +1120,584 @@
 	  <xfill>True</xfill>
 	  <yfill>False</yfill>
 	</child>
+      </widget>
+    </widget>
+  </widget>
+</widget>
+
+<widget>
+  <class>GtkDialog</class>
+  <name>configuration_manager</name>
+  <border_width>4</border_width>
+  <signal>
+    <name>delete_event</name>
+    <handler>cm_delete</handler>
+    <last_modification_time>Wed, 12 Sep 2001 10:34:45 GMT</last_modification_time>
+  </signal>
+  <title>Configuration manager</title>
+  <type>GTK_WINDOW_DIALOG</type>
+  <position>GTK_WIN_POS_MOUSE</position>
+  <modal>True</modal>
+  <default_width>600</default_width>
+  <default_height>400</default_height>
+  <allow_shrink>True</allow_shrink>
+  <allow_grow>True</allow_grow>
+  <auto_shrink>False</auto_shrink>
+
+  <widget>
+    <class>GtkVBox</class>
+    <child_name>Dialog:vbox</child_name>
+    <name>dialog-vbox2</name>
+    <border_width>2</border_width>
+    <homogeneous>False</homogeneous>
+    <spacing>2</spacing>
+
+    <widget>
+      <class>GtkHBox</class>
+      <child_name>Dialog:action_area</child_name>
+      <name>dialog-action_area2</name>
+      <border_width>10</border_width>
+      <homogeneous>False</homogeneous>
+      <spacing>5</spacing>
+      <child>
+	<padding>0</padding>
+	<expand>False</expand>
+	<fill>False</fill>
+	<pack>GTK_PACK_END</pack>
+      </child>
+
+      <widget>
+	<class>GtkButton</class>
+	<name>cm_done</name>
+	<can_focus>True</can_focus>
+	<accelerator>
+	  <modifiers>GDK_MOD1_MASK</modifiers>
+	  <key>GDK_d</key>
+	  <signal>clicked</signal>
+	</accelerator>
+	<accelerator>
+	  <modifiers>0</modifiers>
+	  <key>GDK_Escape</key>
+	  <signal>clicked</signal>
+	</accelerator>
+	<signal>
+	  <name>clicked</name>
+	  <handler>cm_done_clicked</handler>
+	  <last_modification_time>Wed, 12 Sep 2001 11:04:58 GMT</last_modification_time>
+	</signal>
+	<label>_Done</label>
+	<child>
+	  <padding>0</padding>
+	  <expand>False</expand>
+	  <fill>False</fill>
+	</child>
+      </widget>
+
+      <widget>
+	<class>GtkButton</class>
+	<name>cm_load</name>
+	<can_focus>True</can_focus>
+	<accelerator>
+	  <modifiers>GDK_MOD1_MASK</modifiers>
+	  <key>GDK_l</key>
+	  <signal>clicked</signal>
+	</accelerator>
+	<signal>
+	  <name>clicked</name>
+	  <handler>cm_load_clicked</handler>
+	  <last_modification_time>Wed, 12 Sep 2001 11:05:09 GMT</last_modification_time>
+	</signal>
+	<label>_Load</label>
+	<child>
+	  <padding>0</padding>
+	  <expand>False</expand>
+	  <fill>False</fill>
+	</child>
+      </widget>
+
+      <widget>
+	<class>GtkButton</class>
+	<name>cm_unload</name>
+	<can_focus>True</can_focus>
+	<accelerator>
+	  <modifiers>GDK_MOD1_MASK</modifiers>
+	  <key>GDK_u</key>
+	  <signal>clicked</signal>
+	</accelerator>
+	<signal>
+	  <name>clicked</name>
+	  <handler>cm_unload_clicked</handler>
+	  <last_modification_time>Wed, 12 Sep 2001 11:05:19 GMT</last_modification_time>
+	</signal>
+	<label>_Unload</label>
+	<child>
+	  <padding>0</padding>
+	  <expand>False</expand>
+	  <fill>False</fill>
+	</child>
+      </widget>
+
+      <widget>
+	<class>GtkButton</class>
+	<name>cm_configure</name>
+	<can_focus>True</can_focus>
+	<accelerator>
+	  <modifiers>GDK_MOD1_MASK</modifiers>
+	  <key>GDK_o</key>
+	  <signal>clicked</signal>
+	</accelerator>
+	<signal>
+	  <name>clicked</name>
+	  <handler>cm_configure_clicked</handler>
+	  <last_modification_time>Wed, 12 Sep 2001 11:05:28 GMT</last_modification_time>
+	</signal>
+	<label>C_onfigure</label>
+	<child>
+	  <padding>0</padding>
+	  <expand>False</expand>
+	  <fill>False</fill>
+	</child>
+      </widget>
+
+      <widget>
+	<class>GtkButton</class>
+	<name>cm_cvar</name>
+	<can_focus>True</can_focus>
+	<accelerator>
+	  <modifiers>GDK_MOD1_MASK</modifiers>
+	  <key>GDK_e</key>
+	  <signal>clicked</signal>
+	</accelerator>
+	<signal>
+	  <name>clicked</name>
+	  <handler>cm_cvar_clicked</handler>
+	  <last_modification_time>Wed, 12 Sep 2001 11:05:35 GMT</last_modification_time>
+	</signal>
+	<label>_Edit cvar:s</label>
+	<child>
+	  <padding>0</padding>
+	  <expand>False</expand>
+	  <fill>False</fill>
+	</child>
+      </widget>
+    </widget>
+
+    <widget>
+      <class>GtkVPaned</class>
+      <name>vpaned2</name>
+      <handle_size>10</handle_size>
+      <gutter_size>6</gutter_size>
+      <position>216</position>
+      <child>
+	<padding>0</padding>
+	<expand>True</expand>
+	<fill>True</fill>
+      </child>
+
+      <widget>
+	<class>GtkVBox</class>
+	<name>vbox4</name>
+	<border_width>2</border_width>
+	<homogeneous>False</homogeneous>
+	<spacing>0</spacing>
+	<child>
+	  <shrink>True</shrink>
+	  <resize>False</resize>
+	</child>
+
+	<widget>
+	  <class>GtkLabel</class>
+	  <name>cm_list_label</name>
+	  <accelerator>
+	    <modifiers>GDK_MOD1_MASK</modifiers>
+	    <key>GDK_c</key>
+	    <signal>grab_focus</signal>
+	  </accelerator>
+	  <label>_Configurations:</label>
+	  <justify>GTK_JUSTIFY_LEFT</justify>
+	  <wrap>False</wrap>
+	  <xalign>0</xalign>
+	  <yalign>0.5</yalign>
+	  <xpad>0</xpad>
+	  <ypad>0</ypad>
+	  <focus_target>cm_list</focus_target>
+	  <child>
+	    <padding>0</padding>
+	    <expand>False</expand>
+	    <fill>False</fill>
+	  </child>
+	</widget>
+
+	<widget>
+	  <class>GtkScrolledWindow</class>
+	  <name>scrolledwindow4</name>
+	  <hscrollbar_policy>GTK_POLICY_ALWAYS</hscrollbar_policy>
+	  <vscrollbar_policy>GTK_POLICY_ALWAYS</vscrollbar_policy>
+	  <hupdate_policy>GTK_UPDATE_CONTINUOUS</hupdate_policy>
+	  <vupdate_policy>GTK_UPDATE_CONTINUOUS</vupdate_policy>
+	  <child>
+	    <padding>0</padding>
+	    <expand>True</expand>
+	    <fill>True</fill>
+	  </child>
+
+	  <widget>
+	    <class>GtkCList</class>
+	    <name>cm_list</name>
+	    <can_focus>True</can_focus>
+	    <signal>
+	      <name>select_row</name>
+	      <handler>cm_list_select</handler>
+	      <last_modification_time>Thu, 13 Sep 2001 14:10:49 GMT</last_modification_time>
+	    </signal>
+	    <columns>3</columns>
+	    <column_widths>177,16,80</column_widths>
+	    <selection_mode>GTK_SELECTION_BROWSE</selection_mode>
+	    <show_titles>True</show_titles>
+	    <shadow_type>GTK_SHADOW_IN</shadow_type>
+
+	    <widget>
+	      <class>GtkLabel</class>
+	      <child_name>CList:title</child_name>
+	      <name>cm_list_name</name>
+	      <label>Name</label>
+	      <justify>GTK_JUSTIFY_CENTER</justify>
+	      <wrap>False</wrap>
+	      <xalign>0.5</xalign>
+	      <yalign>0.5</yalign>
+	      <xpad>0</xpad>
+	      <ypad>0</ypad>
+	    </widget>
+
+	    <widget>
+	      <class>GtkLabel</class>
+	      <child_name>CList:title</child_name>
+	      <name>cm_list_active</name>
+	      <label>On</label>
+	      <justify>GTK_JUSTIFY_LEFT</justify>
+	      <wrap>False</wrap>
+	      <xalign>7.45058e-09</xalign>
+	      <yalign>0.5</yalign>
+	      <xpad>0</xpad>
+	      <ypad>0</ypad>
+	    </widget>
+
+	    <widget>
+	      <class>GtkLabel</class>
+	      <child_name>CList:title</child_name>
+	      <name>cm_list_desc</name>
+	      <label>Description</label>
+	      <justify>GTK_JUSTIFY_CENTER</justify>
+	      <wrap>False</wrap>
+	      <xalign>0.5</xalign>
+	      <yalign>0.5</yalign>
+	      <xpad>0</xpad>
+	      <ypad>0</ypad>
+	    </widget>
+	  </widget>
+	</widget>
+      </widget>
+
+      <widget>
+	<class>GtkVBox</class>
+	<name>vbox3</name>
+	<border_width>2</border_width>
+	<homogeneous>False</homogeneous>
+	<spacing>0</spacing>
+	<child>
+	  <shrink>True</shrink>
+	  <resize>True</resize>
+	</child>
+
+	<widget>
+	  <class>GtkLabel</class>
+	  <name>cm_info_label</name>
+	  <accelerator>
+	    <modifiers>GDK_MOD1_MASK</modifiers>
+	    <key>GDK_i</key>
+	    <signal>grab_focus</signal>
+	  </accelerator>
+	  <label>_Information:</label>
+	  <justify>GTK_JUSTIFY_LEFT</justify>
+	  <wrap>False</wrap>
+	  <xalign>0</xalign>
+	  <yalign>0.5</yalign>
+	  <xpad>0</xpad>
+	  <ypad>0</ypad>
+	  <focus_target>cm_info</focus_target>
+	  <child>
+	    <padding>0</padding>
+	    <expand>False</expand>
+	    <fill>False</fill>
+	  </child>
+	</widget>
+
+	<widget>
+	  <class>GtkScrolledWindow</class>
+	  <name>scrolledwindow6</name>
+	  <hscrollbar_policy>GTK_POLICY_NEVER</hscrollbar_policy>
+	  <vscrollbar_policy>GTK_POLICY_ALWAYS</vscrollbar_policy>
+	  <hupdate_policy>GTK_UPDATE_CONTINUOUS</hupdate_policy>
+	  <vupdate_policy>GTK_UPDATE_CONTINUOUS</vupdate_policy>
+	  <child>
+	    <padding>0</padding>
+	    <expand>True</expand>
+	    <fill>True</fill>
+	  </child>
+
+	  <widget>
+	    <class>GtkText</class>
+	    <name>cm_info</name>
+	    <can_focus>True</can_focus>
+	    <editable>False</editable>
+	    <text></text>
+	  </widget>
+	</widget>
+      </widget>
+    </widget>
+  </widget>
+</widget>
+
+<widget>
+  <class>GtkDialog</class>
+  <name>cm_cvar</name>
+  <border_width>4</border_width>
+  <signal>
+    <name>delete_event</name>
+    <handler>cv_delete</handler>
+    <last_modification_time>Sat, 15 Sep 2001 11:16:46 GMT</last_modification_time>
+  </signal>
+  <title>cvar editor</title>
+  <type>GTK_WINDOW_DIALOG</type>
+  <position>GTK_WIN_POS_MOUSE</position>
+  <modal>True</modal>
+  <default_width>540</default_width>
+  <default_height>320</default_height>
+  <allow_shrink>True</allow_shrink>
+  <allow_grow>True</allow_grow>
+  <auto_shrink>False</auto_shrink>
+
+  <widget>
+    <class>GtkVBox</class>
+    <child_name>Dialog:vbox</child_name>
+    <name>dialog-vbox3</name>
+    <border_width>2</border_width>
+    <homogeneous>False</homogeneous>
+    <spacing>2</spacing>
+
+    <widget>
+      <class>GtkHBox</class>
+      <child_name>Dialog:action_area</child_name>
+      <name>dialog-action_area3</name>
+      <border_width>10</border_width>
+      <homogeneous>False</homogeneous>
+      <spacing>5</spacing>
+      <child>
+	<padding>0</padding>
+	<expand>False</expand>
+	<fill>True</fill>
+	<pack>GTK_PACK_END</pack>
+      </child>
+
+      <widget>
+	<class>GtkButton</class>
+	<name>b_done</name>
+	<can_focus>True</can_focus>
+	<accelerator>
+	  <modifiers>GDK_MOD1_MASK</modifiers>
+	  <key>GDK_d</key>
+	  <signal>clicked</signal>
+	</accelerator>
+	<accelerator>
+	  <modifiers>0</modifiers>
+	  <key>GDK_Escape</key>
+	  <signal>clicked</signal>
+	</accelerator>
+	<signal>
+	  <name>clicked</name>
+	  <handler>cv_done_clicked</handler>
+	  <last_modification_time>Sat, 15 Sep 2001 11:13:51 GMT</last_modification_time>
+	</signal>
+	<label>_Done</label>
+	<child>
+	  <padding>0</padding>
+	  <expand>False</expand>
+	  <fill>False</fill>
+	</child>
+      </widget>
+    </widget>
+
+    <widget>
+      <class>GtkScrolledWindow</class>
+      <name>scrolledwindow7</name>
+      <hscrollbar_policy>GTK_POLICY_ALWAYS</hscrollbar_policy>
+      <vscrollbar_policy>GTK_POLICY_ALWAYS</vscrollbar_policy>
+      <hupdate_policy>GTK_UPDATE_CONTINUOUS</hupdate_policy>
+      <vupdate_policy>GTK_UPDATE_CONTINUOUS</vupdate_policy>
+      <child>
+	<padding>0</padding>
+	<expand>True</expand>
+	<fill>True</fill>
+      </child>
+
+      <widget>
+	<class>GtkCList</class>
+	<name>clist1</name>
+	<can_focus>True</can_focus>
+	<signal>
+	  <name>select_row</name>
+	  <handler>cv_select_row</handler>
+	  <last_modification_time>Sat, 15 Sep 2001 11:14:08 GMT</last_modification_time>
+	</signal>
+	<columns>3</columns>
+	<column_widths>184,151,53</column_widths>
+	<selection_mode>GTK_SELECTION_SINGLE</selection_mode>
+	<show_titles>True</show_titles>
+	<shadow_type>GTK_SHADOW_IN</shadow_type>
+
+	<widget>
+	  <class>GtkLabel</class>
+	  <child_name>CList:title</child_name>
+	  <name>ll_name</name>
+	  <label>Name</label>
+	  <justify>GTK_JUSTIFY_CENTER</justify>
+	  <wrap>False</wrap>
+	  <xalign>0.5</xalign>
+	  <yalign>0.5</yalign>
+	  <xpad>0</xpad>
+	  <ypad>0</ypad>
+	</widget>
+
+	<widget>
+	  <class>GtkLabel</class>
+	  <child_name>CList:title</child_name>
+	  <name>ll_value</name>
+	  <label>Value</label>
+	  <justify>GTK_JUSTIFY_CENTER</justify>
+	  <wrap>False</wrap>
+	  <xalign>0.5</xalign>
+	  <yalign>0.5</yalign>
+	  <xpad>0</xpad>
+	  <ypad>0</ypad>
+	</widget>
+
+	<widget>
+	  <class>GtkLabel</class>
+	  <child_name>CList:title</child_name>
+	  <name>ll_desc</name>
+	  <label>Description</label>
+	  <justify>GTK_JUSTIFY_CENTER</justify>
+	  <wrap>False</wrap>
+	  <xalign>0.5</xalign>
+	  <yalign>0.5</yalign>
+	  <xpad>0</xpad>
+	  <ypad>0</ypad>
+	</widget>
+      </widget>
+    </widget>
+
+    <widget>
+      <class>GtkHBox</class>
+      <name>hbox2</name>
+      <homogeneous>False</homogeneous>
+      <spacing>4</spacing>
+      <child>
+	<padding>0</padding>
+	<expand>False</expand>
+	<fill>True</fill>
+      </child>
+
+      <widget>
+	<class>GtkVBox</class>
+	<name>vbox5</name>
+	<homogeneous>False</homogeneous>
+	<spacing>0</spacing>
+	<child>
+	  <padding>0</padding>
+	  <expand>True</expand>
+	  <fill>True</fill>
+	</child>
+
+	<widget>
+	  <class>GtkLabel</class>
+	  <name>l_name</name>
+	  <label>_Name:</label>
+	  <justify>GTK_JUSTIFY_LEFT</justify>
+	  <wrap>False</wrap>
+	  <xalign>0</xalign>
+	  <yalign>0.5</yalign>
+	  <xpad>0</xpad>
+	  <ypad>0</ypad>
+	  <child>
+	    <padding>0</padding>
+	    <expand>False</expand>
+	    <fill>False</fill>
+	  </child>
+	</widget>
+
+	<widget>
+	  <class>GtkEntry</class>
+	  <name>name</name>
+	  <can_focus>True</can_focus>
+	  <editable>False</editable>
+	  <text_visible>True</text_visible>
+	  <text_max_length>0</text_max_length>
+	  <text></text>
+	  <child>
+	    <padding>0</padding>
+	    <expand>False</expand>
+	    <fill>False</fill>
+	  </child>
+	</widget>
+      </widget>
+
+      <widget>
+	<class>GtkVBox</class>
+	<name>vbox6</name>
+	<homogeneous>False</homogeneous>
+	<spacing>0</spacing>
+	<child>
+	  <padding>0</padding>
+	  <expand>True</expand>
+	  <fill>True</fill>
+	</child>
+
+	<widget>
+	  <class>GtkLabel</class>
+	  <name>l_value</name>
+	  <label>_Value:</label>
+	  <justify>GTK_JUSTIFY_LEFT</justify>
+	  <wrap>False</wrap>
+	  <xalign>0</xalign>
+	  <yalign>0.5</yalign>
+	  <xpad>0</xpad>
+	  <ypad>0</ypad>
+	  <child>
+	    <padding>0</padding>
+	    <expand>False</expand>
+	    <fill>False</fill>
+	  </child>
+	</widget>
+
+	<widget>
+	  <class>GtkEntry</class>
+	  <name>value</name>
+	  <can_focus>True</can_focus>
+	  <signal>
+	    <name>changed</name>
+	    <handler>cv_value_changed</handler>
+	    <last_modification_time>Sat, 15 Sep 2001 11:15:16 GMT</last_modification_time>
+	  </signal>
+	  <editable>True</editable>
+	  <text_visible>True</text_visible>
+	  <text_max_length>0</text_max_length>
+	  <text></text>
+	  <child>
+	    <padding>0</padding>
+	    <expand>False</expand>
+	    <fill>False</fill>
+	  </child>
+	</widget>
       </widget>
     </widget>
   </widget>
