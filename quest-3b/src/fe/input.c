@@ -43,7 +43,8 @@ static const char *keys[256]={
 
 /* 0xf0-0xff */
 "mouse-left","mouse-right","mouse-middle",
-0,0,0,0,0,0,0,0,0,0,0,0,0,
+"mouse-wheel-up","mouse-wheel-down",
+0,0,0,0,0,0,0,0,0,0,0,
 
 };
 

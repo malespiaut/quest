@@ -24,7 +24,8 @@ escape, tab, enter, space, and the arrows and their related keys are safe.
 #define  KEY_BUTTON1  0xf0   /* left mouse button */
 #define  KEY_BUTTON2  0xf1   /* right mouse button */
 #define  KEY_BUTTON3  0xf2   /* middle mouse button */
-/* TODO: mouse wheel support? */
+#define  KEY_WHEEL_UP    0xf3
+#define  KEY_WHEEL_DOWN  0xf4
 
 
 /* All the keys */

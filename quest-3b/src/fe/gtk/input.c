@@ -222,23 +222,25 @@ gint S_in_key(ARG_UNUSED(GtkWidget *w),GdkEventKey *e)
 
 gint S_in_mouse(ARG_UNUSED(GtkWidget *w),GdkEventButton *e,int *v)
 {
-   int i;
+	int i;
 
-   if (!S_process_mouse) return FALSE;
-   if (e->type!=GDK_BUTTON_PRESS) return FALSE;
-   if (v) S_SetCurViewport(*v);
+	if (!S_process_mouse) return FALSE;
+	if (e->type!=GDK_BUTTON_PRESS) return FALSE;
+	if (v) S_SetCurViewport(*v);
 
-   i=S_Input_ConvState(e->state);
-   switch (e->button)
-   {
-   case 1: i|=KEY_BUTTON1; break;
-   case 3: i|=KEY_BUTTON2; break;
-   case 2: i|=KEY_BUTTON3; break;
-   default: /* shouldn't happen */ i=0; break;
-   }
-   HandleInput(i);
+	i=S_Input_ConvState(e->state);
+	switch (e->button)
+	{
+	case 1: i|=KEY_BUTTON1; break;
+	case 3: i|=KEY_BUTTON2; break;
+	case 2: i|=KEY_BUTTON3; break;
+	case 4: i|=KEY_WHEEL_UP; break;
+	case 5: i|=KEY_WHEEL_DOWN; break;
+	default: /* shouldn't happen */ i=0; break;
+	}
+	HandleInput(i);
 
-   return TRUE;
+	return TRUE;
 }
 
 
