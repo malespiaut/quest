@@ -162,7 +162,7 @@ void QA_Print(qatom_t *a,FILE *f)
 		fprintf(f,"%i",a->x.i);
 		break;
 	case QAT_FLOAT:
-		fprintf(f,"%g",a->x.f);
+		fprintf(f,"%#g",a->x.f);
 		break;
 	case QAT_STRING:
 		fprintf(f,"\"%s\"",a->x.string);
