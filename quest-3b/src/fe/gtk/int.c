@@ -62,7 +62,7 @@ int S_I_GetSelection(const char *msg)
 
    S_UpdateAllViewports();
 //   Cmd_Push(CMD_MOVE|CMD_REENTRANT);
-	ASSERT(0); /* TODO */
+//	ASSERT(0); /* TODO */
    gtk_main();
 //   Cmd_Pop();
 
