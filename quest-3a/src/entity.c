@@ -260,34 +260,30 @@ void RemoveKeyValue(entity_t *ent,const char *key)
 }
 
 
-/* TODO: do these really belong here? */
-int GetTargetNumStr(const char *v)
+int Target_GetStrNum(const char *v)
 {
    char *bp;
    int i;
 
    if (v[0]!='t')
       return -1;
-
    i=strtol(&v[1],&bp,0);
-
    if (*bp)
       return -1;
-
    return i;
 }
 
-int GetTargetNum(entity_t *e,const char *key)
+int Target_GetNum(entity_t *e,const char *key)
 {
    const char *v;
 
    v=GetKeyValue(e,key);
    if (!v)
       return -1;
-   return GetTargetNumStr(v);
+   return Target_GetStrNum(v);
 }
 
-int GetLastTarget(void)
+int Target_GetLastNum(const char *key)
 {
    int last;
    entity_t *e;
@@ -296,45 +292,10 @@ int GetLastTarget(void)
    last=-1;
    for (e=M.EntityHead;e;e=e->Next)
    {
-      num=GetTargetNum(e,"target");
-      if (num>last) last=num;
-      num=GetTargetNum(e,"targetname");
+      num=Target_GetNum(e,key);
       if (num>last) last=num;
    }
 
    return last;
-}
-
-int GetFreeTarget(void)
-{
-   int cur,next;
-   int num;
-   entity_t *e;
-
-   cur=0;
-start_search:
-   next=cur+1;
-   for (e=M.EntityHead;e;e=e->Next)
-   {
-      num=GetTargetNum(e,"target");
-      if (num==cur)
-      {
-         cur=next;
-         goto start_search;
-      }
-      if (num==next)
-         next++;
-
-      num=GetTargetNum(e,"targetname");
-      if (num==cur)
-      {
-         cur=next;
-         goto start_search;
-      }
-      if (num==next)
-         next++;
-   }
-
-   return cur;
 }
 

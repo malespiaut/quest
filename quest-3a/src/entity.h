@@ -43,11 +43,10 @@ const char *GetKeyValue(const entity_t *ent,const char *key);
 void SetKeyValue(entity_t *ent,const char *key,const char *value);
 void RemoveKeyValue(entity_t *ent,const char *key);
 
-int GetTargetNumStr(const char *v);
-int GetTargetNum(entity_t *e,const char *key);
-int GetLastTarget(void);
-int GetFreeTarget(void);
 
+int Target_GetStrNum(const char *v);
+int Target_GetNum(entity_t *e,const char *key);
+int Target_GetLastNum(const char *key);
 
 #endif
 
