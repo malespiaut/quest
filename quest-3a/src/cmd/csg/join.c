@@ -20,7 +20,7 @@ static void C_join(void)
 {
 	int i;
 	cbrush_t A,B,C;
-	uid_t EntityRef;
+	map_uid_t EntityRef;
    brush_t *b,*b1,*b2;
 
    if (M.sel.num_bselected!=2)
@@ -198,7 +198,7 @@ TODO: is there a way to optimize the search for valid vertex triplets?
 
 
 static cmd_reg_t cmds[]={
-{"csg.join",C_join,{"CSG/Join","j"},{},"CSG join",
+{"csg.join",C_join,{"Brush/CSG/Join","j"},{},"CSG join",
 
 "This function takes two brushes and attempts to create a single "
 "convex brush that is the union of the two.\n"

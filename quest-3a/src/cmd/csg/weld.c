@@ -269,7 +269,7 @@ restart_weld:
 
 
 static cmd_reg_t cmds[]={
-{"csg.weld",C_weld,{"CSG/Weld","w"},{},"CSG weld",NULL},
+{"csg.weld",C_weld,{"Brush/CSG/Weld","w"},{},"CSG weld",NULL},
 };
 
 static void Init(void)

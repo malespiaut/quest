@@ -200,8 +200,8 @@ static void C_room(void)
 
 
 static cmd_reg_t cmds[]={
-{"csg.hollow",C_hollow,{"CSG/Hollow","h"},{},"CSG hollow",NULL},
-{"csg.room",C_room,{"CSG/Room","r"},{},"CSG room",NULL},
+{"csg.hollow",C_hollow,{"Brush/CSG/Hollow","h"},{},"CSG hollow",NULL},
+{"csg.room",C_room,{"Brush/CSG/Room","r"},{},"CSG room",NULL},
 };
 
 static void Init(void)

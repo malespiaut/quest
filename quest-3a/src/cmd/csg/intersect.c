@@ -88,7 +88,7 @@ static const char help[]=
 ";
 
 static cmd_reg_t cmds[]={
-{"csg.intersect",C_intersect,{"CSG/Intersect","o"},{},"CSG intersect",help},
+{"csg.intersect",C_intersect,{"Brush/CSG/Intersect","o"},{},"CSG intersect",help},
 };
 
 static void Init(void)

@@ -16,7 +16,7 @@
 #define ARG_UNUSED(x) x __attribute__ ((unused))
 
 
-#define MENU_DATA_FIELD "gtk-quest-menu"
+#define MENU_DATA_FIELD "quest-menu"
 
 
 GtkWindow *S_menu_window;
@@ -199,54 +199,20 @@ void S_InitMenu(void)
       S_Menu_AddItem(m,"Delete",NULL,2);
 
       m=S_Menu_Submenu(S_Menu_Submenu(S_RootMenu,"Brush"),"Create");
-      S_Menu_AddItem(m,"Cube",NULL,0);
-      S_Menu_AddItem(m,"Prism...",NULL,0);
-      S_Menu_AddItem(m,"Pyramid...",NULL,0);
-      m=S_Menu_Submenu(S_Menu_Submenu(S_RootMenu,"Brush"),"Modify");
-      S_Menu_AddItem(m,"Rotate",NULL,0);
-      S_Menu_AddItem(m,"Mirror",NULL,0);
-      S_Menu_AddItem(m,"Scale",NULL,0);
       m=S_Menu_Submenu(S_Menu_Submenu(S_RootMenu,"Brush"),"CSG");
-      S_Menu_AddItem(m,"Subtract",NULL,0);
-      S_Menu_AddItem(m,"Intersect",NULL,0);
-      S_Menu_AddItem(m,"Hollow",NULL,0);
-      S_Menu_AddItem(m,"Room",NULL,0);
-      S_Menu_AddItem(m,"Join",NULL,0);
-      S_Menu_AddItem(m,"Weld",NULL,0);
 
       m=S_Menu_Submenu(S_RootMenu,"Curve");
       S_Menu_AddItem(m,"Create...",NULL,2);
       
       m=S_Menu_Submenu(S_RootMenu,"Entity");
-      S_Menu_AddItem(m,"Create...",NULL,0);
-      S_Menu_AddItem(m,"Edit...",NULL,2);
-      
-      m=S_Menu_Submenu(S_RootMenu,"Model");
-      S_Menu_AddItem(m,"Create...",NULL,0);
-      S_Menu_AddItem(m,"Add to",NULL,0);
-      S_Menu_AddItem(m,"Edit...",NULL,2);
-      S_Menu_AddItem(m,"List...",NULL,2);
-      S_Menu_AddItem(m,"Create link",NULL,2);
       
       m=S_Menu_Submenu(S_RootMenu,"View");
-      S_Menu_AddItem(m,"Toggle grid",NULL,0);
-      S_Menu_AddItem(m,"Toggle 3/4 viewports",NULL,2);
-      S_Menu_AddItem(m,"Grey-shaded view",NULL,0);
-      S_Menu_AddItem(m,"Flat-shaded view",NULL,0);
-      S_Menu_AddItem(m,"Textured view",NULL,2);
       
-      m=S_Menu_Submenu(S_RootMenu,"Misc.");
-      S_Menu_AddItem(m,"Check map...",NULL,2);
-      S_Menu_AddItem(m,"Map information...",NULL,2);
-      S_Menu_AddItem(m,"Find leak...",NULL,2);
-      S_Menu_AddItem(m,"Build map...",NULL,2);
-      S_Menu_AddItem(m,"Edit groups...",NULL,2);
-      
-      m=S_Menu_Submenu(S_RootMenu,"Textures");
-      S_Menu_AddItem(m,"Select texture...",NULL,0);
-      S_Menu_AddItem(m,"Reread cache",NULL,0);
+      m=S_Menu_Submenu(S_RootMenu,"Texture");
       
       m=S_Menu_Submenu(S_RootMenu,"Camera");
+      
+      m=S_Menu_Submenu(S_RootMenu,"Misc");
       
       m=S_Menu_Submenu(S_RootMenu,"Help");
    }

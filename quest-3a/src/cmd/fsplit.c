@@ -319,9 +319,9 @@ static void C_split_edge(void)
 
 
 static cmd_reg_t cmds[]={
-{"face.split"              ,C_split              ,{"Face/Split/Face","control+f"},{},"Split the selected face."},
-{"face.split_edge"         ,C_split_edge         ,{"Face/Split/Edge","control+l"},{},"Split the selected edge (two vertices)."},
-{"face.split_edge_and_face",C_split_edge_and_face,{"Face/Split/Face and edge","alt+s"},{},"Split two edges and a face."},
+{"face.split"              ,C_split              ,{"Brush/Face/Split/Face","control+f"},{},"Split the selected face."},
+{"face.split_edge"         ,C_split_edge         ,{"Brush/Face/Split/Edge","control+l"},{},"Split the selected edge (two vertices)."},
+{"face.split_edge_and_face",C_split_edge_and_face,{"Brush/Face/Split/Face and edge","alt+s"},{},"Split two edges and a face."},
 };
 
 static void Init(void)

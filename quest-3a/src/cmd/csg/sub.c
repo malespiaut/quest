@@ -206,7 +206,7 @@ static void C_subtract(void)
 
 
 static cmd_reg_t cmds[]={
-{"csg.subtract",C_subtract,{"CSG/Subtract","i"},{},"CSG subtract",
+{"csg.subtract",C_subtract,{"Brush/CSG/Subtract","i"},{},"CSG subtract",
 
 "This command does a CSG subtraction. This means that a set of brushes "
 "will be removed from another set of brushes, i.e. the second set of "

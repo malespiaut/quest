@@ -223,7 +223,7 @@ static cmd_reg_t cam_cmds[]={
 {"cam.zoom_in" ,C_zoom_in ,{NULL,"s"},{CMD_MOVE},"Zoom camera in." },
 {"cam.zoom_out",C_zoom_out,{NULL,"x"},{CMD_MOVE},"Zoom camera out."},
 
-{"cam.zoom_to" ,C_zoom_to,{"View/Zoom to","f2"},{},"Centers all viewports on the current selection."},
+{"cam.zoom_to" ,C_zoom_to,{"Camera/Zoom to","f2"},{},"Centers all viewports on the current selection."},
 
 {"cam.reinit",C_cam_reinit,{"Camera/Reset","control+alt+c"},{},"Reset camera."},
 };
