@@ -19,6 +19,8 @@ void S_Error(const char *proc, const char *format, ...)
    char buf[256];
    va_list args;
 
+   if (in_abort) return;
+
    va_start(args,format);
    vsnprintf(buf,sizeof(buf)-1,format,args);
    va_end(args);
@@ -44,6 +46,8 @@ static const char *backup_names[]={
 "/tmp/q_backup.map",
 0
 };
+      in_abort=1;
+
       for (n=backup_names;*n;n++)
          if (G_SaveMap(*n))
             break;
@@ -56,7 +60,6 @@ static const char *backup_names[]={
    {
       fprintf(stderr,"Recursive abort! Error saving map?\n");
    }
-   in_abort=1;
 
    fprintf(stderr,"%s: ",proc);
    va_start(args,format);
@@ -65,5 +68,6 @@ static const char *backup_names[]={
    fprintf(stderr,"\nProgram aborted!\n");
    gtk_exit(1);
    exit(1);
+   abort();
 }
 
