@@ -30,6 +30,12 @@
 
 
 /*
+TODO: check if curves are rendered correctly here. The glEvalMesh stuff
+doesn't match v2.4, check which one matches Quake 3.
+*/
+
+
+/*
 This file provides OpenGL based implementations of the functions in gl_rend.h,
 s_render.h, and s_trans.h, except S_R_GetMousePos(), which some system
 dependant code will have to handle somewhere.
@@ -1485,6 +1491,24 @@ static void C_toggle_3d(void)
    Cmd_SetRedraw(1);
 }
 
+static void C_toggle_grid(void)
+{
+   switch (S_GL_vport->grid_type)
+   {
+   default:
+   case GRID_NONE:
+      S_GL_vport->grid_type=GRID_NORMAL;
+      break;
+   case GRID_NORMAL:
+      S_GL_vport->grid_type=GRID_NONE; /* TODO: make GRID_SPECIAl work */
+      break;
+   case GRID_SPECIAL:
+      S_GL_vport->grid_type=GRID_NONE;
+      break;
+   }
+   Cmd_SetRedraw(1);
+}
+
 #include "s_3d.h"
 #include "s_sys.h"
 static void C_profile(void)
@@ -1515,6 +1539,7 @@ static void C_profile(void)
 cmd_reg_t gl_cmds[]={
 {"gl.toggle_3d"     ,C_toggle_3d     ,{"View/Toggle 3d"     ,"f"},{},"Toggle 2d/3d view in current viewport."},
 {"gl.toggle_texture",C_toggle_texture,{"View/Toggle texture","t"},{},"Toggle textured view in current viewport."},
+{"gl.toggle_grid"   ,C_toggle_grid   ,{"View/Toggle grid"   ,"g"},{},"Toggle grid type in current viewport."},
 
 {"gl.profile",C_profile,{"Debug/Profile","control+alt+p"},{},"Profile the OpenGL renderer"},
 };
