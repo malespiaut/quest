@@ -176,12 +176,14 @@ static func_t *cmd_map[MAX_INPUTS];
 
 
 void S_R_HandleUpdate(void); /* TODO */
+void Undo_Update(void); /* TODO */
 
 static void HandleInput(int input)
 {
    if (input>=0 && input<MAX_INPUTS && cmd_map[input])
 	{
 		Func_RunCmd(cmd_map[input]);
+		Undo_Update();
 		S_R_HandleUpdate();
 	}
 }
@@ -275,6 +277,7 @@ static GtkWidget *menu_current;
 static void menu_select(ARG_UNUSED(GtkWidget *w),func_t *f)
 {
 	Func_RunCmd(f);
+	Undo_Update();
 	S_R_HandleUpdate();
 }
 
