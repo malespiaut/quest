@@ -78,13 +78,13 @@ void Plugin_Activate(plugin_t *p,struct config_s *c)
 {
 	ASSERT(p);
    if (p->active) return;
+	p->cfg=c;
    if (p->f.init)
    {
       if (!p->f.init())
          return;
    }
    p->active=1;
-	p->cfg=c;
 }
 
 static void Plugin_DeactivateOne(plugin_t *p)
