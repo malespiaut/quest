@@ -29,6 +29,28 @@ the list. */
 } qatom_t;
 
 
+//#define QATOM_FAST
+
+#ifdef QATOM_FAST
+
+#define QLIST(lst,idx) (((lst)->x.l)+(idx))
+#define QINT(at) ((at)->x.i)
+
+#else
+
+#define QLIST(lst,idx) \
+	(!QAT_ISLIST((lst)->type)? \
+		(Error_File(__FILE__,__FUNCTION__,__LINE__,"QLIST type error"),(qatom_t *)NULL) \
+	:(((lst)->x.l)+(idx)))
+
+#define QINT(at) \
+	(((at)->type!=QAT_INT)? \
+		(Error_File(__FILE__,__FUNCTION__,__LINE__,"QINT type error"),0) \
+	:((at)->x.i))
+
+#endif
+
+
 extern qatom_t qa_undef,qa_nil,qa_T;
 
 
