@@ -1391,6 +1391,8 @@ void S_GL_SelectionWindow_DrawBox(int x0,int y0,int x1,int y1)
    glPolygonMode(GL_FRONT_AND_BACK,GL_LINE);
    glRectf(x0,y0,x1,y1);
    glPolygonMode(GL_FRONT_AND_BACK,GL_FILL);
+
+	S_R_SetUpdate(R_UPDATE_CURRENT);
 }
 
 
