@@ -60,7 +60,8 @@ static void signalAbort(int signum)
 		if (siglist[i].sig==signum)
 			break;
 
-	Error("Caught signal %i (%s)! You should restart Quest!",signum,siglist[i].name);
+/*	Error("Caught signal %i (%s)! You should restart Quest!",signum,siglist[i].name);*/
+	Abort("Caught signal %i (%s)!",signum,siglist[i].name);
 	raise(signum);
 }
 
