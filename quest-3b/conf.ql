@@ -118,7 +118,7 @@ Interfaces with Quest v3.0:
 	(plugin.load basic camera brush.create edit.misc edit.select edit.move
 		edit.clipboard render.flags.cmds edit.trans edit.texture.set
 		entity.basic csg.intersect csg.join csg.rmhl csg.subtract
-		csg.weld texture.move)
+		csg.weld texture.move edit.snap)
 
 	(set menu_file (menu.add nil "_File"))
 	(set menu_edit (menu.add nil "_Edit"))
@@ -282,6 +282,8 @@ Interfaces with Quest v3.0:
 	(bind (lambda () (texture.scale DIR_RIGHT)) "control+shift+right")
 	(bind (lambda () (texture.scale DIR_UP)) "control+shift+up")
 	(bind (lambda () (texture.scale DIR_DOWN)) "control+shift+down")
+	
+	(bind edit.snap "control+n" (menu "_Snap to grid"))
 
 	(menu nil)
 

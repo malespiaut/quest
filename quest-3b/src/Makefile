@@ -19,6 +19,7 @@ QUEST_SOURCES := \
 CMD_SOURCES := \
 	basic.c cam.c cbrush.c edit/misc.c edit/select.c edit/move.c \
 	edit/clipboard.c rflags.c trans.c texset.c entity.c texmove.c \
+	snap.c \
 	\
 	csg/intersect.c csg/join.c csg/rmhl.c csg/sub.c csg/weld.c \
 	\
