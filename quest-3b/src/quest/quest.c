@@ -135,7 +135,7 @@ static arg_t args[]=
 
 {0          ,   0,                       0,     0,         0,{0}}
 };
-#define NUM_ARGS (sizeof(args)/sizeof(args[0])-1)
+#define NUM_ARGS ((int)(sizeof(args)/sizeof(args[0])-1))
 
 static void ARG_Help(void)
 {
