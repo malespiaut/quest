@@ -1,0 +1,1320 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <stdarg.h>
+#include <string.h>
+#include <math.h>
+
+#include <GL/gl.h>
+#include <GL/glu.h>
+
+#include "defines.h"
+#include "types.h"
+
+#include "gl_rend.h"
+#include "s_render.h"
+#include "s_trans.h"
+
+#include "s_texture.h"
+#include "gl_texture.h"
+
+#include "brush.h"
+#include "camera.h"
+#include "config.h"
+#include "geom.h"
+#include "matrix.h"
+#include "memory.h"
+#include "quest.h"
+#include "s_error.h"
+#include "status.h"
+
+
+/*
+This file provides OpenGL based implementations of the functions in gl_rend.h,
+s_render.h, and s_trans.h, except S_R_GetMousePos(), which some system
+dependant code will have to handle somewhere.
+*/
+
+
+#define Z_NEAR 1.0
+#define Z_FAR  2048.0
+
+
+/*
+Workaround for buggy nvidia OpenGL driver that can't correctly handle
+multiple glVertex:s in one glBegin(GL_POINTS)/glEnd() pair.
+*/
+#define BUGGY_NVIDIA_OPENGL
+
+#ifdef BUGGY_NVIDIA_OPENGL
+
+#define P_glBegin(x)
+#define P_glEnd()
+#define P_glVertex3fv(x) do { glBegin(GL_POINTS); glVertex3fv(x); glEnd(); } while (0)
+
+#else
+
+#define P_glBegin(x) glBegin(GL_POINTS)
+#define P_glEnd() glEnd()
+#define P_glVertex3fv(x) glVertex3fv(x)
+
+#endif
+
+
+#define FOR_EACH_SEL  for (s=&M.sel,i=-1;i<M.num_rsel;s=(++i<M.num_rsel?M.rsel[i]:NULL))
+
+
+static float colors[][4]=
+{
+/* Used before texture-mapping */
+#define C_BLANK               (colors[ 0])
+{1.0, 1.0, 1.0, 1.0},
+
+#define C_BACK                (colors[ 1])
+{0.0, 0.0, 0.0, 0.0},
+
+#define C_GRID_SMALL          (colors[ 2])
+{0.0, 0.0, 0.7, 1.0},
+#define C_GRID_LARGE          (colors[ 3])
+{0.1, 0.1, 1.0, 1.0},
+
+#define C_BRUSH_NORMAL        (colors[ 4])
+{1.0, 1.0, 1.0, 1.0},
+#define C_BSEL                (colors[ 5])
+{1.0, 1.0, 0.0, 1.0},
+#define C_BSEL_TEX            (colors[ 6])
+{1.0, 1.0, 0.2, 0.2},
+#define C_BSEL_TEX_2          (colors[ 7])
+{1.0, 0.5, 0.5, 1.0},
+#define C_BRUSH_FOCAL         (colors[ 8])
+{1.0, 0.0, 0.0, 1.0},
+#define C_BSEL_FOCAL          (colors[ 9])
+{1.0, 0.0, 0.0, 1.0},
+
+#define C_VERT                (colors[10])
+{0.0, 1.0, 1.0, 1.0},
+#define C_VERT_TEX            (colors[11])
+{0.0, 1.0, 1.0, 1.0},
+#define C_VSEL                (colors[12])
+{1.0, 0.0, 0.0, 1.0},
+
+#define C_FACE_FOCAL          (colors[13])
+{0.1, 1.0, 0.1, 1.0},
+#define C_FSEL                (colors[14])
+{1.0, 1.0, 0.0, 1.0},
+#define C_FSEL_TEX            (colors[15])
+{1.0, 1.0, 0.2, 0.2},
+#define C_FSEL_TEX_2          (colors[16])
+{1.0, 0.5, 0.5, 1.0},
+
+#define C_ENTITY_FOCAL        (colors[17])
+{0.8, 0.8, 0.8, 1.0},
+#define C_ESEL                (colors[18])
+{1.0, 1.0, 0.0, 1.0},
+
+#define C_SELECTION_BOX       (colors[19])
+{0.0, 0.0, 1.0, 1.0},
+
+};
+
+
+typedef struct S_r_face_s
+{
+   gl_texture_t *t;
+   float light;
+} r_face_t;
+
+
+/*
+Keep a display list for each mode. If it's valid, we can call it to
+render everything, and if it isn't, we'll recreate it. The *_valid flags
+are cleared by the R_*_Update functions and whenever we need to render
+stuff again.
+*/
+static int tex_list,wire_list;
+static int tex_valid,wire_valid;
+
+
+static void Wire_Brush(brush_t *b)
+{
+   int i;
+   edge_t *e;
+   
+   for (i=0,e=b->edges;i<b->num_edges;i++,e++)
+   {
+      glVertex3fv((float *)&b->verts[e->startvertex]);
+      glVertex3fv((float *)&b->verts[e->endvertex]);
+   }
+}
+
+static void Wire_Ent(entity_t *e)
+{
+   glBegin(GL_LINE_LOOP);
+   glVertex3f(e->min.x,e->min.y,e->min.z);
+   glVertex3f(e->min.x,e->max.y,e->min.z);
+   glVertex3f(e->max.x,e->max.y,e->min.z);
+   glVertex3f(e->max.x,e->min.y,e->min.z);
+   glEnd();
+   glBegin(GL_LINE_LOOP);
+   glVertex3f(e->min.x,e->min.y,e->max.z);
+   glVertex3f(e->min.x,e->max.y,e->max.z);
+   glVertex3f(e->max.x,e->max.y,e->max.z);
+   glVertex3f(e->max.x,e->min.y,e->max.z);
+   glEnd();
+   glBegin(GL_LINES);
+   glVertex3f(e->min.x,e->min.y,e->min.z);
+   glVertex3f(e->min.x,e->min.y,e->max.z);
+   glVertex3f(e->max.x,e->min.y,e->min.z);
+   glVertex3f(e->max.x,e->min.y,e->max.z);
+   glVertex3f(e->min.x,e->max.y,e->min.z);
+   glVertex3f(e->min.x,e->max.y,e->max.z);
+   glVertex3f(e->max.x,e->max.y,e->min.z);
+   glVertex3f(e->max.x,e->max.y,e->max.z);
+   glEnd();
+}
+
+static void Wire_Draw(void)
+{
+   brush_t *b;
+   bsel_t *bs;
+   
+   vec3_t *v;
+   vsel_t *vs;
+
+   sel_t *s;
+   
+   int i;
+   
+
+   if (cv_render_flags->i&RENDER_BRUSH)
+   {
+      glColor4fv(C_BRUSH_NORMAL);
+      glBegin(GL_LINES);
+      for (b=M.VBrushHead;b;b=b->VNext)
+         if (b->drawn==1)
+            Wire_Brush(b);
+
+      FOR_EACH_SEL
+      {
+         if ((s->flags&(SEL_DRAW|SEL_SELECTED))!=SEL_DRAW)
+            continue;
+         for (bs=s->bsel;bs;bs=bs->Next)
+            Wire_Brush(bs->Brush);
+      }
+      glEnd();
+
+      glColor4fv(C_BSEL);
+      glBegin(GL_LINES);
+
+      FOR_EACH_SEL
+      {
+         if ((s->flags&(SEL_DRAW|SEL_SELECTED))!=(SEL_DRAW|SEL_SELECTED))
+            continue;
+         for (bs=s->bsel;bs;bs=bs->Next)
+            Wire_Brush(bs->Brush);
+      }
+
+      glEnd();
+
+
+      P_glBegin(GL_POINTS);
+
+      glColor4fv(C_BSEL_FOCAL);
+
+      FOR_EACH_SEL
+      {
+         if ((s->flags&(SEL_DRAW|SEL_SELECTED))!=(SEL_DRAW|SEL_SELECTED))
+            continue;
+         for (bs=s->bsel;bs;bs=bs->Next)
+         {
+            b=bs->Brush;
+            P_glVertex3fv((float *)(&b->center));
+         }
+      }
+
+      if (cv_render_flags->i&RENDER_BRUSH_FOCAL)
+      {
+         glColor4fv(C_BRUSH_FOCAL);
+         for (b=M.VBrushHead;b;b=b->VNext)
+         {
+            if (b->drawn!=1) continue;
+            P_glVertex3fv((float *)(&b->center));
+         }
+
+         FOR_EACH_SEL
+         {
+            if ((s->flags&(SEL_DRAW|SEL_SELECTED))!=SEL_DRAW)
+               continue;
+            for (bs=s->bsel;bs;bs=bs->Next)
+            {
+               b=bs->Brush;
+               if (b->drawn!=1) continue;
+               P_glVertex3fv((float *)(&b->center));
+            }
+         }
+
+         if (cv_render_flags->i&RENDER_BRUSH_VERT)
+         {
+            glColor4fv(C_VERT);
+            FOR_EACH_SEL
+            {
+               if ((s->flags&(SEL_DRAW|SEL_SELECTED))!=(SEL_DRAW|SEL_SELECTED))
+                  continue;
+               for (bs=s->bsel;bs;bs=bs->Next)
+               {
+                  b=bs->Brush;
+                  for (i=0,v=b->verts;i<b->num_verts;i++,v++)
+                  {
+                     P_glVertex3fv((float *)v);
+                  }
+               }
+            }
+         }
+      }
+      P_glEnd();
+   }
+   
+   if (cv_render_flags->i&RENDER_FACE_FOCAL)
+   {
+      face_t *f;
+      fsel_t *fs;
+      int j;
+      
+      glColor4fv(C_FACE_FOCAL);
+      P_glBegin(GL_POINTS);
+      for (b=M.VBrushHead;b;b=b->VNext)
+      {
+         for (f=b->faces,i=b->num_faces;i;i--,f++)
+         {
+            P_glVertex3fv((float *)&f->center);
+         }
+      }
+      FOR_EACH_SEL
+      {
+         if (!(s->flags&SEL_DRAW))
+            continue;
+         for (bs=s->bsel;bs;bs=bs->Next)
+         {
+            b=bs->Brush;
+            for (f=b->faces,i=b->num_faces;i;i--,f++)
+            {
+               P_glVertex3fv((float *)&f->center);
+            }
+         }
+      }
+      P_glEnd();
+      
+      glColor4fv(C_FSEL);
+      FOR_EACH_SEL
+      {
+         if ((s->flags&(SEL_DRAW|SEL_SELECTED))!=(SEL_DRAW|SEL_SELECTED))
+            continue;
+                  
+         for (fs=s->fsel;fs;fs=fs->Next)
+         {
+            b=fs->Brush;
+            f=&b->faces[fs->num];
+            glBegin(GL_LINE_LOOP);
+            for (j=0;j<f->num_verts;j++)
+               glVertex3fv((float *)&(b->verts[f->verts[j]]));
+            glEnd();
+         }
+      }
+
+      if (cv_render_flags->i&RENDER_FACE_VERT)
+      {
+         glColor4fv(C_VERT);
+         P_glBegin(GL_POINTS);
+         FOR_EACH_SEL
+         {
+            if ((s->flags&(SEL_DRAW|SEL_SELECTED))!=(SEL_DRAW|SEL_SELECTED))
+               continue;
+            for (fs=s->fsel;fs;fs=fs->Next)
+            {
+               b=fs->Brush;
+               f=&b->faces[fs->num];
+               for (j=0;j<f->num_verts;j++)
+               {
+                  P_glVertex3fv((float *)&b->verts[f->verts[j]]);
+               }
+            }
+         }
+         P_glEnd();
+      }
+   }
+   
+   glColor4fv(C_VSEL);
+   P_glBegin(GL_POINTS);
+   FOR_EACH_SEL
+   {
+      if ((s->flags&(SEL_DRAW|SEL_SELECTED))!=(SEL_DRAW|SEL_SELECTED))
+         continue;
+      for (vs=s->vsel;vs;vs=vs->Next)
+      {
+         P_glVertex3fv((float *)&(vs->Brush->verts[vs->num]));
+      }
+   }
+   P_glEnd();
+
+   if (cv_render_flags->i&RENDER_ENTITY)
+   {
+      entity_t *e;
+      esel_t *es;
+
+      /* TODO */
+      glColor4f(0.8,0.8,0.8,1.0);
+      for (e=M.VEntityHead;e;e=e->VNext)
+         if (e->drawn==1)
+            Wire_Ent(e);
+      FOR_EACH_SEL
+      {
+         if ((s->flags&SEL_DRAW)!=SEL_DRAW)
+            continue;
+         for (es=s->esel;es;es=es->Next)
+            Wire_Ent(es->Entity);
+      }
+
+      if (cv_render_flags->i&RENDER_ENTITY_FOCAL)
+      {
+         glColor4fv(C_ENTITY_FOCAL);
+         P_glBegin(GL_POINTS);
+         for (e=M.VEntityHead;e;e=e->VNext)
+         {
+            P_glVertex3fv((float *)&(e->center));
+         }
+         FOR_EACH_SEL
+         {
+            if ((s->flags&SEL_DRAW)!=SEL_DRAW)
+               continue;
+            for (es=s->esel;es;es=es->Next)
+            {
+               P_glVertex3fv((float *)&(es->Entity->center));
+            }
+         }
+         P_glEnd();
+      }
+
+      glColor4fv(C_ESEL);
+      FOR_EACH_SEL
+      {
+         if ((s->flags&(SEL_DRAW|SEL_SELECTED))!=(SEL_DRAW|SEL_SELECTED))
+            continue;
+         for (es=s->esel;es;es=es->Next)
+            Wire_Ent(es->Entity);
+      }
+   }
+}
+
+
+static void usetex(gl_texture_t *t)
+{
+static int cur_tex=0;
+   if (!t)
+   {
+      if (cur_tex!=0)
+      {
+         glDisable(GL_TEXTURE_2D);
+         glBindTexture(GL_TEXTURE_2D,0);
+         cur_tex=0;
+      }
+   }
+   else
+   {
+      if (cur_tex==0)
+      {
+         glEnable(GL_TEXTURE_2D);
+         glColor4fv(C_BLANK);
+      }
+      if (cur_tex!=t->num)
+      {
+         glBindTexture(GL_TEXTURE_2D,t->num);
+         cur_tex=t->num;
+      }
+   }
+}
+
+static void Tex_Brush(brush_t *b)
+{
+   int i,j;
+   face_t *f;
+   vec3_t *v;
+   gl_texture_t *t;
+
+   for (f=b->faces,i=b->num_faces;i;i--,f++)
+   {
+      t=f->r->t;
+      usetex(t);
+      if (t)
+      {
+         glColor4fv(C_BLANK);
+         glBegin(GL_POLYGON);
+         for (j=0;j<f->num_verts;j++)
+         {
+            v=&b->verts[f->verts[j]];
+            glTexCoord2f(f->texv[j].x/t->tex.width,f->texv[j].y/t->tex.height);
+            glVertex3f(v->x,v->y,v->z);
+         }
+         glEnd();
+      }
+      else
+      {
+         glColor4f(f->r->light,f->r->light,f->r->light,1);
+         glBegin(GL_POLYGON);
+         for (j=0;j<f->num_verts;j++)
+         {
+            v=&b->verts[f->verts[j]];
+            glVertex3f(v->x,v->y,v->z);
+         }
+         glEnd();
+      }
+   }
+}
+
+static void Tex_BSel(brush_t *b)
+{
+   face_t *f;
+   int i,j;
+   vec3_t *v;
+   
+   for (f=b->faces,i=b->num_faces;i;i--,f++)
+   {
+      glBegin(GL_POLYGON);
+      for (j=0;j<f->num_verts;j++)
+      {
+         v=&b->verts[f->verts[j]];
+         glVertex3f(v->x,v->y,v->z);
+      }
+      glEnd();
+   }
+}
+
+static void Tex_Ent(entity_t *e)
+{
+   /* TODO */
+   glColor4f(1,0,0,1);
+   if (e->num_brushes)
+   {
+      Wire_Ent(e);
+   }
+   else
+   {
+      glBegin(GL_QUAD_STRIP);
+      glVertex3f(e->min.x,e->min.y,e->min.z);
+      glVertex3f(e->min.x,e->min.y,e->max.z);
+      glVertex3f(e->max.x,e->min.y,e->min.z);
+      glVertex3f(e->max.x,e->min.y,e->max.z);
+      glVertex3f(e->max.x,e->max.y,e->min.z);
+      glVertex3f(e->max.x,e->max.y,e->max.z);
+      glVertex3f(e->min.x,e->max.y,e->min.z);
+      glVertex3f(e->min.x,e->max.y,e->max.z);
+      glVertex3f(e->min.x,e->min.y,e->min.z);
+      glVertex3f(e->min.x,e->min.y,e->max.z);
+      glEnd();
+
+      glBegin(GL_QUADS);
+      glVertex3f(e->min.x,e->min.y,e->min.z);
+      glVertex3f(e->max.x,e->min.y,e->min.z);
+      glVertex3f(e->max.x,e->max.y,e->min.z);
+      glVertex3f(e->min.x,e->max.y,e->min.z);
+      
+      glVertex3f(e->min.x,e->min.y,e->max.z);
+      glVertex3f(e->min.x,e->max.y,e->max.z);
+      glVertex3f(e->max.x,e->max.y,e->max.z);
+      glVertex3f(e->max.x,e->min.y,e->max.z);
+      glEnd();
+   }
+}
+
+static void Tex_Draw(void)
+{
+   brush_t *b;
+   bsel_t *bs;
+   
+   entity_t *e;
+   esel_t *es;
+
+   vec3_t *v;
+   vsel_t *vs;
+
+   face_t *f;
+   fsel_t *fs;
+
+   sel_t *s;
+   
+   int i,j;
+   
+
+   if (cv_render_flags->i&(RENDER_ENTITY|RENDER_BRUSH))
+   {
+      glEnable(GL_CULL_FACE);
+      glEnable(GL_DEPTH_TEST);
+
+      if (cv_render_flags->i&RENDER_BRUSH)
+      {
+         for (b=M.VBrushHead;b;b=b->VNext)
+            if (b->drawn==1)
+               Tex_Brush(b);
+         FOR_EACH_SEL
+         {
+            if (!(s->flags&SEL_DRAW)) continue;
+            for (bs=s->bsel;bs;bs=bs->Next)
+               Tex_Brush(bs->Brush);
+         }
+         usetex(NULL);
+      }
+
+      if (cv_render_flags->i&RENDER_ENTITY)
+      {
+         for (e=M.VEntityHead;e;e=e->VNext)
+            if (e->drawn==1)
+               Tex_Ent(e);
+         FOR_EACH_SEL
+         {
+            if (!(s->flags&SEL_DRAW)) continue;
+            for (es=s->esel;es;es=es->Next)
+               Tex_Ent(es->Entity);
+         }
+      }
+
+      glDepthFunc(GL_LEQUAL);
+      glEnable(GL_BLEND);
+
+      glColor4fv(C_BSEL_TEX);
+      FOR_EACH_SEL
+      {
+         if ((s->flags&(SEL_DRAW|SEL_SELECTED))!=(SEL_DRAW|SEL_SELECTED))
+            continue;
+         for (bs=s->bsel;bs;bs=bs->Next)
+            Tex_BSel(bs->Brush);
+      }
+      
+      glColor4fv(C_FSEL_TEX);
+      FOR_EACH_SEL
+      {
+         if ((s->flags&(SEL_DRAW|SEL_SELECTED))!=(SEL_DRAW|SEL_SELECTED))
+            continue;
+         for (fs=s->fsel;fs;fs=fs->Next)
+         {
+            b=fs->Brush;
+            f=&b->faces[fs->num];
+            glBegin(GL_POLYGON);
+            for (j=0;j<f->num_verts;j++)
+               glVertex3fv((float *)&(b->verts[f->verts[j]]));
+            glEnd();
+         }
+      }
+      
+      glDisable(GL_BLEND);
+      glDepthFunc(GL_LESS);
+      
+      glDisable(GL_DEPTH_TEST);
+      glDisable(GL_CULL_FACE);
+   }
+
+   if (cv_render_flags->i&RENDER_BRUSH_FOCAL)
+   {
+      glColor4fv(C_BSEL_TEX_2);
+      glBegin(GL_LINES);
+      FOR_EACH_SEL
+      {
+         if ((s->flags&(SEL_DRAW|SEL_SELECTED))!=(SEL_DRAW|SEL_SELECTED))
+            continue;
+         for (bs=s->bsel;bs;bs=bs->Next)
+            Wire_Brush(bs->Brush);
+      }
+      glEnd();
+
+      if (cv_render_flags->i&RENDER_BRUSH_VERT)
+      {
+         glColor4fv(C_VERT_TEX);
+         P_glBegin(GL_POINTS);
+         FOR_EACH_SEL
+         {
+            if ((s->flags&(SEL_DRAW|SEL_SELECTED))!=(SEL_DRAW|SEL_SELECTED))
+               continue;
+            for (bs=s->bsel;bs;bs=bs->Next)
+            {
+               b=bs->Brush;
+               for (i=0,v=b->verts;i<b->num_verts;i++,v++)
+               {
+                  P_glVertex3fv((float *)v);
+               }
+            }
+         }
+         P_glEnd();
+      }
+   }
+
+   if (cv_render_flags->i&RENDER_FACE_FOCAL)
+   {
+      glColor4fv(C_FSEL_TEX_2);
+      FOR_EACH_SEL
+      {
+         if ((s->flags&(SEL_DRAW|SEL_SELECTED))!=(SEL_DRAW|SEL_SELECTED))
+            continue;
+         for (fs=s->fsel;fs;fs=fs->Next)
+         {
+            b=fs->Brush;
+            f=&b->faces[fs->num];
+            glBegin(GL_LINE_LOOP);
+            for (j=0;j<f->num_verts;j++)
+               glVertex3fv((float *)&(b->verts[f->verts[j]]));
+            glEnd();
+         }
+      }
+      
+
+      if (cv_render_flags->i&RENDER_FACE_VERT)
+      {
+         glColor4fv(C_VERT);
+         P_glBegin(GL_POINTS);
+         FOR_EACH_SEL
+         {
+            if ((s->flags&(SEL_DRAW|SEL_SELECTED))!=(SEL_DRAW|SEL_SELECTED))
+               continue;
+            for (fs=s->fsel;fs;fs=fs->Next)
+            {
+               b=fs->Brush;
+               f=&b->faces[fs->num];
+               for (j=0;j<f->num_verts;j++)
+               {
+                  P_glVertex3fv((float *)&b->verts[f->verts[j]]);
+               }
+            }
+         }
+         P_glEnd();
+      }
+   }
+   
+   glColor4fv(C_VSEL);
+   P_glBegin(GL_POINTS);
+   FOR_EACH_SEL
+   {
+      if ((s->flags&(SEL_DRAW|SEL_SELECTED))!=(SEL_DRAW|SEL_SELECTED))
+         continue;
+      for (vs=s->vsel;vs;vs=vs->Next)
+      {
+         P_glVertex3fv((float *)&(vs->Brush->verts[vs->num]));
+      }
+   }
+   P_glEnd();
+
+
+   if (cv_render_flags->i&RENDER_ENTITY_FOCAL)
+   {
+      glColor4fv(C_ESEL);
+      FOR_EACH_SEL
+      {
+         if ((s->flags&(SEL_DRAW|SEL_SELECTED))!=(SEL_DRAW|SEL_SELECTED))
+            continue;
+         for (es=s->esel;es;es=es->Next)
+            Wire_Ent(es->Entity);
+      }
+   }
+}
+
+
+static void CalcMatrix(gl_viewport_t *v)
+{
+   glMatrixMode(GL_PROJECTION);
+   glLoadIdentity();
+
+   if (v->mode&M_2D)
+   {
+      glOrtho(
+         -v->sx/v->vp.zoom_amt,v->sx/v->vp.zoom_amt,
+         -v->sy/v->vp.zoom_amt,v->sy/v->vp.zoom_amt,
+         -4096,4096
+         );
+   }
+   else
+   {
+      gluPerspective(2*180.0/PI*atan(tan(40*PI/180.0)*v->sx/(double)v->sy),
+         v->sx/(double)v->sy,Z_NEAR,Z_FAR);
+   }
+      
+   glMatrixMode(GL_MODELVIEW);
+   glLoadIdentity();
+
+   {
+      float rx,ry,rz;
+      GetRotValues(&v->vp,&rx,&ry,&rz);
+      glRotatef(-ry    ,0,0,1);
+      glRotatef( rx-180,1,0,0);
+      glRotatef( rz    ,0,0,1);
+      glTranslatef(
+         -v->vp.camera_pos.x,
+         -v->vp.camera_pos.y,
+         -v->vp.camera_pos.z);
+   }
+
+   {
+      matrix_t m1,m2;
+      glGetFloatv(GL_PROJECTION_MATRIX,(float *)m1);
+      glGetFloatv(GL_MODELVIEW_MATRIX,(float *)m2);
+      MultMatrix(m2,m1,v->m);
+   }
+}
+
+
+static void DrawGrid(gl_viewport_t *v,double d)
+{
+   double y,y1,y2;
+   double x,x1,x2;
+
+   matrix_t m;
+
+   if (d/2.0*v->vp.zoom_amt<10)
+      return;
+
+   glGetFloatv(GL_MODELVIEW_MATRIX,(float *)m);
+
+   glPushMatrix();
+   glLoadIdentity();
+   
+   y1=-v->sy/v->vp.zoom_amt;
+   y1=floor((y1-d)/d)*d;
+   
+   y2=v->sy/v->vp.zoom_amt;
+   y2=ceil((y2+d)/d)*d;
+   
+   x1=-v->sx/v->vp.zoom_amt;
+   x1=floor((x1-d)/d)*d;
+   
+   x2=v->sx/v->vp.zoom_amt;
+   x2=ceil((x2+d)/d)*d;
+
+   m[3][0]-=floor(m[3][0]/d)*d;
+   m[3][1]-=floor(m[3][1]/d)*d;
+
+   x1+=m[3][0];
+   x2+=m[3][0];
+   y1+=m[3][1];
+   y2+=m[3][1];
+
+   glBegin(GL_LINES);
+   for (y=y1;y<y2;y+=d)
+   {
+      glVertex2f(x1,y);
+      glVertex2f(x2,y);
+   }
+   for (x=x1;x<x2;x+=d)
+   {
+      glVertex2f(x,y1);
+      glVertex2f(x,y2);
+   }
+   glEnd();
+
+   glPopMatrix();
+}
+
+
+void S_GL_Render(gl_viewport_t *v)
+{
+   sel_t *s;
+   int i;
+   
+   CalcMatrix(v);
+   
+   glClearColor(C_BACK[0],C_BACK[1],C_BACK[2],C_BACK[3]);
+   if (v->mode==M_2D_WIRE || v->mode==M_3D_WIRE)
+      glClear(GL_COLOR_BUFFER_BIT);
+   else
+      glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT);
+
+   {
+      if (v->mode&M_2D && v->vp.axis_aligned && v->grid_type==GRID_NORMAL)
+      {
+         glColor4fv(C_GRID_SMALL);
+         DrawGrid(v,cv_edit_snap_size->f);
+         glColor4fv(C_GRID_LARGE);
+         DrawGrid(v,cv_edit_snap_size->f*4);
+      }
+      
+      if (cv_render_flags->i&RENDER_BRUSH)
+      {
+         brush_t *b;
+         bsel_t *bs;
+      
+         for (b=M.VBrushHead;b;b=b->VNext)
+            b->drawn=1;
+         if (cv_render_flags->i&RENDER_BRUSH_FOCAL)
+         {
+            FOR_EACH_SEL
+            {
+               for (bs=s->bsel;bs;bs=bs->Next)
+                  bs->Brush->drawn=2;
+            }
+         }
+      }
+
+      if (cv_render_flags->i&RENDER_ENTITY)
+      {
+         entity_t *e;
+         esel_t *es;
+      
+         for (e=M.VEntityHead;e;e=e->VNext)
+            e->drawn=1;
+         if (cv_render_flags->i&RENDER_ENTITY_FOCAL)
+         {
+            FOR_EACH_SEL
+            {
+               for (es=s->esel;es;es=es->Next)
+                  es->Entity->drawn=2;
+            }
+         }
+      }
+
+
+      switch (v->mode&M_MODE)
+      {
+      case M_WIRE:
+         if (wire_valid)
+         {
+            glCallList(wire_list);
+         }
+         else
+         {
+            glNewList(wire_list,GL_COMPILE_AND_EXECUTE);
+            Wire_Draw();
+            glEndList();
+            wire_valid=1;
+         }
+         break;
+
+      case M_TEXTURE:
+         if (tex_valid)
+         {
+            glCallList(tex_list);
+         }
+         else
+         {
+            glNewList(tex_list,GL_COMPILE_AND_EXECUTE);
+            Tex_Draw();
+            glEndList();
+            tex_valid=1;
+         }
+         break;
+      }
+   }
+}
+
+
+static void SetMode(gl_viewport_t *v,int mode)
+{
+   v->mode=mode;
+   if (mode&M_2D)
+      v->vp.axis_aligned=1;
+   else
+      v->vp.axis_aligned=0;
+}
+
+
+void S_GL_Resize(gl_viewport_t *v)
+{
+   glViewport(0,0,v->sx,v->sy);
+}
+
+static void GL_Init(void);
+void S_GL_Init(gl_viewport_t *v)
+{
+   {
+static int init=0;
+      if (!init)
+      {
+         init=1;
+         GL_Init();
+
+         tex_list=glGenLists(1);
+         wire_list=glGenLists(1);
+         tex_valid=wire_valid=0;
+      }
+   }
+   SetMode(v,M_3D_WIRE);
+   v->grid_type=GRID_NORMAL;
+
+   glPointSize(2);
+   glFrontFace(GL_CW);
+   glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);
+   
+   S_GL_Resize(v);
+}
+
+
+void S_GL_SelectionWindow_DrawBox(int x0,int y0,int x1,int y1)
+{
+   gl_viewport_t *v=S_GL_vport;
+   
+   S_GL_Render(v);
+   
+   glMatrixMode(GL_PROJECTION);
+   glLoadIdentity();
+   glOrtho(0,v->sx,v->sy,0, -1,1);
+   glMatrixMode(GL_MODELVIEW);
+   glLoadIdentity();
+   glColor4fv(C_SELECTION_BOX);
+   glPolygonMode(GL_FRONT_AND_BACK,GL_LINE);
+   glRectf(x0,y0,x1,y1);
+   glPolygonMode(GL_FRONT_AND_BACK,GL_FILL);
+}
+
+
+int S_R_Trans_Vert(vec3_t v,vec3_t *sv)
+{
+   gl_viewport_t *vp=S_GL_vport;
+   double w;
+   
+   sv->x=vp->m[0][0]*v.x+
+         vp->m[1][0]*v.y+
+         vp->m[2][0]*v.z+
+         vp->m[3][0];
+   sv->y=vp->m[0][1]*v.x+
+         vp->m[1][1]*v.y+
+         vp->m[2][1]*v.z+
+         vp->m[3][1];
+   sv->z=vp->m[0][2]*v.x+
+         vp->m[1][2]*v.y+
+         vp->m[2][2]*v.z+
+         vp->m[3][2];
+   w=vp->m[0][3]*v.x+
+     vp->m[1][3]*v.y+
+     vp->m[2][3]*v.z+
+     vp->m[3][3];
+
+   if (sv->z<0 && !(vp->mode&M_2D)) return 0;
+     
+   if (w)
+   {
+      sv->x/=w;
+      sv->y/=w;
+   }
+
+   return 1;
+}
+
+int S_R_Trans_SVert(vec3_t sv,vec3_t *v)
+{
+   matrix_t i;
+   vec3_t p;
+   
+   if (!(S_GL_vport->mode&M_2D))
+      return 0;
+
+   InvMatrix(S_GL_vport->m,i);
+   
+   p.x=i[0][0]*sv.x+
+       i[1][0]*sv.y+
+       i[3][0];
+   p.y=i[0][1]*sv.x+
+       i[1][1]*sv.y+
+       i[3][1];
+   p.z=i[0][2]*sv.x+
+       i[1][2]*sv.y+
+       i[3][2];
+
+   *v=p;
+   
+   return 1;
+}
+
+int S_R_GetVector(vec3_t spos,vec3_t *org,vec3_t *dir)
+{
+   vec3_t p1,p2,t;
+   double p1w,p2w;
+   gl_viewport_t *v=S_GL_vport;
+   matrix_t i;
+
+   if (v->mode&M_2D)
+   {
+      p1.x=spos.x;
+      p1.y=spos.y;
+      p1.z=0;
+      p1w=1;
+      p2.x=spos.x;
+      p2.y=spos.y;
+      p2.z=1;
+      p2w=1;
+   }
+   else
+   {
+      p1.x=p1.y=0;
+      p1.z=-2*Z_FAR*Z_NEAR/(Z_FAR-Z_NEAR);
+      p1w=0;
+      
+      p2.x=spos.x;
+      p2.y=spos.y;
+      p2.z=(Z_FAR+Z_NEAR-2*Z_FAR*Z_NEAR)/(Z_FAR-Z_NEAR);
+      p2w=1;
+   }
+   
+   InvMatrix(v->m,i);
+
+   t=p1;
+   p1.x=i[0][0]*t.x+
+        i[1][0]*t.y+
+        i[2][0]*t.z+
+        i[3][0]*p1w;
+   p1.y=i[0][1]*t.x+
+        i[1][1]*t.y+
+        i[2][1]*t.z+
+        i[3][1]*p1w;
+   p1.z=i[0][2]*t.x+
+        i[1][2]*t.y+
+        i[2][2]*t.z+
+        i[3][2]*p1w;
+        
+   t=p2;
+   p2.x=i[0][0]*t.x+
+        i[1][0]*t.y+
+        i[2][0]*t.z+
+        i[3][0]*p2w;
+   p2.y=i[0][1]*t.x+
+        i[1][1]*t.y+
+        i[2][1]*t.z+
+        i[3][1]*p2w;
+   p2.z=i[0][2]*t.x+
+        i[1][2]*t.y+
+        i[2][2]*t.z+
+        i[3][2]*p2w;
+      
+   p2.x-=p1.x;
+   p2.y-=p1.y;
+   p2.z-=p1.z;
+   Normalize(&p2);
+
+   /*
+   If it's a 2d viewport, move back a bit so a trace doesn't start inside
+   the map (i.e. try to ignore position along trace vector, only confusing).
+   */
+   if (v->mode&M_2D)
+   {
+      p1.x-=p2.x*4096;
+      p1.y-=p2.y*4096;
+      p1.z-=p2.z*4096;
+   }
+   
+   *org=p1;
+   *dir=p2;
+      
+   return 1;
+}
+
+
+int S_R_IsNear(vec3_t sv1,vec3_t sv2)
+{
+   if (fabs((sv1.x-sv2.x)*S_GL_vport->sx/2)<8 &&
+       fabs((sv1.y-sv2.y)*S_GL_vport->sy/2)<8)
+      return 1;
+
+   return 0;
+}
+
+int S_R_IsInBox(vec3_t sv,vec3_t min,vec3_t max)
+{
+   if (sv.x>min.x && sv.y>min.y &&
+       sv.x<max.x && sv.y<max.y)
+      return 1;
+   return 0;
+}
+
+
+int S_R_PreferSolid(void)
+{
+   switch (S_GL_vport->mode&M_MODE)
+   {
+   default:
+   case M_WIRE: return 0;
+   
+   case M_TEXTURE: return 1;
+   }
+}
+
+
+void S_R_EntityUpdate(entity_t *e)
+{
+   (void)e;
+   tex_valid=wire_valid=0;
+}
+void S_R_EntityFree(entity_t *e)
+{
+   (void)e;
+   tex_valid=wire_valid=0;
+}
+
+void S_R_FaceUpdate(struct face_s *f)
+{
+static vec3_t lvec={0.758,0.530,0.379};
+
+   if (!f->r)
+   {
+      f->r=Q_malloc(sizeof(r_face_t));
+      if (!f->r)
+         S_Abort("S_R_FaceUpdate","Out of memory!");
+      memset(f->r,0,sizeof(r_face_t));
+   }
+   f->r->t=S_GL_LoadTexture(f->tex.name);
+   f->r->light=(DotProd(lvec,f->normal)+2)/3.0;
+   
+   tex_valid=wire_valid=0;
+}
+void S_R_FaceFree(struct face_s *f)
+{
+   if (f->r)
+   {
+      Q_free(f->r);
+      f->r=NULL;
+   }
+   
+   tex_valid=wire_valid=0;
+}
+
+void S_R_BrushUpdate(struct brush_s *b)
+{
+   (void)b;
+   tex_valid=wire_valid=0;
+}
+void S_R_BrushFree(struct brush_s *b)
+{
+   (void)b;
+   tex_valid=wire_valid=0;
+}
+
+
+void S_R_SelUpdate(void)
+{
+   tex_valid=wire_valid=0;
+}
+
+
+void S_R_Map_Free(void)
+{
+   tex_valid=wire_valid=0;
+}
+
+
+/*
+
+(x,y,z) => (x,y)==(a,b)
+
+v=(a,b,0)+s(0,0,1)
+
+(x,y,z) => (x/z,y/z)==(a,b)
+
+v=(x,y,1)+s(f,g,h)
+
+(x+sf)/(1+sh)=x
+(y+sg)/(1+sh)=y
+
+x+sf=x+xhs
+y+sg=y+yhs
+
+sf=xhs
+sg=yhs
+
+v=(x,y,1)+s(xh,yh,h)
+v=(x,y,1)+sh(x,y,1)=(sh+1)(x,y,1)
+
+*/
+
+
+/*
+
+A
+
+v=(a b c)
+
+v*A=t
+
+t=(x y z w)
+
+x/w=s
+y/w=t
+
+t=(s t z 1)
+
+(a b c)*A=(s t z 1)
+
+1=-c
+z=-c*(far+nr)/(far-nr)-(2*far*nr)/(far-nr)
+
+z=((far+nr)-(2*far*nr))/(far-nr)
+
+
+t=(2s 2t p 2)
+(a b c)*A=(2s 2t p 2)
+
+c=-2
+2s=fa*a
+2t=f*b
+p=2*(far+nr)/(far-nr)-(2*far*nr)/(far-nr)
+=(2*(far+nr)-2*far*nr)/(far-nr)
+
+(s/fa t/f z)
+(2s/fa 2t/f p)
+
+(nr*(far+nr)/(far-nr)-2*far*nr/(far-nr))/nr=
+(far+nr-2*far)/(far-nr)=-1
+
+(far*(far+nr)/(far-nr)-2*far*nr/(far-nr))/far=
+(far+nr-2*nr)/(far-nr)=1
+
+*/
+
+
+#include "cmds.h"
+
+static void C_toggle_texture(void)
+{
+   if ((S_GL_vport->mode&M_MODE)==M_TEXTURE)
+      SetMode(S_GL_vport,(S_GL_vport->mode&~M_MODE)|M_WIRE);
+   else
+      SetMode(S_GL_vport,(S_GL_vport->mode&~M_MODE)|M_TEXTURE);
+   Cmd_SetRedraw(1);
+}
+static void C_toggle_3d(void)
+{
+   if (S_GL_vport->mode&M_2D)
+      SetMode(S_GL_vport,(S_GL_vport->mode&M_MODE)|M_3D);
+   else
+      SetMode(S_GL_vport,(S_GL_vport->mode&M_MODE)|M_2D);
+   Cmd_SetRedraw(1);
+}
+
+#include "s_3d.h"
+#include "s_sys.h"
+static void C_profile(void)
+{
+   gl_viewport_t *v=S_GL_vport;
+   int i;
+   double et;
+#define NUM 100
+
+   v->vp.camera_pos.x=75;
+   v->vp.camera_pos.y=500;
+   v->vp.camera_pos.z=150;
+
+   v->vp.rot.z=0;
+
+   et=Sys_Time();
+   for (i=0;i<NUM;i++)
+   {
+      v->vp.rot.z+=11;
+      S_UpdateCurViewport();
+   }
+   et=Sys_Time()-et;
+   printf("gl.profile: %g secs, %g secs/frame\n",
+      et,et/(double)NUM);
+#undef NUM
+}
+
+cmd_reg_t gl_cmds[]={
+{"gl.toggle_3d"     ,C_toggle_3d     ,{"View/Toggle 3d"     ,"f"},{},"Toggle 2d/3d view in current viewport."},
+{"gl.toggle_texture",C_toggle_texture,{"View/Toggle texture","t"},{},"Toggle textured view in current viewport."},
+
+{"gl.profile",C_profile,{"Debug/Profile","control+alt+p"},{},"Profile the OpenGL renderer"},
+};
+
+static void GL_Init(void)
+{
+   Cmd_Register(gl_cmds,sizeof(gl_cmds));
+}
+
