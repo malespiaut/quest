@@ -364,6 +364,7 @@ int Map_Load(const char *fname)
       return 0;
    }
    M.valid=1;
+   M.sel.flags=SELECTION_PRIMARY;
    Map_SetName(fname);
    Grp_Update();
    Hook_Call(hk_map_load,NULL);
