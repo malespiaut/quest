@@ -75,65 +75,75 @@ multiple glVertex:s in one glBegin(GL_POINTS)/glEnd() pair.
 #define FOR_EACH_SEL  for (s=&M.sel,i=-1;i<M.num_rsel;s=(++i<M.num_rsel?M.rsel[i]:NULL))
 
 
-static float colors[][4]=
+typedef struct
+{
+   float c[4];
+   const char *name,*desc;
+} render_color_t;
+
+static render_color_t colors[]=
 {
 /* Used before texture-mapping */
-#define C_BLANK               (colors[ 0])
-{1.0, 1.0, 1.0, 1.0},
+#define C_BLANK               (colors[ 0].c)
+{{1.0, 1.0, 1.0, 1.0},
+   "blank",
+   "Color used when texturing. You probably don't want to change this."},
 
-#define C_BACK                (colors[ 1])
-{0.0, 0.0, 0.0, 0.0},
+#define C_BACK                (colors[ 1].c)
+{{0.0, 0.0, 0.0, 0.0},"back","Background."},
 
-#define C_GRID_SMALL          (colors[ 2])
-{0.0, 0.0, 0.7, 1.0},
-#define C_GRID_LARGE          (colors[ 3])
-{0.1, 0.1, 1.0, 1.0},
+#define C_GRID_SMALL          (colors[ 2].c)
+{{0.0, 0.0, 0.7, 1.0},"grid_small","Small grid."},
+#define C_GRID_LARGE          (colors[ 3].c)
+{{0.1, 0.1, 1.0, 1.0},"grid_large","Large grid."},
 
-#define C_BRUSH_NORMAL        (colors[ 4])
-{1.0, 1.0, 1.0, 1.0},
-#define C_BSEL                (colors[ 5])
-{1.0, 1.0, 0.0, 1.0},
-#define C_BSEL_TEX            (colors[ 6])
-{1.0, 1.0, 0.2, 0.2},
-#define C_BSEL_TEX_2          (colors[ 7])
-{1.0, 0.5, 0.5, 1.0},
-#define C_BRUSH_FOCAL         (colors[ 8])
-{1.0, 0.0, 0.0, 1.0},
-#define C_BSEL_FOCAL          (colors[ 9])
-{1.0, 0.0, 0.0, 1.0},
+#define C_BRUSH_NORMAL        (colors[ 4].c)
+{{1.0, 1.0, 1.0, 1.0},"brush_normal","Normal brushes (wireframe)."},
+#define C_BSEL                (colors[ 5].c)
+{{1.0, 1.0, 0.0, 1.0},"bsel","Selected brushes (wireframe)."},
+#define C_BSEL_TEX            (colors[ 6].c)
+{{1.0, 1.0, 0.2, 0.2},"bsel_tex","Selected brushes (textured)."},
+#define C_BSEL_TEX_2          (colors[ 7].c)
+{{1.0, 0.5, 0.5, 1.0},"bsel_tex_2","Wireframe version of selected brushes in textured mode."},
+#define C_BRUSH_FOCAL         (colors[ 8].c)
+{{1.0, 0.0, 0.0, 1.0},"brush_focal","Normal brush focal points."},
+#define C_BSEL_FOCAL          (colors[ 9].c)
+{{1.0, 0.0, 0.0, 1.0},"bsel_focal","Focal point of selected brushes."},
 
-#define C_VERT                (colors[10])
-{0.0, 1.0, 1.0, 1.0},
-#define C_VERT_TEX            (colors[11])
-{0.0, 1.0, 1.0, 1.0},
-#define C_VSEL                (colors[12])
-{1.0, 0.0, 0.0, 1.0},
+#define C_VERT                (colors[10].c)
+{{0.0, 1.0, 1.0, 1.0},"vert","Vertices (wireframe)."},
+#define C_VERT_TEX            (colors[11].c)
+{{0.0, 1.0, 1.0, 1.0},"vert_tex","Vertices (textured)."},
+#define C_VSEL                (colors[12].c)
+{{1.0, 0.0, 0.0, 1.0},"vsel","Selected vertices."},
 
-#define C_FACE_FOCAL          (colors[13])
-{0.1, 1.0, 0.1, 1.0},
-#define C_FSEL                (colors[14])
-{1.0, 1.0, 0.0, 1.0},
-#define C_FSEL_TEX            (colors[15])
-{1.0, 1.0, 0.2, 0.2},
-#define C_FSEL_TEX_2          (colors[16])
-{1.0, 0.5, 0.5, 1.0},
+#define C_FACE_FOCAL          (colors[13].c)
+{{0.1, 1.0, 0.1, 1.0},"face_focal","Face focal points."},
+#define C_FSEL                (colors[14].c)
+{{1.0, 1.0, 0.0, 1.0},"fsel","Selected faces (wireframe)."},
+#define C_FSEL_TEX            (colors[15].c)
+{{1.0, 1.0, 0.2, 0.2},"fsel_tex","Selected faces (textured)."},
+#define C_FSEL_TEX_2          (colors[16].c)
+{{1.0, 0.5, 0.5, 1.0},"fsel_tex_2","Wireframe version of selected faces in textured mode."},
 
-#define C_ENTITY_FOCAL        (colors[17])
-{0.8, 0.8, 0.8, 1.0},
-#define C_ESEL                (colors[18])
-{1.0, 1.0, 0.0, 1.0},
+#define C_ENTITY_FOCAL        (colors[17].c)
+{{0.8, 0.8, 0.8, 1.0},"entity_focal","Entity focal points."},
+#define C_ESEL                (colors[18].c)
+{{1.0, 1.0, 0.0, 1.0},"esel","Selected entities."},
 
-#define C_SELECTION_BOX       (colors[19])
-{0.0, 0.0, 1.0, 1.0},
+#define C_SELECTION_BOX       (colors[19].c)
+{{0.0, 0.0, 1.0, 1.0},"selection_box","Selection box."},
 
-#define C_LINK_TARGET_TARGETNAME (colors[20])
-{0.0, 1.0, 1.0, 1.0},
+#define C_LINK_TARGET_TARGETNAME (colors[20].c)
+{{0.0, 1.0, 1.0, 1.0},"link_target_targetname","target/targetname link arrows."},
 
-#define C_LINK_PATHTARGET_TARGETNAME (colors[21])
-{1.0, 0.5, 0.5, 1.0},
+#define C_LINK_PATHTARGET_TARGETNAME (colors[21].c)
+{{1.0, 0.5, 0.5, 1.0},"link_pathtarget_targetname","pathtarget/targetname link arrows."},
 
-#define C_LINK_KILLTARGET_TARGETNAME (colors[22])
-{1.0, 0.8, 0.0, 1.0},
+#define C_LINK_KILLTARGET_TARGETNAME (colors[22].c)
+{{1.0, 0.8, 0.0, 1.0},"link_killtarget_targetname","killtarget/targetname link arrows."},
+
+#define C_MAX 23
 
 };
 
@@ -1566,5 +1576,27 @@ static void GL_Init(void)
    cv_gl_use_display_lists=
       Cfg_DefVar("gl.use_display_lists","1",
          "Use display lists to speed up rendering.");
+
+   {
+      char buf[128],cbuf[64];
+      int i;
+      config_var_t *cv;
+      float f[4];
+
+      for (i=0;i<C_MAX;i++)
+      {
+         sprintf(buf,"gl.color.%s",colors[i].name);
+         sprintf(cbuf,"%0.3f %0.3f %0.3f %0.3f",
+            colors[i].c[0],colors[i].c[1],colors[i].c[2],colors[i].c[3]);
+         cv=Cfg_DefVar(buf,cbuf,colors[i].desc);
+         if (sscanf(cv->s,"%f %f %f %f",&f[0],&f[1],&f[2],&f[3])==4)
+         {
+            colors[i].c[0]=f[0];
+            colors[i].c[1]=f[1];
+            colors[i].c[2]=f[2];
+            colors[i].c[3]=f[3];
+         }
+      }
+   }
 }
 
