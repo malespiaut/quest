@@ -36,10 +36,10 @@ See legal.txt for more information.
 
 
 static config_var_t
-   *cv_undo_min_levels,
-   *cv_undo_max_levels,
-   *cv_undo_max_mem,
-   *cv_undo_combine;
+	*cv_undo_min_levels,
+	*cv_undo_max_levels,
+	*cv_undo_max_mem,
+	*cv_undo_combine;
 
 
 /* TODO: Handle out-of-memory-errors better. If we run out of memory
@@ -72,34 +72,33 @@ DEL   add copy
 #define T_DELETE 2
 typedef struct undo_object_s
 {
-   struct undo_object_s *Next,*Last;
-   int type;
-   map_uid_t u;
-   union
-   {
-      brush_t b;
-      entity_t e;
-      group_t g;
-   } d;
+	struct undo_object_s *Next,*Last;
+	int type;
+	map_uid_t u;
+	union
+	{
+		brush_t b;
+		entity_t e;
+		group_t g;
+	} d;
 } undo_object_t;
 
 
 typedef struct undo_info_s
 {
-   struct undo_info_s *Next,*Last;
-   char *name;
-   int combine;
+	struct undo_info_s *Next,*Last;
+	char *name;
+	int combine;
 
-   undo_object_t *b;
-   undo_object_t *e;
-   undo_object_t *g;
+	undo_object_t *b;
+	undo_object_t *e;
+	undo_object_t *g;
 } undo_info_t;
 
 
 typedef struct undo_s
 {
-   int num_undo;
-   undo_info_t *UndoHead;
+	undo_info_t *UndoHead;
 } undo_t;
 
 
@@ -110,89 +109,89 @@ static int cur_flags;
 
 static int Undo_Size(undo_info_t *u)
 {
-   undo_object_t *o;
-   int s;
+	undo_object_t *o;
+	int s;
 
-   s=0;
-   for (o=u->b;o;o=o->Next)
-      s+=sizeof(undo_object_t)+B_Size(&o->d.b);
-   for (o=u->e;o;o=o->Next)
-      s+=sizeof(undo_object_t)+E_Size(&o->d.e);
-   for (o=u->g;o;o=o->Next)
-      s+=sizeof(undo_object_t)+G_Size(&o->d.g);
+	s=0;
+	for (o=u->b;o;o=o->Next)
+		s+=sizeof(undo_object_t)+B_Size(&o->d.b);
+	for (o=u->e;o;o=o->Next)
+		s+=sizeof(undo_object_t)+E_Size(&o->d.e);
+	for (o=u->g;o;o=o->Next)
+		s+=sizeof(undo_object_t)+G_Size(&o->d.g);
 
-   s+=strlen(u->name)+1;
-   s+=sizeof(undo_info_t);
-   
-   return s;
+	s+=strlen(u->name)+1;
+	s+=sizeof(undo_info_t);
+
+	return s;
 }
 
 
 static void Undo_Free(undo_info_t *u)
 {
-   undo_object_t *o;
-   
-   if (u->name) Q_free(u->name);
+	undo_object_t *o;
 
-   for (o=u->b;o;o=u->b)
-   {
-      if (o->type!=T_NEW)
-         B_FreeC(&o->d.b);
-      u->b=o->Next;
-      Q_free(o);
-   }
-   
-   for (o=u->e;o;o=u->e)
-   {
-      if (o->type!=T_NEW)
-         E_FreeC(&o->d.e);
-      u->e=o->Next;
-      Q_free(o);
-   }
-   
-   for (o=u->g;o;o=u->g)
-   {
-      if (o->type!=T_NEW)
-         G_FreeC(&o->d.g);
-      u->g=o->Next;
-      Q_free(o);
-   }
+	if (u->name) Q_free(u->name);
 
-   if (u->Next) u->Next->Last=u->Last;
-   if (u->Last) u->Last->Next=u->Next;
+	for (o=u->b;o;o=u->b)
+	{
+		if (o->type!=T_NEW)
+			B_FreeC(&o->d.b);
+		u->b=o->Next;
+		Q_free(o);
+	}
 
-   if (u==M.undo->UndoHead) M.undo->UndoHead=u->Next;
-   Q_free(u);
+	for (o=u->e;o;o=u->e)
+	{
+		if (o->type!=T_NEW)
+			E_FreeC(&o->d.e);
+		u->e=o->Next;
+		Q_free(o);
+	}
+
+	for (o=u->g;o;o=u->g)
+	{
+		if (o->type!=T_NEW)
+			G_FreeC(&o->d.g);
+		u->g=o->Next;
+		Q_free(o);
+	}
+
+	if (u->Next) u->Next->Last=u->Last;
+	if (u->Last) u->Last->Next=u->Next;
+
+	if (u==M.undo->UndoHead) M.undo->UndoHead=u->Next;
+	Q_free(u);
 }
 
 
 static undo_object_t *FindObject(undo_object_t *s,map_uid_t u)
 {
-   for (;s;s=s->Next)
-      if (s->u==u) return s;
-   return NULL;
+	for (;s;s=s->Next)
+		if (s->u==u) return s;
+	return NULL;
 }
 
 static undo_object_t *NewObject(undo_object_t **l)
 {
-   undo_object_t *o;
+	undo_object_t *o;
 
-   o=Q_malloc(sizeof(undo_object_t));
-   if (!o) ABORT("Undo.NewObject: Out of memory!");
-   memset(o,0,sizeof(undo_object_t));
+	o=Q_malloc(sizeof(undo_object_t));
+	if (!o) ABORT("Undo.NewObject: Out of memory!");
+	memset(o,0,sizeof(undo_object_t));
 
-   o->Next=*l;
-   if (*l) (*l)->Last=o;
-   *l=o;
-   return o;
+	o->Next=*l;
+	if (*l) (*l)->Last=o;
+	*l=o;
+	return o;
 }
 
 static void DeleteObject(undo_object_t *o,undo_object_t **l)
 {
-   if (o->Next) o->Next->Last=o->Last;
-   if (o->Last) o->Last->Next=o->Next;
-   if (o==*l) *l=o->Next;
-   Q_free(o);
+	if (o->Next) o->Next->Last=o->Last;
+	if (o->Last) o->Last->Next=o->Next;
+	if (o==*l) *l=o->Next;
+	Q_free(o);
 }
 
 
@@ -202,79 +201,79 @@ set, we just ignore the call. */
 #define UNDP(t,n,l,L) \
 void U_##n##Add(t *l)                              \
 {                                                  \
-   undo_object_t *o;                               \
-                                                   \
-   if (cur_flags==2) return;                       \
-   if (!l->real) return;                           \
-   ASSERT(cur_flags!=1);                           \
-   if (!CurUndo) Undo_NewDefault();                \
-                                                   \
-   o=FindObject(CurUndo->l,l->uid);                \
-   ASSERT(!o);                                     \
-   o=NewObject(&CurUndo->l);                       \
-   o->type=T_NEW;                                  \
-   o->u=l->uid;                                    \
+	undo_object_t *o;                               \
+	                                                \
+	if (cur_flags==2) return;                       \
+	if (!l->real) return;                           \
+	ASSERT(cur_flags!=1);                           \
+	if (!CurUndo) Undo_NewDefault();                \
+	                                                \
+	o=FindObject(CurUndo->l,l->uid);                \
+	ASSERT(!o);                                     \
+	o=NewObject(&CurUndo->l);                       \
+	o->type=T_NEW;                                  \
+	o->u=l->uid;                                    \
 }                                                  \
                                                    \
 void U_##n##Modify(t *l)                           \
 {                                                  \
-   undo_object_t *o;                               \
-                                                   \
-   if (cur_flags==2) return;                       \
-   if (!l->real) return;                           \
-   ASSERT(cur_flags!=1);                           \
-   if (!CurUndo) Undo_NewDefault();                \
-                                                   \
-   o=FindObject(CurUndo->l,l->uid);                \
-   if (!o)                                         \
-   {                                               \
-      o=NewObject(&CurUndo->l);                    \
-      o->type=T_MODIFY;                            \
-      o->u=l->uid;                                 \
-      if (! L##_Duplicate(&o->d.l,l))              \
-         ABORT("Out of memory!");                  \
-      o->d.l.uid=o->u;                             \
-      return;                                      \
-   }                                               \
-   ASSERT(o->type!=T_DELETE);                      \
+	undo_object_t *o;                               \
+	                                                \
+	if (cur_flags==2) return;                       \
+	if (!l->real) return;                           \
+	ASSERT(cur_flags!=1);                           \
+	if (!CurUndo) Undo_NewDefault();                \
+	                                                \
+	o=FindObject(CurUndo->l,l->uid);                \
+	if (!o)                                         \
+	{                                               \
+		o=NewObject(&CurUndo->l);                    \
+		o->type=T_MODIFY;                            \
+		o->u=l->uid;                                 \
+		if (! L##_Duplicate(&o->d.l,l))              \
+			ABORT("Out of memory!");                  \
+		o->d.l.uid=o->u;                             \
+		return;                                      \
+	}                                               \
+	ASSERT(o->type!=T_DELETE);                      \
 }                                                  \
                                                    \
 void U_##n##Delete(t *l)                           \
 {                                                  \
-   undo_object_t *o;                               \
-                                                   \
-   if (cur_flags==2) return;                       \
-   if (!l->real) return;                           \
-   ASSERT(cur_flags!=1);                           \
-   if (!CurUndo) Undo_NewDefault();                \
-                                                   \
-   o=FindObject(CurUndo->l,l->uid);                \
-   if (!o)                                         \
-   {                                               \
-      o=NewObject(&CurUndo->l);                    \
-      o->type=T_DELETE;                            \
-      o->u=l->uid;                                 \
-      if (! L##_Duplicate(&o->d.l,l))              \
-         ABORT("Out of memory!");                  \
-      o->d.l.uid=o->u;                             \
-      return;                                      \
-   }                                               \
-   ASSERT(o->type!=T_DELETE);                      \
-   switch (o->type)                                \
-   {                                               \
-   case T_NEW:                                     \
-      DeleteObject(o,&CurUndo->l);                 \
-      break;                                       \
-   case T_MODIFY:                                  \
-      o->type=T_DELETE;                            \
-      break;                                       \
-   }                                               \
+	undo_object_t *o;                               \
+	                                                \
+	if (cur_flags==2) return;                       \
+	if (!l->real) return;                           \
+	ASSERT(cur_flags!=1);                           \
+	if (!CurUndo) Undo_NewDefault();                \
+	                                                \
+	o=FindObject(CurUndo->l,l->uid);                \
+	if (!o)                                         \
+	{                                               \
+		o=NewObject(&CurUndo->l);                    \
+		o->type=T_DELETE;                            \
+		o->u=l->uid;                                 \
+		if (! L##_Duplicate(&o->d.l,l))              \
+			ABORT("Out of memory!");                  \
+		o->d.l.uid=o->u;                             \
+		return;                                      \
+	}                                               \
+	ASSERT(o->type!=T_DELETE);                      \
+	switch (o->type)                                \
+	{                                               \
+	case T_NEW:                                     \
+		DeleteObject(o,&CurUndo->l);                 \
+		break;                                       \
+	case T_MODIFY:                                  \
+		o->type=T_DELETE;                            \
+		break;                                       \
+	}                                               \
 }
 
 
 static void Undo_NewDefault(void)
 {
-   Undo_New(NULL,0,0);
+	Undo_New(NULL,0,0);
 }
 
 
@@ -287,44 +286,44 @@ UNDP(struct group_s,Group,g,G)
 
 void Undo_New(const char *name,int combine,int flags)
 {
-   if (flags)
-   {
-      cur_flags=flags;
-      if (flags==2)
-      {
-         Undo_Clear();
-      }
-      return;
-   }
-   
-   if (!M.undo)
-   {
-      M.undo=Q_malloc(sizeof(undo_t));
-      if (!M.undo) ABORT("Undo.New: Out of memory!");
-      memset(M.undo,0,sizeof(undo_t));
-   }
+	if (flags)
+	{
+		cur_flags=flags;
+		if (flags==2)
+		{
+			Undo_Clear();
+		}
+		return;
+	}
 
-   CurUndo=Q_malloc(sizeof(undo_info_t));
-   if (!CurUndo) ABORT("Undo.New: Out of memory!");
-   memset(CurUndo,0,sizeof(undo_info_t));
+	if (!M.undo)
+	{
+		M.undo=Q_malloc(sizeof(undo_t));
+		if (!M.undo) ABORT("Undo.New: Out of memory!");
+		memset(M.undo,0,sizeof(undo_t));
+	}
+
+	CurUndo=Q_malloc(sizeof(undo_info_t));
+	if (!CurUndo) ABORT("Undo.New: Out of memory!");
+	memset(CurUndo,0,sizeof(undo_info_t));
 
 	if (name)
 	   CurUndo->name=Q_strdup(name);
 	else
 		CurUndo->name=Q_strdup("default");
-   if (!CurUndo->name) ABORT("Undo.New: Out of memory!");
-   CurUndo->combine=combine;
-   
-   if (M.undo->UndoHead) M.undo->UndoHead->Last=CurUndo;
-   CurUndo->Next=M.undo->UndoHead;
-   M.undo->UndoHead=CurUndo;
+	if (!CurUndo->name) ABORT("Undo.New: Out of memory!");
+	CurUndo->combine=combine;
+
+	if (M.undo->UndoHead) M.undo->UndoHead->Last=CurUndo;
+	CurUndo->Next=M.undo->UndoHead;
+	M.undo->UndoHead=CurUndo;
 }
 
 void Undo_SetClear(void)
 {
-   if (cur_flags==2) return;
-   Undo_Clear();
-   cur_flags=2;
+	if (cur_flags==2) return;
+	Undo_Clear();
+	cur_flags=2;
 }
 
 
@@ -333,56 +332,56 @@ static void Undo_Check(void);
 /* Combines src and dst into dst, frees src */
 static void Undo_Combine(undo_info_t *dst,undo_info_t *src)
 {
-   undo_info_t *cu;
-   undo_object_t *o;
+	undo_info_t *cu;
+	undo_object_t *o;
 
-   cu=CurUndo;
-   CurUndo=dst;
+	cu=CurUndo;
+	CurUndo=dst;
 
 #define UNDC(n,l)                                     \
-   for (o=src->l;o;o=o->Next)                         \
-   {                                                  \
-      switch (o->type)                                \
-      {                                               \
-      case T_NEW:    U_##n##Add   (&o->d.l); break;   \
-      case T_MODIFY: U_##n##Modify(&o->d.l); break;   \
-      case T_DELETE: U_##n##Delete(&o->d.l); break;   \
-      }                                               \
-   }
+	for (o=src->l;o;o=o->Next)                         \
+	{                                                  \
+		switch (o->type)                                \
+		{                                               \
+		case T_NEW:    U_##n##Add   (&o->d.l); break;   \
+		case T_MODIFY: U_##n##Modify(&o->d.l); break;   \
+		case T_DELETE: U_##n##Delete(&o->d.l); break;   \
+		}                                               \
+	}
 
-   UNDC(Brush,b)
-   UNDC(Entity,e)
-   UNDC(Group,g)
+	UNDC(Brush,b)
+	UNDC(Entity,e)
+	UNDC(Group,g)
 
-   Undo_Free(src);
-   CurUndo=cu;
+	Undo_Free(src);
+	CurUndo=cu;
 }
 
 
 void Undo_Done(void)
 {
-   if (cur_flags==2)
-   {
-      Undo_Clear();
-      cur_flags=0;
-      return;
-   }
-   if (cur_flags==1)
-   {
-      cur_flags=0;
-      return;
-   }
+	if (cur_flags==2)
+	{
+		Undo_Clear();
+		cur_flags=0;
+		return;
+	}
+	if (cur_flags==1)
+	{
+		cur_flags=0;
+		return;
+	}
 
 
 /* If nothing changed (cancelled command, or commands that don't cause
 any changes) we don't want to use up an undo slot. */
-   if (!CurUndo) return;
-   if (!CurUndo->b && !CurUndo->e && !CurUndo->g)
-   {
-      Undo_Free(CurUndo);
-      CurUndo=NULL;
-      return;
-   }
+	if (!CurUndo) return;
+	if (!CurUndo->b && !CurUndo->e && !CurUndo->g)
+	{
+		Undo_Free(CurUndo);
+		CurUndo=NULL;
+		return;
+	}
 
 	ASSERT(M.undo);
 
@@ -399,16 +398,16 @@ and two 'undo':s undos the entire movement sequence (which is
 probably what you want to do if you don't want to undo just the last
 move).
 */
-   if (cv_undo_combine->i &&
-       M.undo->UndoHead->Next && M.undo->UndoHead->Next->Next)
-   {
-      undo_info_t *u1,*u2;
-      u1=M.undo->UndoHead->Next;
-      u2=u1->Next;
-      if (u1->combine && u2->combine &&
-          !strcmp(u1->name,u2->name))
-         Undo_Combine(u2,u1);
-   }
+	if (cv_undo_combine->i &&
+		 M.undo->UndoHead->Next && M.undo->UndoHead->Next->Next)
+	{
+		undo_info_t *u1,*u2;
+		u1=M.undo->UndoHead->Next;
+		u2=u1->Next;
+		if (u1->combine && u2->combine &&
+			 !strcmp(u1->name,u2->name))
+			Undo_Combine(u2,u1);
+	}
 
 /* Optimize undo information here?
 
@@ -450,211 +449,193 @@ and you usually don't have that many of them.
 
 */
 
-   Undo_Update();
-   M.modified=1;
+	Undo_Update();
+	M.modified=1;
 
-#if DEBUG
-   {
-   undo_object_t *o;
-   printf("Undo_Done: '%s'\n",CurUndo->name);
-   printf("  Brushes: ");
-   for (o=CurUndo->b;o;o=o->Next) printf("(%i:%i) ",o->type,o->u);
-   printf("\n");
-   printf("  Entities: ");
-   for (o=CurUndo->e;o;o=o->Next) printf("(%i:%i) ",o->type,o->u);
-   printf("\n");
-   printf("  Groups: ");
-   for (o=CurUndo->g;o;o=o->Next) printf("(%i:%i) ",o->type,o->u);
-   printf("\n");
+	CurUndo=NULL;
 
-   printf("  Size: %i\n",Undo_Size(CurUndo));
-   }
-#endif
-
-   CurUndo=NULL;
-
-   Undo_Check();
+	Undo_Check();
 }
 
 
 void Undo_Clear(void)
 {
-   undo_info_t *u;
-   
-   if (!M.undo) return;
+	undo_info_t *u;
 
-   for (u=M.undo->UndoHead;u;u=M.undo->UndoHead)
-      Undo_Free(u);
-   Q_free(M.undo);
-   M.undo=NULL;
+	if (!M.undo) return;
+
+	for (u=M.undo->UndoHead;u;u=M.undo->UndoHead)
+		Undo_Free(u);
+	Q_free(M.undo);
+	M.undo=NULL;
 }
 
 
 
 static void Undo_Check(void)
 {
-   undo_info_t *o,*on;
-   int tsize,levels;
+	undo_info_t *o,*on;
+	int tsize,levels;
 
-   tsize=levels=0;
-   for (o=on=M.undo->UndoHead;on;on=on->Next)
-   {
-      o=on;
-      levels++;
-      tsize+=Undo_Size(o);
-   }
+	tsize=levels=0;
+	for (o=on=M.undo->UndoHead;on;on=on->Next)
+	{
+		o=on;
+		levels++;
+		tsize+=Undo_Size(o);
+	}
 
-   while (o && levels>cv_undo_min_levels->i &&
-          ((cv_undo_max_levels->i && levels>cv_undo_max_levels->i) ||
-           (cv_undo_max_mem->i && tsize>cv_undo_max_mem->i*1024)) )
-   {
-      on=o->Last;
-      levels--;
-      tsize-=Undo_Size(o);
-      Undo_Free(o);
-      o=on;
-   }
+	while (o && levels>cv_undo_min_levels->i &&
+			 ((cv_undo_max_levels->i && levels>cv_undo_max_levels->i) ||
+			  (cv_undo_max_mem->i && tsize>cv_undo_max_mem->i*1024)) )
+	{
+		on=o->Last;
+		levels--;
+		tsize-=Undo_Size(o);
+		Undo_Free(o);
+		o=on;
+	}
 }
 
 
 void Undo_Update(void)
 {
-   undo_object_t *o;
-   brush_t *b;
-   entity_t *e;
-   group_t *g;
+	undo_object_t *o;
+	brush_t *b;
+	entity_t *e;
+	group_t *g;
 
-   if (cur_flags==2)
-   {
-      Map_Update();
-      return;
-   }
-   if (cur_flags==1)
-      return;
+	if (cur_flags==2)
+	{
+		Map_Update();
+		return;
+	}
+	if (cur_flags==1)
+		return;
 
-   ASSERT(CurUndo);
+	ASSERT(CurUndo);
 
-   if (!CurUndo->b && !CurUndo->e && !CurUndo->g)
-      return;
+	if (!CurUndo->b && !CurUndo->e && !CurUndo->g)
+		return;
 
 #define UNDU(n,l,L)                   \
-   for (o=CurUndo->l;o;o=o->Next)     \
-      if (o->type!=T_DELETE)          \
-         if ((l=UID_##n(o->u)))       \
-            L##_Update(l);
+	for (o=CurUndo->l;o;o=o->Next)     \
+		if (o->type!=T_DELETE)          \
+			if ((l=UID_##n(o->u)))       \
+				L##_Update(l);
 
-   UNDU(Brush,b,B)
-   UNDU(Entity,e,E)
-   UNDU(Group,g,G)
+	UNDU(Brush,b,B)
+	UNDU(Entity,e,E)
+	UNDU(Group,g,G)
 
 #undef UNDU
 
 	S_R_SetUpdate(R_UPDATE_ALL);
 
-   Map_UpdateVLists();
+	Map_UpdateVLists();
 }
 
 
 static void Undo(void)
 {
-   undo_object_t *o;
-   undo_info_t *u;
-   brush_t *b;
-   entity_t *e;
-   group_t *g;
-   
-   bsel_t *bs;
-   esel_t *es;
+	undo_object_t *o;
+	undo_info_t *u;
+	brush_t *b;
+	entity_t *e;
+	group_t *g;
 
-   u=M.undo->UndoHead;
-   ASSERT(u);
+	bsel_t *bs;
+	esel_t *es;
+
+	u=M.undo->UndoHead;
+	ASSERT(u);
 
 #define UNDT(n,ns,l,L,rscall)                              \
-   for (o=u->l;o;o=o->Next)                                \
-   {                                                       \
-      l=NULL;                                              \
-      switch (o->type)                                     \
-      {                                                    \
-      case T_NEW:                                          \
-      case T_MODIFY:                                       \
-         /* Find original */                               \
-         l=UID_##n(o->u);                                  \
-         if (!l)                                           \
-         {                                                 \
-            Warning("Undo: "                               \
-   "Internal error: UID_%s(%i) failed for %i!",            \
-               #n,o->u,o->type);                           \
-         }                                                 \
-         else                                              \
-         { /* Delete it */                                 \
-            /* Unlink manually since we don't want the     \
-            Undo_DeleteXxx to catch this */                \
-            M.num_##ns--;                                  \
-            if (l->Next != NULL) l->Next->Last = l->Last;  \
-            if (l->Last != NULL) l->Last->Next = l->Next;  \
-            if (l==M.n##Head) M.n##Head=l->Next;           \
-            l->Next=NULL;                                  \
-            l->Last=NULL;                                  \
-            l->real=0;                                     \
-            if (o->type==T_NEW)                            \
-            {                                              \
-               rscall                                      \
-               L##_Free(l);                                \
-               break;                                      \
-            }                                              \
-         }                                                 \
-      case T_DELETE:                                       \
-         if (o->type==T_DELETE) l=NULL;                    \
-         /* Add back our copy */                           \
-         l=L##_Duplicate(l,&o->d.l);                       \
-         /* Link manually so we keep the uid */            \
-         l->uid=o->u;                                      \
-         if (M.n##Head!=NULL) M.n##Head->Last = l;         \
-         l->Next = M.n##Head;                              \
-         l->Last = NULL;                                   \
-         M.n##Head = l;                                    \
-         l->real=1;                                        \
-         M.num_##ns++;                                     \
-         break;                                            \
-      }                                                    \
-   }
+	for (o=u->l;o;o=o->Next)                                \
+	{                                                       \
+		l=NULL;                                              \
+		switch (o->type)                                     \
+		{                                                    \
+		case T_NEW:                                          \
+		case T_MODIFY:                                       \
+			/* Find original */                               \
+			l=UID_##n(o->u);                                  \
+			if (!l)                                           \
+			{                                                 \
+				Warning("Undo: "                               \
+	"Internal error: UID_%s(%i) failed for %i!",            \
+					#n,o->u,o->type);                           \
+			}                                                 \
+			else                                              \
+			{ /* Delete it */                                 \
+				/* Unlink manually since we don't want the     \
+				Undo_DeleteXxx to catch this */                \
+				M.num_##ns--;                                  \
+				if (l->Next != NULL) l->Next->Last = l->Last;  \
+				if (l->Last != NULL) l->Last->Next = l->Next;  \
+				if (l==M.n##Head) M.n##Head=l->Next;           \
+				l->Next=NULL;                                  \
+				l->Last=NULL;                                  \
+				l->real=0;                                     \
+				if (o->type==T_NEW)                            \
+				{                                              \
+					rscall                                      \
+					L##_Free(l);                                \
+					break;                                      \
+				}                                              \
+			}                                                 \
+		case T_DELETE:                                       \
+			if (o->type==T_DELETE) l=NULL;                    \
+			/* Add back our copy */                           \
+			l=L##_Duplicate(l,&o->d.l);                       \
+			/* Link manually so we keep the uid */            \
+			l->uid=o->u;                                      \
+			if (M.n##Head!=NULL) M.n##Head->Last = l;         \
+			l->Next = M.n##Head;                              \
+			l->Last = NULL;                                   \
+			M.n##Head = l;                                    \
+			l->real=1;                                        \
+			M.num_##ns++;                                     \
+			break;                                            \
+		}                                                    \
+	}
 
-   UNDT(Brush,brushes,b,B, if ((bs=FindSelBrush(b))) RemoveSelBrush(bs); )
-   UNDT(Entity,entities,e,E, if ((es=FindSelEnt(e))) RemoveSelEnt(es); )
-   UNDT(Group,groups,g,G,)
+	UNDT(Brush,brushes,b,B, if ((bs=FindSelBrush(b))) RemoveSelBrush(bs); )
+	UNDT(Entity,entities,e,E, if ((es=FindSelEnt(e))) RemoveSelEnt(es); )
+	UNDT(Group,groups,g,G,)
 
 #undef UNDT
 
-   Undo_Free(u);
-   
+	Undo_Free(u);
+
 /* This might be slow, but it's the safest way of doing it, so
 it's probably worth it. */
-   Map_Update();
+	Map_Update();
 }
 
 void Undo_Restore(void)
 {
-   ASSERT(cur_flags==0);
-   CurUndo=NULL;
-   Undo();
+	ASSERT(cur_flags==0);
+	CurUndo=NULL;
+	Undo();
 }
 
 void Undo_Abort(void)
 {
-   if (cur_flags==0)
-   {
-      CurUndo=NULL;
-      Undo();
-      return;
-   }
-   Warning("Undo_Abort: Unable to restore map data! Map data might be corrupted!");
-   if (CurUndo)
-   {
-      Undo_Free(CurUndo);
-      CurUndo=NULL;
-   }
-   cur_flags=0;
-   Map_Update();
+	if (cur_flags==0)
+	{
+		CurUndo=NULL;
+		Undo();
+		return;
+	}
+	Warning("Undo_Abort: Unable to restore map data! Map data might be corrupted!");
+	if (CurUndo)
+	{
+		Undo_Free(CurUndo);
+		CurUndo=NULL;
+	}
+	cur_flags=0;
+	Map_Update();
 }
 
 
@@ -663,22 +644,21 @@ void Undo_Abort(void)
 
 static void C_undo(void)
 {
-   Undo_SetClear();
-   if (!M.undo || !M.undo->UndoHead)
-   {
-      Error_Add("undo: No more undo information!");
-      return;
-   }
-   ClearSelAll();
-   S_NewMessage("Undoing command '%s'.",M.undo->UndoHead->name);
-   Undo();
-/*   Cmd_SetRedraw(2); TODO */
+	if (!M.undo || !M.undo->UndoHead)
+	{
+		Error_Add("undo: No more undo information!");
+		return;
+	}
+	ClearSelAll();
+	S_NewMessage("Undoing command '%s'.",M.undo->UndoHead->name);
+	Undo();
+	S_R_SetUpdate(R_UPDATE_ALL);
 }
 static func_t F_undo=
 {"undo",FUNC_VOID,{fv:C_undo},0,0,0,
 {"Undo the last editing operation.",
 "This command undos the last editing operation. Quest's undo system tracks "
-"all changes to brushes, entities, and groups in the map, so this command "
+"all changes to brushes, entities, and groups in the map, and this command "
 "uses that information to undo the last change. You can use it repeatedly "
 "to undo the last several changes, until you run out of undo information "
 "(or changes)."
@@ -701,13 +681,51 @@ static func_t F_undo=
 };
 
 
+static void C_undo_stats(void)
+{
+	undo_object_t *o;
+	undo_info_t *u;
+	int level;
+	int tsize;
+
+	printf("M.undo=%p  cur_flags=%i  CurUndo=%p\n",M.undo,cur_flags,CurUndo);
+	if (!M.undo) return;
+
+	level=tsize=0;
+	for (u=M.undo->UndoHead;u;u=u->Next)
+	{
+		printf(" --- Undo %i %p ---\n",level,u);
+		printf("  Combine=%i  Name='%s'\n",u->combine,u->name);
+
+		printf("  Brushes: ");
+		for (o=u->b;o;o=o->Next) printf("(%i:%i) ",o->type,o->u);
+		printf("\n");
+		printf("  Entities: ");
+		for (o=u->e;o;o=o->Next) printf("(%i:%i) ",o->type,o->u);
+		printf("\n");
+		printf("  Groups: ");
+		for (o=u->g;o;o=o->Next) printf("(%i:%i) ",o->type,o->u);
+		printf("\n");
+
+		printf("  Size: %i\n",Undo_Size(u));
+		tsize+=Undo_Size(u);
+	}
+	printf("Total size: %i\n",tsize);
+}
+static func_t F_undo_stats=
+{"undo.stats",FUNC_VOID,{fv:C_undo_stats},NULL,NULL,0};
+
+
+static func_t *funcs[]={&F_undo,&F_undo_stats};
+
+
 void Undo_Init(void)
 {
 	cv_undo_combine=Cfg_DefVar(config_quest,
 		"undo.combine","1",
 		"Whether to combine undo information for sequences of similar "
 		"commands.");
-      
+		
 	cv_undo_min_levels=Cfg_DefVar(config_quest,
 		"undo.min_levels","2",
 		"Minimum number of undo levels kept, even in they exceed undo.max_mem. "
@@ -722,7 +740,7 @@ void Undo_Init(void)
 		"undo.max_levels also applies. If undo.min_levels is set, the maximum "
 		"might be exceeded. Set to 0 for no maximum (not recommended).");
 
-	Func_RegisterOne(NULL,&F_undo);
+	Func_Register(NULL,funcs,sizeof(funcs));
 
 	cur_flags=2;
 }

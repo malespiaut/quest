@@ -241,10 +241,12 @@ Interfaces with Quest v3.0:
 	(bind edit.select.shift "shift+mouse-left")
 	(bind edit.select.face_next "control+plus")
 	(bind edit.select.face_prev "control+minus")
-
-	(bind edit.delete "delete" (menu "_Delete"))
+	
+	(bind undo "control+z" (menu "_Undo"))
+	(menu nil)
 	(bind edit.copy "control+c" (menu "_Copy"))
 	(bind edit.paste "control+v" (menu "_Paste"))
+	(bind edit.delete "delete" (menu "_Delete"))
 	(menu nil)
 	(bind edit.select.clear "q" (menu "_Clear selection"))
 
@@ -277,7 +279,7 @@ Interfaces with Quest v3.0:
 	(menu.set nil)
 
 /* for testing error handling */
-	(bind (lambda () (camera.move 7)) "alt+e")
+	(bind (lambda () (undo.stats)) "alt+e")
 )
 
 (config Quest
