@@ -1,0 +1,60 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <stdarg.h>
+#include <string.h>
+
+#include "defines.h"
+#include "types.h"
+
+#include "cmds.h"
+
+#include "config.h"
+#include "quest.h"
+#include "s_message.h"
+#include "s_texpick.h"
+#include "status.h"
+#include "texdef.h"
+
+
+static void C_pick(void)
+{
+   char buf[MAX_TEXTURE_NAME];
+   
+   if (!S_TexturePicker(buf,cv_texture_current->s))
+      return;
+
+   Cfg_SetStr(cv_texture_current,buf);
+
+   SetTextureSel(&M.sel,buf);
+   S_NewMessage("Applied texture '%s' to selection.",buf);
+}
+
+
+static void C_apply(void)
+{
+   SetTextureSel(&M.sel,cv_texture_current->s);
+   S_NewMessage("Applied texture '%s' to selection.",cv_texture_current->s);
+}
+
+
+static cmd_reg_t cmds[]={
+{"edit.texture.pick" ,C_pick ,{"Texture/Pick...","control+t"},{},"Brings up the texture picker and assigns the texture to the selection.",NULL},
+{"edit.texture.apply",C_apply,{"Texture/Apply","alt+t"      },{},"Applies the current texture to the selection.",NULL},
+};
+
+static void Init(void)
+{
+   Cmd_Register(cmds,sizeof(cmds));
+}
+
+#include "plugin.h"
+
+static plugin_t plugin=
+{Init,"basic/texset","Commands to texture objects."};
+
+static void Register(void) __attribute__ ((constructor));
+static void Register(void)
+{
+   Plugin_Register(&plugin);
+}
+

@@ -12,12 +12,19 @@
 #include "config.h"
 #include "game.h"
 #include "status.h"
+#include "s_message.h"
+#include "undo.h"
 
+
+int SetTexture(texdef_t *t,const char *tname)
+{
+   strcpy(t->name,tname);
+   return G_Texdef_Init(t);
+}
 
 int InitTexdef(texdef_t *t)
 {
-   strcpy(t->name,cv_texture_current->s);
-   return G_Texdef_Init(t);
+   return SetTexture(t,cv_texture_current->s);
 }
 
 
@@ -34,5 +41,50 @@ int InitFace(face_t *f)
 {
    InitTexAlign(&f->a);
    return InitTexdef(&f->tex);
+}
+
+
+void SetTextureSel(sel_t *s,const char *tname)
+{
+   bsel_t *bs;
+   brush_t *b;
+   fsel_t *fs;
+   
+   int i;
+   
+   if (!tname)
+   {
+      S_NewMessage("Warning: Can't apply empty texture name!");
+      return;
+   }
+
+   if (!s->bsel && !s->fsel)
+   {
+      S_NewMessage("SetTexture: Nothing selected!");
+      return;
+   }
+
+   for (bs=s->bsel;bs;bs=bs->Next)
+   {
+      b=bs->Brush;
+
+      U_BrushModify(b);
+      
+      if (b->bt->type==BRUSH_Q3_CURVE)
+         SetTexture(&b->tex,tname);
+      else
+      if (b->bt->flags&BRUSH_F_NORMAL)
+      {
+         for (i=0;i<b->num_faces;i++)
+            SetTexture(&b->faces[i].tex,tname);
+      }
+   }
+
+   for (fs=s->fsel;fs;fs=fs->Next)
+   {
+      U_BrushModify(fs->Brush);
+      
+      SetTexture(&fs->Brush->faces[fs->num].tex,tname);
+   }
 }
 
