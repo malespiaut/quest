@@ -22,6 +22,7 @@ See legal.txt for more information.
 #include "game_reg.h"
 
 #include "config.h"
+#include "entclass.h"
 #include "map.h"
 #include "memory.h"
 #include "s_error.h"
@@ -76,6 +77,43 @@ Types:
  0x45 = Console picture (flat)
 */
 
+
+typedef struct
+{
+   int ofs;
+} g_t;
+
+static FILE *wad;
+
+
+static void LoadTex(void *tex,texture_t *t)
+{
+   unsigned char *buf;
+   miptex_t miptex;
+   FILE *f=wad;
+
+   if (!wad) return;
+
+   fseek(f,((g_t *)t->g)->ofs,SEEK_SET);
+   fread(&miptex,sizeof(miptex_t),1,f);
+
+   S_LittleEndian(miptex.width);
+   S_LittleEndian(miptex.height);
+   S_LittleEndian(miptex.offset1);
+   S_LittleEndian(miptex.offset2);
+   S_LittleEndian(miptex.offset4);
+   S_LittleEndian(miptex.offset8);
+
+   fseek(f,((g_t *)t->g)->ofs+miptex.offset1,SEEK_SET);
+   buf=Q_malloc(miptex.width*miptex.height);
+   if (!buf)
+      return;
+   fread(buf,miptex.width*miptex.height,1,f);
+   S_T_AddData8(tex,miptex.width,miptex.height,buf,NULL);
+   Q_free(buf);
+}
+
+
 static int LoadWad(const char *wadname,int verbose)
 {
 /* the currently loaded .wad file */
@@ -87,23 +125,29 @@ static char cur_wad[MAX_PATH];
 
    wadhead_t head;
    wadentry_t *entry;
-   miptex_t miptex;
+//   miptex_t miptex;
 
    unsigned char tex_pal[768];
 
-   unsigned char *buf;
-   int buf_size;
+//   unsigned char *buf;
+//   int buf_size;
    
 
    if (!strcmp(cur_wad,wadname))
       return 1;
 
    S_T_Clear();
-   S_T_Init(0);
+   S_T_Init(0,LoadTex);
 
    strcpy(cur_wad,wadname);
 
-   f = fopen(wadname,"rb");
+   if (wad)
+   {
+      fclose(wad);
+      wad=NULL;
+   }
+   
+   wad = f = fopen(wadname,"rb");
    if (!f)
    {
       if (verbose)
@@ -119,6 +163,7 @@ static char cur_wad[MAX_PATH];
        (head.magic[3]!='2'))
    {
       fclose(f);
+      wad=NULL;
       return 0;
    }
    S_LittleEndian(head.diroffset);
@@ -132,6 +177,7 @@ static char cur_wad[MAX_PATH];
       if (verbose)
          S_Error("LoadWad","Out of memory!");
       fclose(f);
+      wad=NULL;
       return 0;
    }
 	fread(entry, sizeof(wadentry_t) * head.numentries, 1, f);
@@ -173,12 +219,23 @@ static char cur_wad[MAX_PATH];
 #endif
    }
 
-   buf=NULL;
-   buf_size=0;
+//   buf=NULL;
+//   buf_size=0;
    for (i=0;i<head.numentries;i++)
    {
       if (entry[i].type!=0x44) continue;
 
+      {
+         g_t *g;
+
+         g=Q_malloc(sizeof(g_t));
+         if (!g) return 0;
+         g->ofs=entry[i].offset;
+         strlwr(entry[i].name);
+         if (!S_T_AddTexture(entry[i].name,-1,-1,g))
+            return 0;
+      }
+#if 0
       fseek(f,entry[i].offset,SEEK_SET);
       fread(&miptex,sizeof(miptex_t),1,f);
 
@@ -197,6 +254,7 @@ static char cur_wad[MAX_PATH];
          if (!buf)
          {
             fclose(f);
+            wad=NULL;
             Q_free(entry);
             S_Error("LoadWad","Out of memory!");
             return 0;
@@ -206,10 +264,11 @@ static char cur_wad[MAX_PATH];
       strlwr(miptex.name);
       if (!S_T_AddTexture8(miptex.name,miptex.width,miptex.height,buf,NULL,NULL))
          return 0;
+#endif
    }
 
-   Q_free(buf);
-	fclose(f);
+/*   if (buf)
+      Q_free(buf);*/
 	Q_free(entry);
 
    return 1;
@@ -356,6 +415,8 @@ static void Init(void)
    
 /* TODO */ /*  SetKeyValue(UID_Entity(M.WorldSpawn),"wad",cv_wad_path->s);*/
    LoadWad(cv_wad_path->s,1);
+
+   InitEClass("/mnt/msdos_d/quest/quest/es/quake/*"); /* TODO */
 }
 
 #include "plugin.h"
