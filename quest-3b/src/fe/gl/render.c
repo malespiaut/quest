@@ -1227,7 +1227,7 @@ static void CalcMatrix(gl_viewport_t *v)
 }
 
 
-static unsigned char grid_numbers[11][8][4]={
+static unsigned char grid_numbers[14][8][4]={
 #define _ 0x00
 #define M 0xff
 {
@@ -1339,6 +1339,36 @@ static unsigned char grid_numbers[11][8][4]={
 {_,_,_,_},
 {_,_,_,_},
 {_,_,_,_},
+},
+{
+{M,_,_,M},
+{M,_,_,M},
+{M,_,_,M},
+{_,M,M,_},
+{_,M,M,_},
+{M,_,_,M},
+{M,_,_,M},
+{M,_,_,M},
+},
+{
+{_,M,M,_},
+{_,M,M,_},
+{_,M,M,_},
+{_,M,M,_},
+{_,M,M,_},
+{M,_,_,M},
+{M,_,_,M},
+{M,_,_,M},
+},
+{
+{M,M,M,M},
+{M,_,_,_},
+{_,M,_,_},
+{_,M,_,_},
+{_,_,M,_},
+{_,_,M,_},
+{_,_,_,M},
+{M,M,M,M},
 },
 };
 #undef M
@@ -1456,6 +1486,53 @@ static double DrawGrid(gl_viewport_t *v,double d,int do_text)
 				glDrawPixels(4,8,GL_LUMINANCE,GL_UNSIGNED_BYTE,&grid_numbers[g]);
 				rx+=12/zoom;
 			}
+		}
+
+		{
+			int i;
+			int right, up;
+			float cx, cy, ex, ey;
+			int X, Y;
+
+			i = (((int)v->vp.rot.x / 90) << 2) | ((int)v->vp.rot.z / 90);
+			right = odx > 0;
+			up = ody > 0;
+			if (i & 0x4)
+			{
+				Y = 13;
+				X = (i & 0x1) ? 12 : 11;
+				up = !(i & 0x8);
+			}
+			else
+			{
+				if (i & 0x1)
+				{
+					Y = 11;
+					X = 12;
+				}
+				else
+				{
+					Y = 12;
+					X = 11;
+				}
+			}
+			cx = (v->sx - 40) / zoom;
+			cy = (v->sy - 40) / zoom;
+			ex = (v->sx - 60 + 40 * right) / zoom;
+			ey = (v->sy - 60 + 40 * up) / zoom;
+
+			glColor3f(1,1,1);
+			glBegin(GL_LINES);
+			glVertex2f(cx,cy);
+			glVertex2f(cx,ey);
+			glVertex2f(cx,cy);
+			glVertex2f(ex,cy);
+			glEnd();
+			glColor4fv(C_GRID_LARGE);
+			glRasterPos2d(ex - 2 / zoom, cy - 4 / zoom);
+			glDrawPixels(4,8,GL_LUMINANCE,GL_UNSIGNED_BYTE,&grid_numbers[X]);
+			glRasterPos2d(cx - 2 / zoom, ey - 4 / zoom);
+			glDrawPixels(4,8,GL_LUMINANCE,GL_UNSIGNED_BYTE,&grid_numbers[Y]);
 		}
 	}
 	else
