@@ -97,6 +97,11 @@ static void C_curve_create(void)
    b->num_edges=0;
 
    b->faces=f=Q_malloc(sizeof(face_t)*b->num_faces);
+   if (!b->faces)
+   {
+      S_Error("q3curve.create","Out of memory!");
+      return;
+   }
    memset(f,0,sizeof(face_t)*b->num_faces);
 
    b->verts=Q_malloc(sizeof(vec3_t)*b->num_verts);

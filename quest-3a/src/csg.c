@@ -288,7 +288,11 @@ face has a normal. If it doesn't, remove it.
       Q_free(b->faces);
       return 1;
    }
-   b->faces=Q_realloc(b->faces,sizeof(cface_t)*b->num_faces);
+   {
+      cface_t *f;
+      f=Q_realloc(b->faces,sizeof(cface_t)*b->num_faces);
+      if (f) b->faces=f;
+   }
 
    return 0;
 }

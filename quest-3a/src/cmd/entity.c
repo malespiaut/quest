@@ -144,6 +144,11 @@ static void C_edit(void)
    {
       nents++;
       ents=Q_realloc(ents,sizeof(entity_t *)*nents);
+      if (!ents)
+      {
+         S_Error("entity.edit","Out of memory!");
+         return;
+      }
       ents[nents-1]=e->Entity;
    }
    for (bs=M.sel.bsel;bs;bs=bs->Next)
@@ -155,6 +160,11 @@ static void C_edit(void)
       if (i!=nents) continue;
       nents++;
       ents=Q_realloc(ents,sizeof(entity_t *)*nents);
+      if (!ents)
+      {
+         S_Error("entity.edit","Out of memory!");
+         return;
+      }
       ents[nents-1]=UID_Entity(eu);
    }
    

@@ -308,6 +308,11 @@ void E_Edit(int nents,entity_t **ents)
    entity_t *a;
 
    Ent=Q_malloc(sizeof(entity_t));
+   if (!Ent)
+   {
+      S_Error("E_Edit","Out of memory!");
+      return;
+   }
    memset(Ent,0,sizeof(entity_t));
    Ent->num_keys=0;
 
