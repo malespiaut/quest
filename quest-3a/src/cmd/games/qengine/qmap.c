@@ -20,12 +20,14 @@ See legal.txt for more information.
 
 #include "brush.h"
 #include "camera.h"
+#include "csg.h"
 #include "entity.h"
 #include "group.h"
 #include "map.h"
 #include "memory.h"
 #include "quest.h"
 #include "s_error.h"
+#include "s_message.h"
 #include "token.h"
 #include "uid.h"
 
@@ -86,26 +88,26 @@ static uid_t mapgroup;
 static uid_t infogroup;
 
 
-static int LoadTexInfo(face_t *f)
+static int LoadTexInfo(texdef_t *t,brush_normal_align_t *a)
 {
    GETTOKEN(0,TOKEN_ALLNAME);
-   strcpy(f->tex.name,token);
+   strcpy(t->name,token);
 
    GETTOKEN(0,TOKEN_NUMBER);
-   f->a.shift.x=atof(token);
+   a->shift.x=atof(token);
    GETTOKEN(0,TOKEN_NUMBER);
-   f->a.shift.y=atof(token);
+   a->shift.y=atof(token);
 
    GETTOKEN(0,TOKEN_NUMBER);
-   f->a.rotate=atof(token);
+   a->rotate=atof(token);
 
    GETTOKEN(0,TOKEN_NUMBER);
-   f->a.scale.x=atof(token);
+   a->scale.x=atof(token);
    GETTOKEN(0,TOKEN_NUMBER);
-   f->a.scale.y=atof(token);
+   a->scale.y=atof(token);
 
    if (qmap_loadtexinfo) /* Load game-specific stuff */
-      return qmap_loadtexinfo(&f->tex);
+      return qmap_loadtexinfo(t);
    return ERROR_NO;
 }
 
@@ -270,355 +272,329 @@ static void Comments(char *buf)
 #endif
 
 
-static int LoadBrush(uid_t ent,brush_t **res)
+static int LoadBrush_Q3C(uid_t ent,brush_t **res)
 {
-#if TODO
-   int    i;
-   vec3_t vec1,vec2,norm;
-
-   brush_my_t B;
-   face_my_t *f;
-#endif
-
+   int nx,ny;
+   int i,j,k;
+   
    brush_t *b;
    face_t *f;
+
+   b=B_New(BRUSH_Q3_CURVE);
+   if (!b)
+      return ERROR_NOMEM;
+   *res=b;
    
+   EXPECT(1,TOKEN_MISC,"{");
 
-   mapgroup=M.WorldGroup;
+   GETTOKEN(1,TOKEN_ALLNAME);
+   strcpy(b->tex.name,token);
 
-#if TODO
-   memset(&B,0,sizeof(brush_my_t));
-#endif
+   EXPECT(1,TOKEN_MISC,"(");
 
 
-   GETTOKEN(1,TOKEN_NAME|TOKEN_MISC);
-#if TODO
-   if (!strcmp(token,"patchDef2"))
-   { // Quake 3 style bezier patch 'brush'
-      int nx,ny;
-      int j,k;
+   /* Note: order of these two are not what you might expect */
+   GETTOKEN(1,-1);
+   ny=atoi(token);
+   GETTOKEN(1,-1);
+   nx=atoi(token);
 
-      b=B_New(BRUSH_Q3_CURVE);
-      if (!b)
-         return ERROR_NOMEM;
-      *res=b;
+   /* TODO : what are these numbers? flags, contents, value? */
+   GETTOKEN(1,-1);
+   GETTOKEN(1,-1);
+   GETTOKEN(1,-1);
+
+   EXPECT(1,TOKEN_MISC,")");
+
+
+   b->x.q3c.sizex=nx;
+   b->x.q3c.sizey=ny;
+   b->x.q3c.a=Q_malloc(sizeof(vec2_t)*nx*ny);
+   if (!b->x.q3c.a)
+      return ERROR_NOMEM;
+   
+   b->num_verts=nx*ny;
+
+   b->verts=Q_malloc(sizeof(vec3_t)*b->num_verts);
+   if (!b->verts)
+      return ERROR_NOMEM;
+
+   b->num_faces=(nx-1)*(ny-1)/4;
+   b->faces=Q_malloc(sizeof(face_t)*b->num_faces);
+   if (!b->faces)
+      return ERROR_NOMEM;
+
+   memset(b->faces,0,sizeof(face_t)*b->num_faces);
+
+   b->num_edges=0;
+   b->edges=NULL;
+   
       
-      EXPECT(1,T_MISC,"{");
+   EXPECT(1,TOKEN_MISC,"(");
 
-      GETTOKEN(1,T_ALLNAME);
-      strcpy(b->tex.name,token);
-
-      EXPECT(1,T_MISC,"(");
-
-
-      /* Note: order of these two are not what you might expect */
-      GETTOKEN(1,-1);
-      ny=atoi(token);
-      GETTOKEN(1,-1);
-      nx=atoi(token);
-
-      /* TODO : what are these numbers? flags, contents, value? */
-      GETTOKEN(1,-1);
-      GETTOKEN(1,-1);
-      GETTOKEN(1,-1);
-
-      EXPECT(1,T_MISC,")");
-
-
-      b->x.q3c.sizex=nx;
-      b->x.q3c.sizey=ny;
-      b->x.q3c.s=Q_malloc(sizeof(float)*nx*ny);
-      if (!b->x.q3c.s)
-         return ERROR_NOMEM;
-      b->x.q3c.t=Q_malloc(sizeof(float)*nx*ny);
-      if (!b->x.q3c.t)
-         return ERROR_NOMEM;
-      
-      b->num_verts=nx*ny;
-
-      b->verts=Q_malloc(sizeof(vec3_t)*b->num_verts);
-      if (!b->verts)
-         return ERROR_NOMEM;
-
-      b->tverts=Q_malloc(sizeof(vec3_t)*b->num_verts);
-      if (!b->tverts)
-         return ERROR_NOMEM;
-
-      b->sverts=Q_malloc(sizeof(svec_t)*b->num_verts);
-      if (!b->sverts)
-         return ERROR_NOMEM;
-
-      b->num_planes=(nx-1)*(ny-1)/4;
-      b->plane=Q_malloc(sizeof(plane_t)*b->num_planes);
-      if (!b->plane)
-         return ERROR_NOMEM;
-
-      memset(b->plane,0,sizeof(plane_t)*b->num_planes);
-
-      b->num_edges=0;
-      b->edges=NULL;
-      
-         
-      EXPECT(1,T_MISC,"(");
-
-      for (i=0,k=0;i<ny;i++)
-      {
-         EXPECT(1,T_MISC,"(");
-         for (j=0;j<nx;j++,k++)
-         {
-            EXPECT(0,T_MISC,"(");
-            
-            GETTOKEN(0,T_NUMBER);
-            b->verts[k].x=atof(token);
-            GETTOKEN(0,T_NUMBER);
-            b->verts[k].y=atof(token);
-            GETTOKEN(0,T_NUMBER);
-            b->verts[k].z=atof(token);
-
-            GETTOKEN(0,T_NUMBER);
-            b->x.q3c.s[k]=atof(token);
-            GETTOKEN(0,T_NUMBER);
-            b->x.q3c.t[k]=atof(token);
-            
-            EXPECT(0,T_MISC,")");
-         }
-         EXPECT(1,T_MISC,")");
-      }
-
-      EXPECT(1,T_MISC,")");
-      EXPECT(1,T_MISC,"}");
-      EXPECT(1,T_MISC,"}");
-
-      k=(nx-1)/2;
-      for (i=0,p=b->plane;i<b->num_planes;i++,p++)
-      {
-         p->num_verts=9;
-         p->verts=Q_malloc(sizeof(int)*p->num_verts);
-         if (!p->verts)
-            return ERROR_NOMEM;
-
-         j=(i/k)*nx*2+2*(i%k);
-
-         p->verts[0]=j;
-         p->verts[1]=j+1;
-         p->verts[2]=j+2;
-         
-         p->verts[3]=j+nx;
-         p->verts[4]=j+nx+1;
-         p->verts[5]=j+nx+2;
-         
-         p->verts[6]=j+2*nx;
-         p->verts[7]=j+2*nx+1;
-         p->verts[8]=j+2*nx+2;
-      }
-
-      RecalcNormals(b);
-      CalcBrushCenter(b);
-
-      b->Group=mapgroup;
-      b->EntityRef=ent;
-
-      return ERROR_NO;
-   }
-   else
-   if (!strcmp(token,"("))
+   for (i=0,k=0;i<ny;i++)
    {
-      b=B_New(BRUSH_NORMAL);
-      if (!b)
-         return ERROR_NOMEM;
-      *res=b;
-      
-      while (strcmp(token,"}"))
+      EXPECT(1,TOKEN_MISC,"(");
+      for (j=0;j<nx;j++,k++)
       {
-         B.faces = Q_realloc(B.faces,sizeof(face_my_t) * (B.numfaces+1));
-         if (!B.faces)
-            return ERROR_NOMEM;
-
-         f=&B.faces[B.numfaces];
-
-         for (i=0;i<3;i++)
-         {
-            if (strcmp(token,"("))
-               return ERROR_PARSE;
-   
-            GETTOKEN(0,T_NUMBER);
-            f->planepts[i].x = atof(token);
-
-            GETTOKEN(0,T_NUMBER);
-            f->planepts[i].y = atof(token);
-
-            GETTOKEN(0,T_NUMBER);
-            f->planepts[i].z = atof(token);
-
-            EXPECT(0,T_MISC,")");
-
-            if (i==2)
-            {
-               GETTOKEN(0,T_ALLNAME);
-            }
-            else
-            {
-               GETTOKEN(0,-1);
-            }
-         }
-
-         if ((i=LoadTexInfo(f)))
-            return i;
-
-         /* Calc normal */
-   
-         vec1.x = f->planepts[1].x - f->planepts[0].x;
-         vec1.y = f->planepts[1].y - f->planepts[0].y;
-         vec1.z = f->planepts[1].z - f->planepts[0].z;
-   
-         vec2.x = f->planepts[1].x - f->planepts[2].x;
-         vec2.y = f->planepts[1].y - f->planepts[2].y;
-         vec2.z = f->planepts[1].z - f->planepts[2].z;
-   
-         CrossProd(vec1, vec2, &norm);
-         Normalize(&norm);
-   
-         /* Convert to normal / dist plane */
-         f->normal.x = norm.x;
-         f->normal.y = norm.y;
-         f->normal.z = norm.z;
-         
-         f->dist = DotProd(f->normal,f->planepts[0]);
-   
-         B.numfaces++;
-
-         GETTOKEN(1,-1);
-      }
-   
-      if (!BuildBrush(&B,b))
-      {
-         return 0;
-      }
-      CalcBrushCenter(b);
-
-      b->Group=mapgroup;
-      b->EntityRef=ent;
-
-      return ERROR_NO;
-   }
-   else  // load a new style brush
-#endif
-   {
-      int i,j,k;
-
-      if (strcmp(token,":"))
-         return ERROR_PARSE;
-
-      b=B_New(BRUSH_NORMAL);
-      if (!b)
-         return ERROR_NOMEM;
-      b->uid=GetBrushUID();
-      b->real=1;
-      *res=b;
-      
-      GETTOKEN(0,TOKEN_NUMBER);
-
-      b->num_verts=atoi(token);
-
-      b->verts=Q_malloc(sizeof(vec3_t)*b->num_verts);
-      if (!b->verts)
-         return ERROR_NOMEM;
-
-      for (i=0;i<b->num_verts;i++)
-      {
-         GETTOKEN(1,TOKEN_NUMBER);
-         b->verts[i].x=atof(token);
-
-         GETTOKEN(0,TOKEN_NUMBER);
-         b->verts[i].y=atof(token);
-
-         GETTOKEN(0,TOKEN_NUMBER);
-         b->verts[i].z=atof(token);
-      }
-
-      b->num_faces=0;
-      b->faces=NULL;
-
-      GETTOKEN(1,-1);
-
-      while (strcmp(token,"}"))
-      {
-         b->faces=Q_realloc(b->faces,sizeof(face_t)*(b->num_faces+1));
-         if (!b->faces)
-            return ERROR_NOMEM;
-
-         f=&b->faces[b->num_faces++];
-         memset(f,0,sizeof(face_t));
-
-         f->num_verts=atoi(token);
-
-         f->verts=Q_malloc(sizeof(int)*f->num_verts);
-         if (!f->verts)
-            return ERROR_NOMEM;
-
          EXPECT(0,TOKEN_MISC,"(");
+         
+         GETTOKEN(0,TOKEN_NUMBER);
+         b->verts[k].x=atof(token);
+         GETTOKEN(0,TOKEN_NUMBER);
+         b->verts[k].y=atof(token);
+         GETTOKEN(0,TOKEN_NUMBER);
+         b->verts[k].z=atof(token);
 
-         for (i=0;i<f->num_verts;i++)
-         {
-            GETTOKEN(0,TOKEN_NUMBER);
-            f->verts[i]=atoi(token);
-         }
+         GETTOKEN(0,TOKEN_NUMBER);
+         b->x.q3c.a[k].x=atof(token);
+         GETTOKEN(0,TOKEN_NUMBER);
+         b->x.q3c.a[k].y=atof(token);
+         
+         EXPECT(0,TOKEN_MISC,")");
+      }
+      EXPECT(1,TOKEN_MISC,")");
+   }
+
+   EXPECT(1,TOKEN_MISC,")");
+   EXPECT(1,TOKEN_MISC,"}");
+   EXPECT(1,TOKEN_MISC,"}");
+
+   k=(nx-1)/2;
+   for (i=0,f=b->faces;i<b->num_faces;i++,f++)
+   {
+      f->num_verts=9;
+      f->verts=Q_malloc(sizeof(int)*f->num_verts);
+      if (!f->verts)
+         return ERROR_NOMEM;
+
+      j=(i/k)*nx*2+2*(i%k);
+
+      f->verts[0]=j;
+      f->verts[1]=j+1;
+      f->verts[2]=j+2;
+      
+      f->verts[3]=j+nx;
+      f->verts[4]=j+nx+1;
+      f->verts[5]=j+nx+2;
+      
+      f->verts[6]=j+2*nx;
+      f->verts[7]=j+2*nx+1;
+      f->verts[8]=j+2*nx+2;
+   }
+
+   RecalcNormals(b);
+   CalcBrushCenter(b);
+
+   b->Group=mapgroup;
+   b->Entity=ent;
+
+   return ERROR_NO;
+}
+
+static int LoadBrush_Old(uid_t ent,brush_t **res)
+{
+   cbrush_t B;
+   cface_t *f;
+   int i;
+   brush_t *b;
+   
+
+   b=B_New(BRUSH_NORMAL);
+   if (!b)
+      return ERROR_NOMEM;
+   *res=b;
+
+   memset(&B,0,sizeof(cbrush_t));
+   
+   while (strcmp(token,"}"))
+   {
+      B.faces = Q_realloc(B.faces,sizeof(cface_t) * (B.num_faces+1));
+      if (!B.faces)
+         return ERROR_NOMEM;
+
+      f=&B.faces[B.num_faces];
+      memset(f,0,sizeof(cface_t));
+
+      for (i=0;i<3;i++)
+      {
+         if (strcmp(token,"("))
+            return ERROR_PARSE;
+
+         GETTOKEN(0,TOKEN_NUMBER);
+         f->planepts[i].x = atof(token);
+
+         GETTOKEN(0,TOKEN_NUMBER);
+         f->planepts[i].y = atof(token);
+
+         GETTOKEN(0,TOKEN_NUMBER);
+         f->planepts[i].z = atof(token);
 
          EXPECT(0,TOKEN_MISC,")");
 
-         if ((i=LoadTexInfo(f)))
-            return i;
-
-         GETTOKEN(1,-1);
-      }
-
-      b->num_edges=0;
-      b->edges=NULL;
-
-      for (i=0;i<b->num_faces;i++)
-      {
-         int v1,v2;
-
-         f=&b->faces[i];
-
-         for (j=0;j<f->num_verts;j++)
+         if (i!=2)
          {
-            v1=f->verts[j];
-            if (j==f->num_verts-1)
-               v2=f->verts[0];
-            else
-               v2=f->verts[j+1];
-
-            if (v2<v1)
-            {
-               k=v2;
-               v2=v1;
-               v1=k;
-            }
-
-            for (k=0;k<b->num_edges;k++)
-            {
-               if ((b->edges[k].startvertex==v1) &&
-                   (b->edges[k].endvertex==v2))
-                  break;
-            }
-            if (k==b->num_edges)
-            {
-               b->edges=Q_realloc(b->edges,sizeof(edge_t)*(b->num_edges+1));
-               if (!b->edges)
-                  return ERROR_NOMEM;
-               b->edges[b->num_edges].startvertex=v1;
-               b->edges[b->num_edges].endvertex=v2;
-               b->num_edges++;
-            }
+            GETTOKEN(0,-1);
          }
       }
 
-      b->Group=mapgroup;
-      b->Entity=ent;
-   
+      if ((i=LoadTexInfo(&f->tex,&f->ba)))
+         return i;
+
+      B.num_faces++;
+
+      GETTOKEN(1,-1);
+   }
+
+   CSG_CalcPlanes(&B);
+
+   if (!CSG_BuildBrush(b,&B))
+   {
+      S_NewMessage("Warning: Invalid brush in .map file!");
+      *res=NULL;
       return ERROR_NO;
    }
+
+   b->Group=mapgroup;
+   b->Entity=ent;
+
+   return ERROR_NO;
+}
+
+static int LoadBrush_New(uid_t ent,brush_t **res)
+{
+   int i,j,k;
+   brush_t *b;
+   face_t *f;
+
+   b=B_New(BRUSH_NORMAL);
+   if (!b)
+      return ERROR_NOMEM;
+   *res=b;
+   
+   GETTOKEN(0,TOKEN_NUMBER);
+
+   b->num_verts=atoi(token);
+
+   b->verts=Q_malloc(sizeof(vec3_t)*b->num_verts);
+   if (!b->verts)
+      return ERROR_NOMEM;
+
+   for (i=0;i<b->num_verts;i++)
+   {
+      GETTOKEN(1,TOKEN_NUMBER);
+      b->verts[i].x=atof(token);
+
+      GETTOKEN(0,TOKEN_NUMBER);
+      b->verts[i].y=atof(token);
+
+      GETTOKEN(0,TOKEN_NUMBER);
+      b->verts[i].z=atof(token);
+   }
+
+   b->num_faces=0;
+   b->faces=NULL;
+
+   GETTOKEN(1,-1);
+
+   while (strcmp(token,"}"))
+   {
+      b->faces=Q_realloc(b->faces,sizeof(face_t)*(b->num_faces+1));
+      if (!b->faces)
+         return ERROR_NOMEM;
+
+      f=&b->faces[b->num_faces++];
+      memset(f,0,sizeof(face_t));
+
+      f->num_verts=atoi(token);
+
+      f->verts=Q_malloc(sizeof(int)*f->num_verts);
+      if (!f->verts)
+         return ERROR_NOMEM;
+
+      EXPECT(0,TOKEN_MISC,"(");
+
+      for (i=0;i<f->num_verts;i++)
+      {
+         GETTOKEN(0,TOKEN_NUMBER);
+         f->verts[i]=atoi(token);
+      }
+
+      EXPECT(0,TOKEN_MISC,")");
+
+      if ((i=LoadTexInfo(&f->tex,&f->a)))
+         return i;
+
+      GETTOKEN(1,-1);
+   }
+
+   b->num_edges=0;
+   b->edges=NULL;
+
+   for (i=0;i<b->num_faces;i++)
+   {
+      int v1,v2;
+
+      f=&b->faces[i];
+
+      for (j=0;j<f->num_verts;j++)
+      {
+         v1=f->verts[j];
+         if (j==f->num_verts-1)
+            v2=f->verts[0];
+         else
+            v2=f->verts[j+1];
+
+         if (v2<v1)
+         {
+            k=v2;
+            v2=v1;
+            v1=k;
+         }
+
+         for (k=0;k<b->num_edges;k++)
+         {
+            if ((b->edges[k].startvertex==v1) &&
+                (b->edges[k].endvertex==v2))
+               break;
+         }
+         if (k==b->num_edges)
+         {
+            b->edges=Q_realloc(b->edges,sizeof(edge_t)*(b->num_edges+1));
+            if (!b->edges)
+               return ERROR_NOMEM;
+            b->edges[b->num_edges].startvertex=v1;
+            b->edges[b->num_edges].endvertex=v2;
+            b->num_edges++;
+         }
+      }
+   }
+
+   b->Group=mapgroup;
+   b->Entity=ent;
+
+   return ERROR_NO;
+}
+
+
+static int LoadBrush(uid_t ent,brush_t **res)
+{
+   mapgroup=M.WorldGroup;
+
+   GETTOKEN(1,TOKEN_NAME|TOKEN_MISC);
+   if (!strcmp(token,"patchDef2"))
+   /* Quake 3 style bezier patch 'brush' */
+      return LoadBrush_Q3C(ent,res);
+   else
+   if (!strcmp(token,"("))
+   /* Old-style .map brush */
+      return LoadBrush_Old(ent,res);
+   else
+   if (!strcmp(token,":"))
+   /* New style .map brush */
+      return LoadBrush_New(ent,res);
+   else
+      return ERROR_PARSE;
 }
 
 
@@ -688,16 +664,22 @@ static int LoadEntity(entity_t **res,brush_t **bfirst,brush_t **blast,int *num
       if (i)
          return i;
 
-      if (!last)
-         last=b;
+      if (b)
+      {
+         b->uid=GetBrushUID();
+         b->real=1;
 
-      if (first)
-         first->Last=b;
-      b->Next=first;
-      b->Last=NULL;
-      first=b;
+         if (!last)
+            last=b;
 
-      (*num)++;
+         if (first)
+            first->Last=b;
+         b->Next=first;
+         b->Last=NULL;
+         first=b;
+
+         (*num)++;
+      }
 
       GETTOKEN(1,-1);
    }
@@ -821,7 +803,7 @@ int QMap_LoadGroup(const char *filename)
    brush_t *b;*/
 
 
-   if (!TokenFile(filename,T_C|T_NUMBER|T_STRING|T_MISC,Comments))
+   if (!TokenFile(filename,T_C|TOKEN_NUMBER|T_STRING|TOKEN_MISC,Comments))
    {
       HandleError("QMap_LoadGroup","Unable to load '%s'!",filename);
       return 0;
@@ -897,28 +879,28 @@ int QMap_LoadGroup(const char *filename)
 
 /* Map saving stuff. */
 
-#if TODO
 static void SaveCurve(FILE *fp,brush_t *b)
 {
    int nx,ny,i,j;
 
-   if (!b->num_planes)
+   if (!b->num_faces)
       return;
 
-   nx=b->plane[0].verts[3];
-   ny=(b->num_planes/((nx-1)/2))*2+1;
+   nx=b->faces[0].verts[3];
+   ny=(b->num_faces/((nx-1)/2))*2+1;
 
-   if ( (b->num_planes%((nx-1)/2)) || (b->num_planes%((ny-1)/2)) ||
+   if ( (b->num_faces%((nx-1)/2)) || (b->num_faces%((ny-1)/2)) ||
         (b->num_verts!=nx*ny) ||
         (nx!=b->x.q3c.sizex) || (ny!=b->x.q3c.sizey)
       )
    {
-      HandleError("QMap_SaveCurve",
+      S_Error("QMap_SaveCurve",
          "Curve too complex to save in Quake 3 .map format!");
       return;
    }
 
    fprintf(fp,"{\n");
+#if TODO
    if (b->Group)
    {
       if ((b->Group->flags & 0x1)==0)
@@ -926,6 +908,7 @@ static void SaveCurve(FILE *fp,brush_t *b)
          fprintf(fp,"//Quest Brush Group: %s\n",b->Group->groupname);
       }
    }
+#endif
 
    fprintf(fp,"patchDef2\n{\n%s\n( %i %i 0 0 0 )\n(\n",
       b->tex.name[0]?b->tex.name:"no_texture",
@@ -941,8 +924,8 @@ static void SaveCurve(FILE *fp,brush_t *b)
             snaptoint(b->verts[i*nx+j].y),
             snaptoint(b->verts[i*nx+j].z),
 
-            snaptoint(b->x.q3c.s[i*nx+j]),
-            snaptoint(b->x.q3c.t[i*nx+j])
+            snaptoint(b->x.q3c.a[i*nx+j].x),
+            snaptoint(b->x.q3c.a[i*nx+j].y)
             );
       }
       fprintf(fp,")\n");
@@ -950,7 +933,6 @@ static void SaveCurve(FILE *fp,brush_t *b)
 
    fprintf(fp,")\n}\n}\n");
 }
-#endif
 
 static void SaveBrush(FILE *fp,brush_t *b)
 {
@@ -967,9 +949,7 @@ static void SaveBrush(FILE *fp,brush_t *b)
       break;
 
    case BRUSH_Q3_CURVE:
-#if TODO
       SaveCurve(fp,b);
-#endif
       return;
 
    default:
