@@ -21,6 +21,11 @@
 #include "fe/render.h"
 
 
+static config_var_t
+	*cv_camera_move_drag_invert_x,
+	*cv_camera_move_drag_invert_y;
+
+
 /* Camera commands */
 
 
@@ -168,6 +173,10 @@ static void C_camera_move_drag(void)
 	s_event_t e;
 	int tx,ty;
 	int sx,sy,ox,oy;
+	int inv_x,inv_y;
+
+	inv_x=cv_camera_move_drag_invert_x->i?1:-1;
+	inv_y=cv_camera_move_drag_invert_y->i?1:-1;
 
 	S_I_Setup(&e,S_I_MOTION|S_I_RELEASE,NULL);
 	tx=ty=0;
@@ -186,6 +195,9 @@ static void C_camera_move_drag(void)
 			sy=-ty/4-oy;
 			ox+=sx;
 			oy+=sy;
+
+			sx*=inv_x;
+			sy*=inv_y;
 
 			while (sx>0) Camera_Move(S_cur_vport,MOVE_LEFT),sx--;
 			while (sx<0) Camera_Move(S_cur_vport,MOVE_RIGHT),sx++;
@@ -236,5 +248,21 @@ PLUGIN_HEAD
 static plugin_t plugin=
 {{Init},{"camera","Fundamental camera commands (moving around, rotating, zooming)."}};
 
-PLUGIN_FOOT_FUNCS
+static int Init(void)
+{
+	cv_camera_move_drag_invert_x=Cfg_DefVar(plugin.cfg,
+		"camera.move_drag.invert_x",
+		"0",
+		"Invert x movement when dragging camera (camera.move_drag).");
+	cv_camera_move_drag_invert_y=Cfg_DefVar(plugin.cfg,
+		"camera.move_drag.invert_y",
+		"0",
+		"Invert y movement when dragging camera (camera.move_drag).");
+
+	Func_Register(&plugin,funcs,sizeof(funcs));
+
+	return 1;
+}
+
+PLUGIN_FOOT
 
