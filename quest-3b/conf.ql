@@ -107,15 +107,6 @@ Interfaces with Quest v3.0:
 	(game.quake3.load_checkers)
 )
 
-
-(config csg.intersect
-	(
-		(description "CSG intersection command")
-		(requires ui)
-	)
-	(plugin.load csg.intersect)
-	(bind ("alt+i" (menu menu_csg "_Intersect"))	(csg.intersect))
-)
 */
 
 (config ui.quest-classic
@@ -126,7 +117,8 @@ Interfaces with Quest v3.0:
 
 	(plugin.load basic camera brush.create edit.misc edit.select edit.move
 		edit.clipboard render.flags.cmds edit.trans edit.texture.set
-		entity.basic)
+		entity.basic csg.intersect csg.join csg.rmhl csg.subtract
+		csg.weld)
 
 	(set menu_file (menu.add nil "_File"))
 	(set menu_edit (menu.add nil "_Edit"))
@@ -167,6 +159,15 @@ Interfaces with Quest v3.0:
 	(bind entity.create_model "control+alt+e" (menu "Create _model"))
 	(bind entity.edit "control+e" (menu "_Edit"))
 	(bind entity.add_brush "alt+a" (menu "_Add brush"))
+	(menu.set nil)
+
+	(menu.set menu_csg)
+	(bind csg.subtract "i" (menu "_Subtract"))
+	(bind csg.intersect "o" (menu "_Intersect"))
+	(bind csg.room "r" (menu "_Room"))
+	(bind csg.hollow "h" (menu "_Hollow"))
+	(bind csg.join "j" (menu "_Join"))
+	(bind csg.weld "w" (menu "_Weld"))
 	(menu.set nil)
 
 /*
