@@ -1,0 +1,41 @@
+Common keys:
+------------
+P                             Toggle polygon view
+V                             Toggle axis aligned view
+B                             Toggle fullbright
+]                             Increase depthclip
+[                             Decrease depthclip
+F1                            Toggle full viewport
+F3                            Toggle BSP view
+Shift-F3                      Rebuild BSP tree
+L                             Toggle display of pts/lin file
+Ctrl-Alt-M                    Dump messages
+Alt-R                         Reinit video system
+Ctrl-I                        Map information
+Alt-B                         Build popup
+K                             Check map for errors
+F8                            Take a screenshot
+Shift-P                       Switch to Quake's palette
+Ctrl-Shift-P                  Switch to Quest's palette
+Ctrl-H                        Hide everything that isn't selected
+Ctrl-D                        Get the distance between two points
+
+Brush mode keys:
+----------------
+Ctrl-E                        Edit texture properties
+Shift-C                       Create a new clipping plane
+Shift-S                       Split brushes with plane
+Alt-F                         Edit surface flags
+
+Face mode keys:
+---------------
+Ctrl-E                        Edit texture properties
+Alt-F                         Edit surface flags
+
+Entity mode keys:
+-----------------
+Ctrl-M                        List all models
+
+Model mode keys:
+----------------
+Ctrl-M                        List all models
