@@ -9,6 +9,7 @@
 
 #include "config.h"
 #include "gl/g_3d.h"
+#include "gl/g_texpick.h"
 #include "g_input.h"
 #include "g_menu.h"
 #include "g_message.h"
@@ -55,6 +56,7 @@ local file   ./quest.cfg
    S_InitMessages();
    S_InitToolbar();
    S_InitViewports();
+   S_InitTexturePicker();
 
    S_NewMessage("Quest-GTK initialized (%s).",QUEST_VERSION);
 

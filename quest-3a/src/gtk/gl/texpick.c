@@ -15,14 +15,23 @@
 #include "types.h"
 
 #include "s_texpick.h"
+#include "g_texpick.h"
 
 #include "s_texture.h"
 #include "gl/gl_texture.h"
 
 #include "gtk/gl/g_3d_all.h"
 
+#include "config.h"
 #include "memory.h"
 #include "s_error.h"
+
+
+static config_var_t
+   *cv_gtk_gl_texpick_layout,
+   *cv_gtk_gl_texpick_scale,
+   *cv_gtk_gl_texpick_min_size,
+   *cv_gtk_gl_texpick_max_size;
 
 
 typedef struct
@@ -89,29 +98,53 @@ static int t_x,t_y;
 static GtkGLArea *t_gla;
 
 
-static void reflow(void)
-{ /* TODO: let user choose flow method */
-//#define MIN_SIZE 64.0
-#define MAX_SIZE 128.0
-   int i,j;
-   ptex_t *p,*p2;
-
-   int maxx,goalx;
+/* Different flow methods */
+static void flow_xa(void)
+{
    int curx,cury;
-   double scale;
-   int sx,sy;
+   int maxx;
+   ptex_t *p;
+   int i;
+   
+   curx=cury=4;
+   maxx=0;
+   smax_y=0;
 
-   int lim_y;
+   for (i=0,p=pt;i<num_pt;i++,p++)
+   {
+      if (p->y2+cury+4>t_y)
+      {
+         curx+=maxx+4;
+         cury=4;
+         maxx=0;
+      }
+
+      if (p->x2>maxx)
+         maxx=p->x2;
+
+      p->x1+=curx;
+      p->y1+=cury;
+      p->x2+=curx;
+      p->y2+=cury;
+
+      cury=p->y2+4;
+      
+      if (cury>smax_y) smax_y=cury;
+   }
+   smax_x=curx+maxx+4;
+}
+
+static void flow_xs(void)
+{
+   ptex_t *p,*p2;
+   int i,j;
+   int goalx;
+   int curx,cury,maxx;
 
    curx=cury=4;
    maxx=0;
    smax_y=0;
 
-   for (i=0,p=pt;i<num_pt;i++,p++) p->used=0;
-
-   lim_y=t_y;
-
-#if 1
    for (i=0,p=pt;i<num_pt;i++,p++)
    {
       if (p->used) continue;
@@ -121,39 +154,26 @@ static void reflow(void)
       for (p2=p,j=i;j<num_pt;j++,p2++)
       {
          if (p2->used) continue;
-         scale=1;
-/*         if (p2->t->tex.width<MIN_SIZE)
-            scale=MIN_SIZE/(double)p2->t->tex.width;
-         if (scale*p2->t->tex.height<MIN_SIZE)
-            scale=MIN_SIZE/(double)p2->t->tex.height;*/
-
-         if (scale*p2->t->tex.width>MAX_SIZE)
-            scale=MAX_SIZE/(double)p2->t->tex.width;
-         if (scale*p2->t->tex.height>MAX_SIZE)
-            scale=MAX_SIZE/(double)p2->t->tex.height;
-
-         sx=p2->t->tex.width*scale;
-         sy=p2->t->tex.height*scale;
 
          if (!goalx)
-            goalx=sx;
+            goalx=p2->x2;
          else
          {
-            if (sx<goalx*0.75 || sx>goalx*1.25)
+            if (p2->x2<goalx*0.75 || p2->x2>goalx*1.25)
                continue;
-            if (sy+cury+4>lim_y)
+            if (p2->y2+cury+4>t_y)
                break;
          }
 
-         p2->x1=curx;
-         p2->y1=cury;
-         p2->x2=curx+sx;
-         p2->y2=cury+sy;
+         if (p2->x2>maxx)
+            maxx=p2->x2;
+            
+         p2->x1+=curx;
+         p2->y1+=cury;
+         p2->x2+=curx;
+         p2->y2+=cury;
 
-         if (sx>maxx)
-            maxx=sx;
-
-         cury+=sy+4;
+         cury=p2->y2+4;
       
          if (cury>smax_y) smax_y=cury;
          p2->used=1;
@@ -162,47 +182,137 @@ static void reflow(void)
       cury=4;
       maxx=0;
    }
-#else
+   smax_x=curx+maxx+4;
+}
+
+
+static void flow_ya(void)
+{
+   int curx,cury;
+   int maxy;
+   ptex_t *p;
+   int i;
+   
+   curx=cury=4;
+   maxy=0;
+   smax_x=0;
+
+   for (i=0,p=pt;i<num_pt;i++,p++)
+   {
+      if (p->x2+curx+4>t_x)
+      {
+         cury+=maxy+4;
+         curx=4;
+         maxy=0;
+      }
+
+      if (p->y2>maxy)
+         maxy=p->y2;
+
+      p->x1+=curx;
+      p->y1+=cury;
+      p->x2+=curx;
+      p->y2+=cury;
+
+      curx=p->x2+4;
+      
+      if (curx>smax_x) smax_x=curx;
+   }
+   smax_y=cury+maxy+4;
+}
+
+static void flow_ys(void)
+{
+   ptex_t *p,*p2;
+   int i,j;
+   int goaly;
+   int curx,cury,maxy;
+
+   curx=cury=4;
+   maxy=0;
+   smax_x=0;
+
    for (i=0,p=pt;i<num_pt;i++,p++)
    {
       if (p->used) continue;
 
-      goalx=0;
-      scale=1;
-/*      if (p->t->tex.width<MIN_SIZE)
-         scale=MIN_SIZE/(double)p->t->tex.width;
-      if (scale*p->t->tex.height<MIN_SIZE)
-         scale=MIN_SIZE/(double)p->t->tex.height;*/
+      goaly=0;
 
-      if (scale*p->t->tex.width>MAX_SIZE)
-         scale=MAX_SIZE/(double)p->t->tex.width;
-      if (scale*p->t->tex.height>MAX_SIZE)
-         scale=MAX_SIZE/(double)p->t->tex.height;
-
-      sx=p->t->tex.width*scale;
-      sy=p->t->tex.height*scale;
-
-      if (sy+cury+4>lim_y)
+      for (p2=p,j=i;j<num_pt;j++,p2++)
       {
-         curx+=maxx+4;
-         cury=4;
-         maxx=0;
+         if (p2->used) continue;
+
+         if (!goaly)
+            goaly=p2->y2;
+         else
+         {
+            if (p2->y2<goaly*0.75 || p2->y2>goaly*1.25)
+               continue;
+            if (p2->x2+curx+4>t_x)
+               break;
+         }
+
+         if (p2->y2>maxy)
+            maxy=p2->y2;
+            
+         p2->x1+=curx;
+         p2->y1+=cury;
+         p2->x2+=curx;
+         p2->y2+=cury;
+
+         curx=p2->x2+4;
+      
+         if (curx>smax_x) smax_x=curx;
+         p2->used=1;
+      }
+      cury+=maxy+4;
+      curx=4;
+      maxy=0;
+   }
+   smax_y=cury+maxy+4;
+}
+
+
+static void reflow(void)
+{
+   int i;
+   ptex_t *p;
+
+   double scale;
+
+   for (i=0,p=pt;i<num_pt;i++,p++)
+   {
+      p->used=0;
+
+      scale=cv_gtk_gl_texpick_scale->f;
+      if (cv_gtk_gl_texpick_min_size->i)
+      {
+         if (scale*p->t->tex.width<cv_gtk_gl_texpick_min_size->i)
+            scale=cv_gtk_gl_texpick_min_size->i/(double)p->t->tex.width;
+         if (scale*p->t->tex.height<cv_gtk_gl_texpick_min_size->i)
+            scale=cv_gtk_gl_texpick_min_size->i/(double)p->t->tex.height;
+      }
+      if (cv_gtk_gl_texpick_max_size->i)
+      {
+         if (scale*p->t->tex.width>cv_gtk_gl_texpick_max_size->i)
+            scale=cv_gtk_gl_texpick_max_size->i/(double)p->t->tex.width;
+         if (scale*p->t->tex.height>cv_gtk_gl_texpick_max_size->i)
+            scale=cv_gtk_gl_texpick_max_size->i/(double)p->t->tex.height;
       }
 
-      p->x1=curx;
-      p->y1=cury;
-      p->x2=curx+sx;
-      p->y2=cury+sy;
-
-      if (sx>maxx)
-         maxx=sx;
-
-      cury+=sy+4;
-      
-      if (cury>smax_y) smax_y=cury;
+      p->x2=p->t->tex.width*scale;
+      p->y2=p->t->tex.height*scale;
+      p->x1=p->y1=0;
    }
-#endif
-   smax_x=curx+maxx+4;
+
+   switch (cv_gtk_gl_texpick_layout->i)
+   {
+   default:
+   case 0: flow_xa(); break;
+   case 1: flow_xs(); break;
+   case 2: flow_ya(); break;
+   case 3: flow_ys(); break;
+   }
 }
 
 
@@ -410,7 +520,6 @@ int S_TexturePicker(char *dest,const char *begin)
    GtkWidget *w;
    GtkBox *bb;
 
-
    GetTexList();
    scroll_x=scroll_y=0;
    t_x=t_y=-1;
@@ -442,7 +551,7 @@ GDK_GL_NONE
       }
    }
 
-   gtk_widget_set_usize(GTK_WIDGET(gla),256,256); /* TODO */
+   gtk_widget_set_usize(GTK_WIDGET(gla),276,276); /* TODO */
    
    gtk_widget_set_events(GTK_WIDGET(gla),
       GDK_BUTTON_PRESS_MASK|
@@ -536,5 +645,28 @@ GDK_GL_NONE
    num_pt=0;
    
    return !status;
+}
+
+
+void S_InitTexturePicker(void)
+{
+   cv_gtk_gl_texpick_layout=Cfg_DefVar("gtk.gl.texpick.layout","0",
+      "Texture layout method for the OpenGL/Gtk+ texture picker.\n"
+      "0=scroll left-right, alphabetical order\n"
+      "1=scroll left-right, squeezed together\n"
+      "2=scroll up-down, alphabetical order\n"
+      "3=scroll up-down, squeezed together\n");
+      
+   cv_gtk_gl_texpick_scale=Cfg_DefVar("gtk.gl.texpick.scale","1",
+      "Default scale for textures in the OpenGL/Gtk+ texture picker.");
+      
+   cv_gtk_gl_texpick_min_size=Cfg_DefVar("gtk.gl.texpick.min_size","0",
+      "Minimum size of textures in the texture picker (0 for no "
+      "minimum). Textures smaller than this will be enlarged.");
+      
+   cv_gtk_gl_texpick_max_size=Cfg_DefVar("gtk.gl.texpick.max_size","128",
+      "Maximum size of textures in the texture picker (0 for no "
+      "maximum, not recommended). Textures larger than this will be "
+      "shrunk");
 }
 
