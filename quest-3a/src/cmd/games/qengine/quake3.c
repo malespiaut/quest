@@ -50,6 +50,10 @@ static config_var_t
    *cv_texture_path,
    *cv_shader_path,
    *cv_entity_path;
+
+config_var_t
+   *cv_quake3_scale_above,
+   *cv_quake3_scale_below;
    
 
 typedef struct G_texdef_s
@@ -173,91 +177,8 @@ NULL           ,NULL           ,NULL           ,NULL           ,// 10000000
 }
 #endif
 
-#if TODO
-static int Q3_TexSort(const char *t1,const char *t2)
-{
-   return strcmp(t1,t2);
-}
-
-
-static int er,eg,eb;
-
-static int Dith(int r,int g,int b)
-{
-   int best;
-//   unsigned char *c;
-
-   r+=er;
-   g+=eg;
-   b+=eb;
-
-   if (r<0) r=0;
-   if (g<0) g=0;
-   if (b<0) b=0;
-   if (r>63) r=63;
-   if (g>63) g=63;
-   if (b>63) b=63;
-
-   best=((r>>3)<<2)+
-        ((g>>3)<<5)+
-        ((b>>4)<<0);
-
-//   c=&texture_pal[best*3];
-//   er=r-c[0];
-//   eg=g-c[1];
-//   eb=b-c[2];
-
-   er=r&7;
-   eg=g&7;
-   eb=b&15;
-
-   return best;
-}
-#endif
-
 
 #if 0
-static void AddTName(char *name,int nl,int ofs)
-{
-   tex_name_t *t;
-   int i;
-
-   for (i=0;i<n_tnames;i++)
-   {
-      if (!strcmp(tnames[i].filename,name))
-         return;
-   }
-
-   tnames=Q_realloc(tnames,sizeof(tex_name_t)*(n_tnames+1));
-   if (!tnames)
-      Abort("Q3_Init","Out of memory!");
-   t=&tnames[n_tnames];
-   memset(t,0,sizeof(tex_name_t));
-   n_tnames++;
-
-   strcpy(t->filename,name);
-   strcpy(t->name,&name[strlen("textures/")]);
-   t->name[strlen(t->name)-4]=0;
-//   printf("t->name='%s' t->filename='%s'\n",t->name,t->filename);
-   
-   t->location=nl;
-   t->ofs=ofs;
-}
-
-
-/*
-This array will contain one entry for each actual .tga and .jpg file.
-The tnames structure the rest of the code will use has entries for
-shaders instead. They will also have pointers to this array so this
-code knows where to find the actual texture.
-*/
-static tex_name_t *real_tn;
-static int n_real_tn;
-
-
-/* Used internally to keep track of shader information (not yet, though). */
-
-
 static int Q3_TexBSPFlags(texdef_t *t)
 {
    int i;
@@ -388,8 +309,8 @@ static void load_tex_tga(const char *name,void *tex,texture_t *t)
    dsy=sy;
 
    scale=0;
-   if (dsx>32 && dsy>32) dsx/=2,dsy/=2,scale++;
-   while (scale<3 && (dsx>127 || dsy>127))
+   if (dsx>cv_quake3_scale_above->i && dsy>cv_quake3_scale_above->i) dsx/=2,dsy/=2,scale++;
+   while (scale<3 && (dsx>cv_quake3_scale_below->i || dsy>cv_quake3_scale_below->i))
       dsx/=2,dsy/=2,scale++;
 
 #ifdef COUNT_TEXEL
@@ -530,149 +451,6 @@ static void load_tex_tga(const char *name,void *tex,texture_t *t)
    Q_free(data);
    fclose(f);
 }
-
-#if 0
-static int Q3_LoadTexture(tex_name_t *tn)
-{
-   tex_name_t *real;
-   texture_t *t;
-   
-   
-   if (tn->location==-1)
-   {
-//      HandleError("Q3_LoadTexture","Can't find .tga file for shader '%s'!",tn->name);
-      return 0;
-   }
-
-   real=&real_tn[tn->location];
-   if (real->tex)
-   {
-      tn->tex=Q_malloc(sizeof(texture_t));
-      if (!tn->tex)
-      {
-         HandleError("Q3_LoadTexture","Out of memory!");
-         return 0;
-      }
-      *(tn->tex)=*(real->tex);
-      strcpy(tn->tex->name,tn->name);
-      return 1;
-   }
-
-   if (!stricmp(&real->filename[strlen(real->filename)-4],".jpg"))
-      t=Q3_LoadJPG(real,tn);
-   else
-      t=Q3_LoadTGA(real,tn);
-
-   if (!t)
-      return 0;
-
-//   fprintf(stderr,"Loaded %s  %ix%i  %ix%i\n",t->name,t->rsx,t->rsy,t->dsx,t->dsy);
-
-   tn->tex=real->tex=t;
-
-   return 1;
-}
-
-
-static void AddShader(char *name,int ref,q3_tn_int_t *sh)
-{
-   tex_name_t *t;
-   int i;
-
-   strlwr(name);
-   for (i=0;i<n_tnames;i++)
-   {
-      if (!stricmp(tnames[i].name,name))
-         return;
-   }
-
-   tnames=Q_realloc(tnames,sizeof(tex_name_t)*(n_tnames+1));
-   if (!tnames)
-      Abort("Q3_AddShader","Out of memory!");
-   t=&tnames[n_tnames];
-   memset(t,0,sizeof(tex_name_t));
-   n_tnames++;
-
-   strcpy(t->name,name);
-   t->ofs=-1;
-   t->location=ref;
-
-   if (sh)
-   {
-      t->x=Q_malloc(sizeof(q3_tn_int_t));
-      if (!t->x)
-         Abort("Q3_AddShader","Out of memory!");
-      memcpy(t->x,sh,sizeof(q3_tn_int_t));
-   }
-}
-
-
-static int LookupImage(const char *iname)
-{
-   const char *in;
-   int len;
-   int i;
-   tex_name_t *r;
-
-   if (strncmp(iname,"textures/",9))
-      return -1;
-
-   in=iname+9;
-   len=strlen(in);
-   if (!stricmp(&in[len-4],".tga"))
-      len-=4;
-
-   for (i=0,r=real_tn;i<n_real_tn;i++,r++)
-      if (!r->name[len] && !strnicmp(r->name,in,len))
-         return i;
-
-   return -1;
-}
-
-
-static void MakeShaders(void)
-{
-   int i,j;
-   int old_num;
-   tex_name_t *rt;
-
-   old_num=n_tnames;
-   for (i=0,rt=real_tn;i<n_real_tn;i++,rt++)
-   {
-      for (j=0;j<old_num;j++)
-      {
-         if (!stricmp(tnames[j].name,rt->name))
-            break;
-      }
-      if (j<old_num)
-         continue;
-
-      AddShader(rt->name,rt-real_tn,NULL);
-   }
-}
-#endif
-
-
-#if TODO
-static int Q3_GetTexCat(char *name)
-{
-   char *c;
-   int i,j;
-   category_t *t;
-
-   c=strchr(name,'/');
-   if (!c) return -1;
-   j=c-name+1;
-
-   for (i=0,t=tcategories;i<n_tcategories;i++,t++)
-   {
-      if (!strnicmp(&t->name[2],name,j)) return i;
-   }
-
-   HandleError("Q3_GetTexCat","!!c but can't find category");
-   return -1;
-}
-#endif
 
 
 static char base_tex_dir[MAX_PATH];
@@ -1039,6 +817,17 @@ static int Init(void)
    cv_shader_path=Cfg_DefVar("quake3.shader_path","/mnt/msdos_c/quake3/quest/scripts/*.shader","Texture path.");
    cv_entity_path=Cfg_DefVar("quake3.entity_path","games/quake3/es/*","Path to the entity set.");
 
+   cv_quake3_scale_above=Cfg_DefVar("quake3.scale_above","64",
+      "All textures larger than this will always be scaled down to half their size.");
+   cv_quake3_scale_below=Cfg_DefVar("quake3.scale_below","128",
+      "All textures will be scaled down until they are smaller than this.");
+
+   Cfg_SetInt(cv_texture_align_rotate,0);
+   Cfg_SetInt(cv_texture_align_shiftx,0);
+   Cfg_SetInt(cv_texture_align_shifty,0);
+   Cfg_SetFloat(cv_texture_align_scalex,0.5);
+   Cfg_SetFloat(cv_texture_align_scaley,0.5);
+   
    if (!Map_Close("Change game"))
       return 0;
    Map_Unload();
@@ -1076,7 +865,7 @@ static int Init(void)
             continue;
          if (!strncmp(&tex_files[i].name[strlen(tex_files[i].name)-5],"blend",5))
             continue;
-      
+
          sh=Q_malloc(sizeof(shader_t));
          if (!sh) S_Abort("games.quake3","Out of memory!");
          memset(sh,0,sizeof(shader_t));
@@ -1088,34 +877,8 @@ static int Init(void)
 
    TC_Init();
    TC_Load("games/quake3/texcat.txt");
+   /* TODO: create categories based on directories */
 
-#if TODO
-   tcategories=NULL;
-   n_tcategories=0;
-   {
-      int i,j,k;
-      tex_name_t *t;
-      category_t *ct;
-      char *c;
-
-      for (i=0,t=tnames;i<n_tnames;i++,t++)
-      {
-         c=strchr(t->name,'/');
-         if (!c) continue;
-         k=c - t->name +1;
-         for (j=0,ct=tcategories;j<n_tcategories;j++,ct++)
-            if (!strnicmp(&ct->name[2],t->name,k)) break;
-         if (j<n_tcategories) continue;
-         tcategories=Q_realloc(tcategories,sizeof(category_t)*(j+1));
-         if (!tcategories) Abort("Q3_Init","Out of memory!");
-         ct=&tcategories[j++];
-         strcpy(ct->name,"- ");
-         strcat(ct->name,t->name);
-         *(strchr(ct->name,'/')+1)=0;
-         n_tcategories++;
-      }
-   }
-#endif
    return 1;
 }
 

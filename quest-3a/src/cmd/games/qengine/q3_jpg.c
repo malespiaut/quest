@@ -9,6 +9,7 @@
 #include "s_texture.h"
 #include "q3_jpg.h"
 
+#include "config.h"
 #include "memory.h"
 #include "s_message.h"
 
@@ -51,9 +52,9 @@ void quake3_load_jpg(const char *name,void *tex,texture_t *t)
    dsy=sy=cinfo.image_height;
 
    scale=0;
-/*   if (dsx>32 && dsy>32) dsx/=2,dsy/=2,scale++;
-   while (scale<3 && (dsx>127 || dsy>127))
-      dsx/=2,dsy/=2,scale++;*/
+   if (dsx>cv_quake3_scale_above->i && dsy>cv_quake3_scale_above->i) dsx/=2,dsy/=2,scale++;
+   while (scale<3 && (dsx>cv_quake3_scale_below->i || dsy>cv_quake3_scale_below->i))
+      dsx/=2,dsy/=2,scale++;
 
 #ifdef COUNT_TEXEL
    count_texel(dsx,dsy);

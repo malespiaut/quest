@@ -6,6 +6,10 @@
 void count_texel(int x,int y);
 #endif
 
+extern struct config_var_s
+   *cv_quake3_scale_above,
+   *cv_quake3_scale_below;
+   
 void quake3_load_jpg(const char *name,void *tex,texture_t *t);
 
 #endif
