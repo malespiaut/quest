@@ -45,14 +45,15 @@ Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
 
 
 /* set to zero to see timings */
-#include "s_sys.h"
 
-#if (0)
+#if (1)
 
 #define Time(x) x
 #define TimeR(x) x
 
 #else
+
+#include "s_sys.h"
 
 #define TimeR(x) \
 ({ \
