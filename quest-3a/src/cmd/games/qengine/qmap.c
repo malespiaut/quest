@@ -29,6 +29,7 @@ See legal.txt for more information.
 #include "quest.h"
 #include "s_error.h"
 #include "s_message.h"
+#include "s_texture.h"
 #include "token.h"
 #include "uid.h"
 
@@ -99,6 +100,8 @@ static int LoadTexInfo(texdef_t *t,brush_normal_align_t *a)
 {
    GETTOKEN(0,TOKEN_ALLNAME);
    strcpy(t->name,token);
+
+   S_T_Cache(t->name);
 
    GETTOKEN(0,TOKEN_NUMBER);
    a->shift.x=atof(token);
@@ -332,6 +335,8 @@ static int LoadBrush_Q3C(map_uid_t ent,brush_t **res)
 
    GETTOKEN(1,TOKEN_ALLNAME);
    strcpy(b->tex.name,token);
+
+   S_T_Cache(b->tex.name);
 
    EXPECT(1,TOKEN_MISC,"(");
 
@@ -1196,28 +1201,8 @@ int QMap_Save(const char *filename)
    brush_t *LastBrush;
    brush_t *b;
 
-   char backupname[MAX_PATH];
-/* TODO: do game independent backup (with support for incremental backup and
-stuff) from map_save */
    if (!filename[0])
       return 0;
-
-   {
-      char *b,*c;
-
-      strcpy(backupname,filename);
-      c=NULL;
-      for (b=backupname;*b;b++)
-      {
-         if (*b=='.') c=b;
-         if (*b=='/') c=NULL;
-         if (*b=='\\') c=NULL;
-      }
-      if (c) *c=0;
-      strcat(backupname,".bak");
-   }
-
-   rename(filename,backupname);
 
    fp=fopen(filename,"wt");
    if (!fp)
