@@ -90,8 +90,8 @@ static int num_extra;
 static int load_camera;
 #endif
 
-static uid_t mapgroup;
-static uid_t infogroup;
+static map_uid_t mapgroup;
+static map_uid_t infogroup;
 static group_t *infogroup_p;
 
 
@@ -137,7 +137,7 @@ static void SaveTexInfo(face_t *f,FILE *fp)
 Game independent map loading/saving stuff
 ****************************************/
 
-static uid_t FindGroup(const char *name)
+static map_uid_t FindGroup(const char *name)
 {
    group_t *g;
 
@@ -282,7 +282,7 @@ static void Comments(char *buf)
 }
 
 
-static int LoadBrush_Q3C(uid_t ent,brush_t **res)
+static int LoadBrush_Q3C(map_uid_t ent,brush_t **res)
 {
    int nx,ny;
    int i,j,k;
@@ -402,7 +402,7 @@ static int LoadBrush_Q3C(uid_t ent,brush_t **res)
    return ERROR_NO;
 }
 
-static int LoadBrush_Old(uid_t ent,brush_t **res)
+static int LoadBrush_Old(map_uid_t ent,brush_t **res)
 {
    cbrush_t B;
    cface_t *f;
@@ -471,7 +471,7 @@ static int LoadBrush_Old(uid_t ent,brush_t **res)
    return ERROR_NO;
 }
 
-static int LoadBrush_New(uid_t ent,brush_t **res)
+static int LoadBrush_New(map_uid_t ent,brush_t **res)
 {
    int i,j,k;
    brush_t *b;
@@ -587,7 +587,7 @@ static int LoadBrush_New(uid_t ent,brush_t **res)
 }
 
 
-static int LoadBrush(uid_t ent,brush_t **res)
+static int LoadBrush(map_uid_t ent,brush_t **res)
 {
    mapgroup=M.WorldGroup;
 
