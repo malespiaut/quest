@@ -11,11 +11,14 @@
 #include "brush.h"
 #include "entity.h"
 #include "geom.h"
+#include "map.h"
 #include "matrix.h"
 #include "quest.h"
 #include "s_error.h"
 #include "s_message.h"
 #include "sel.h"
+#include "status.h"
+#include "texlock.h"
 #include "undo.h"
 
 
@@ -251,6 +254,15 @@ void Trans_Linear(matrix_t m,sel_t *s)
       }
    }
 
+   if (c_texture_locking)
+   {
+      for (bs=s->bsel;bs;bs=bs->Next)
+      {
+         RecalcNormals(bs->Brush);
+         TexLock(bs->Brush,bs->Brush->disp);
+      }
+   }
+
    {
       const char *c;
       vec3_t v,v2;
@@ -310,6 +322,12 @@ void Trans_Move(vec3_t delta,sel_t *s)
       v2->z=v1->z+delta.z;
    }
 
+   if (c_texture_locking)
+   {
+      for (bs=s->bsel;bs;bs=bs->Next)
+         TexLock(bs->Brush,bs->Brush->disp);
+   }
+   
    {
       const char *c;
       vec3_t v,v2;
