@@ -1,0 +1,4 @@
+#! /bin/sh
+export LD_LIBRARY_PATH=src
+export LIBGL_ALWAYS_INDIRECT=1
+./src/quest-gtk
