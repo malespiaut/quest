@@ -99,18 +99,9 @@ static func_t F_map_save=
 {"Save the current map."}
 };
 
+
 static func_t *funcs[]=
 {&F_exit,&F_map_new,&F_map_load,&F_map_save,&F_map_save_as};
-
-/*
-static cmd_reg_t cmds[]={
-{"basic.exit"       ,C_exit       ,{"File/Exit","escape"   },{CMD_NOUNDO},"Exit Quest."},
-{"basic.map_new"    ,C_map_new    ,{"File/New"             },{CMD_UNDO_CLEAR},"Start a new map."},
-{"basic.map_load"   ,C_map_load   ,{"File/Load..."         },{CMD_UNDO_CLEAR},"Load a map."},
-{"basic.map_save"   ,C_map_save   ,{"File/Save","control+s"},{CMD_NOUNDO},"Save the current map."},
-{"basic.map_save_as",C_map_save_as,{"File/Save as..."      },{CMD_NOUNDO},"Save the current map under a new name."},
-};
-*/
 
 #include "plugin.h"
 
