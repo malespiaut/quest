@@ -90,6 +90,8 @@ static const char *backup_names[]={
 };
       in_abort=1;
 
+		/* TODO: G_SaveMap() might add more errors to the list, causing
+		a realloc of it and messing up our args. */
       for (n=backup_names;*n;n++)
          if (G_SaveMap(*n))
             break;
