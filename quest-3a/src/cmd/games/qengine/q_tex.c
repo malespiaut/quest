@@ -37,7 +37,9 @@ when creating a new map
 */
 
 
-static config_var_t *cv_wad_path;
+static config_var_t
+   *cv_wad_path,
+   *cv_entity_path;
 
 
 typedef struct
@@ -356,17 +358,21 @@ static void C_select_wad(void)
 
    SetKeyValue(UID_Entity(M.WorldSpawn),"wad",filename);
    LoadWad(filename,1);
+   Map_Update();
    S_NewMessage("Wadfile set to: %s",filename);
 }
 
 static cmd_reg_t quake1_cmds[]={
-{"quake1.select_wad",C_select_wad,{"Games/Quake1/Select wad..."},{},"Select a .wad file to use for textures."}
+{"quake1.select_wad",C_select_wad,{"Misc/Quake 1/Select wad..."},{},"Select a .wad file to use for textures."}
 };
 
 
 static void Init(void)
 {
    cv_wad_path=Cfg_DefVar("quake1.wad_path","/mnt/msdos_d/quake/id1/tex.wad","Path to the default .wad file to load textures from.");
+   cv_entity_path=Cfg_DefVar("quake1.entity_path",
+      "/mnt/msdos_d/quest/quest/es/quake/*",
+      "Path to the entity set to use for Quake 1.");
 
    if (!Map_Close("Change game"))
       return;
@@ -389,7 +395,7 @@ static void Init(void)
 /* TODO */ /*  SetKeyValue(UID_Entity(M.WorldSpawn),"wad",cv_wad_path->s);*/
    LoadWad(cv_wad_path->s,1);
 
-   InitEClass("/mnt/msdos_d/quest/quest/es/quake/*"); /* TODO */
+   InitEClass(cv_entity_path->s); /* TODO */
 }
 
 #include "plugin.h"
