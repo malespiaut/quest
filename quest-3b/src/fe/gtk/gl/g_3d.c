@@ -24,7 +24,6 @@
 
 #include "quest/fe/int.h"
 
-#include "quest/cmds.h"
 #include "quest/error.h"
 #include "quest/ql.h"
 #include "quest/quest.h"
@@ -284,68 +283,80 @@ GDK_GL_NONE
 }
 
 
-#include "quest/config.h"
-#include "quest/plugin.h"
+#include "quest/camera.h"
+#include "quest/qfunc.h"
 
-static int G_3D_Plugin_Init(void);
-static plugin_t g_3d_plugin=
-{{G_3D_Plugin_Init},{"basic/gtk_3d","Fundamental viewport commands (GTK)."}};
+static void C_gtk_gl_new_viewport(void)
+{
+	int i;
+	if ((i=NewViewport(-1,-1,320,240,0)))
+	{
+		InitViewport(&vports[i]->v.vp);
+		draw(vports[i]);
+	}
+}
+static func_t F_gtk_gl_new_viewport=
+{"gtk_gl.new_viewport",FUNC_VOID,{fv:C_gtk_gl_new_viewport},NULL,NULL,0,
+{"Create a new viewport."}};
+
+
+#include "quest/config.h"
 
 static config_var_t *cv_gtk_win_viewports;
 
 void S_InitViewports(void)
 {
-   const char *str;
-   const char *c;
-   int first;
-   int x,y,sx,sy;
+	const char *str;
+	const char *c;
+	int first;
+	int x,y,sx,sy;
 
-   cv_gtk_win_viewports=Cfg_DefVar(config_fe,"gtk_gl.win.viewports","(-1 -1 320 240)",NULL);
+	cv_gtk_win_viewports=Cfg_DefVar(config_fe,"gtk_gl.win.viewports","(-1 -1 320 240)",NULL);
 
-   cur_vport=-1;
-   first=1;
-   str=cv_gtk_win_viewports->s;
-   for (c=strchr(str,'(');c;c=strchr(c,'('))
-   {
-      c++;
-      if (sscanf(c,"%i %i %i %i",&x,&y,&sx,&sy)!=4) break;
-      if (first)
-      {
-         S_SetCurViewport(NewViewport(x,y,sx,sy,1));
-         first=0;
-      }
-      else
-         NewViewport(x,y,sx,sy,0);
-   }
-   if (first)
-   {
-      S_SetCurViewport(NewViewport(-1,-1,320,240,1));
-   }
+	cur_vport=-1;
+	first=1;
+	str=cv_gtk_win_viewports->s;
+	for (c=strchr(str,'(');c;c=strchr(c,'('))
+	{
+		c++;
+		if (sscanf(c,"%i %i %i %i",&x,&y,&sx,&sy)!=4) break;
+		if (first)
+		{
+			S_SetCurViewport(NewViewport(x,y,sx,sy,1));
+			first=0;
+		}
+		else
+			NewViewport(x,y,sx,sy,0);
+	}
+	if (first)
+	{
+		S_SetCurViewport(NewViewport(-1,-1,320,240,1));
+	}
    
-   Plugin_Register(&g_3d_plugin);
+	Func_RegisterOne(NULL,&F_gtk_gl_new_viewport);
 }
 
 void S_DoneViewports(void)
 {
-   int i;
-   char buf[256];
-   int x,y,sx,sy;
+	int i;
+	char buf[256];
+	int x,y,sx,sy;
    
-   S_GL_DoneRender();
-   S_GL_Texture_Done();
-   buf[0]=0;
-   for (i=0;i<num_vports;i++)
-   {
-      if (!vports[i]) continue;
+	S_GL_DoneRender();
+	S_GL_Texture_Done();
+	buf[0]=0;
+	for (i=0;i<num_vports;i++)
+	{
+		if (!vports[i]) continue;
 
-      gdk_window_get_root_origin(GTK_WIDGET(vports[i]->win)->window,&x,&y);
-      gdk_window_get_size(GTK_WIDGET(vports[i]->win)->window,&sx,&sy);
-      sprintf(&buf[strlen(buf)]," (%i %i %i %i)",x,y,sx,sy);
+		gdk_window_get_root_origin(GTK_WIDGET(vports[i]->win)->window,&x,&y);
+		gdk_window_get_size(GTK_WIDGET(vports[i]->win)->window,&sx,&sy);
+		sprintf(&buf[strlen(buf)]," (%i %i %i %i)",x,y,sx,sy);
       
-      gtk_widget_destroy(GTK_WIDGET(vports[i]->gla));
-      gtk_widget_destroy(GTK_WIDGET(vports[i]->win));
-   }
-   Cfg_SetStr(cv_gtk_win_viewports,buf);
+		gtk_widget_destroy(GTK_WIDGET(vports[i]->gla));
+		gtk_widget_destroy(GTK_WIDGET(vports[i]->win));
+	}
+	Cfg_SetStr(cv_gtk_win_viewports,buf);
 }
 
 
@@ -359,34 +370,6 @@ int S_R_GetMousePos(vec3_t *spos)
    spos->x=  (x/(double)S_cur_gvport->v.sx)*2-1;
    spos->y=-((y/(double)S_cur_gvport->v.sy)*2-1);
    spos->z=0;
-   return 1;
-}
-
-
-
-#include "quest/camera.h"
-
-static void C_gtk_new_viewport(void)
-{
-   int i;
-   if ((i=NewViewport(-1,-1,320,240,0)))
-   {
-      InitViewport(&vports[i]->v.vp);
-      draw(vports[i]);
-   }
-}
-
-#if 0
-static cmd_reg_t g_3d_cmds[]={
-{"gtk.new_viewport",C_gtk_new_viewport,{"View/New viewport",NULL},{},"Create a new viewport."},
-};
-#endif
-
-static int G_3D_Plugin_Init(void)
-{
-#if 0
-   Cmd_Register(&g_3d_plugin,g_3d_cmds,sizeof(g_3d_cmds));
-#endif
    return 1;
 }
 
