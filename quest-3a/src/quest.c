@@ -286,8 +286,6 @@ void InitQuest(int pargc, char **pargv)
 
    Time(Plugin_Init());
 
-   Time(Map_New());
-   
    if (M.mapfilename[0])
    {
       char *d;
@@ -308,6 +306,8 @@ void InitQuest(int pargc, char **pargv)
       if (TimeR(Map_Load(M.mapfilename)))
          S_Abort("InitQuest", "Unable to load %s.",M.mapfilename);
    }
+   else
+      Time(Map_New());
    
    /* Update all viewports */
    Time(S_UpdateAllViewports());
@@ -315,6 +315,8 @@ void InitQuest(int pargc, char **pargv)
    ParseArgs(P_LAST);
    
    S_NewMessage("Quest " QUEST_VERSION " initialized.");
+
+   Undo_Done();
 }
 
 

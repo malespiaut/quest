@@ -18,11 +18,6 @@
 
 
 /*
-TODO: rewrite to use hook based system. Commands are named hooks. Cmd_Run
-is just a wrapper for external command calls, and turns them into the correct
-hook calls. Keep hook list sorted for speed.
-*/
-/*
 TODO: use cvars to control keyboard and menu layout. Treat the values to
 Cmd_Register as defaults when creating the cvars.
 */
@@ -64,16 +59,21 @@ void Cmd_Run(const char *name)
          return;
          
       in_command++;
-      if (!(c->f.flags&CMD_NOUNDO))
+      if (!(c->f.flags&(CMD_NOUNDO|CMD_UNDO_CLEAR)))
       {
          if (c->f.undo_name)
-            Undo_Start(c->f.undo_name,1,0);
+            Undo_New(c->f.undo_name,1,0);
          else
-            Undo_Start(name,0,0);
+            Undo_New(name,0,0);
+      }
+      else
+      if (c->f.flags&CMD_NOUNDO)
+      {
+         Undo_New(NULL,0,1);
       }
       else
       {
-         Undo_Start(NULL,0,1);
+         Undo_New(NULL,0,2);
       }
       Hook_Call(c->hook,NULL);
       Hook_Call(hk_cmd_end,c);
@@ -86,7 +86,7 @@ void Cmd_Run(const char *name)
    in_command++;
    if (cur_filter && !(c->f.flags&cur_filter))
       return;
-   if (c->f.flags&CMD_NOUNDO)
+   if (c->f.flags&(CMD_NOUNDO|CMD_UNDO_CLEAR))
       return;
    Hook_Call(c->hook,NULL);
    Cmd_HandleRedraw();

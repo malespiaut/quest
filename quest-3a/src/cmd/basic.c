@@ -83,8 +83,8 @@ static void C_map_save(void)
 
 static cmd_reg_t cmds[]={
 {"exit"       ,C_exit       ,{"File/Exit","escape"   },{CMD_NOUNDO},"Exit Quest."},
-{"map.new"    ,C_map_new    ,{"File/New"             },{CMD_NOUNDO},"Start a new map."},
-{"map.load"   ,C_map_load   ,{"File/Load..."         },{CMD_NOUNDO},"Load a map."},
+{"map.new"    ,C_map_new    ,{"File/New"             },{CMD_UNDO_CLEAR},"Start a new map."},
+{"map.load"   ,C_map_load   ,{"File/Load..."         },{CMD_UNDO_CLEAR},"Load a map."},
 {"map.save"   ,C_map_save   ,{"File/Save","control+s"},{CMD_NOUNDO},"Save the current map."},
 {"map.save_as",C_map_save_as,{"File/Save as..."      },{CMD_NOUNDO},"Save the current map under a new name."},
 };

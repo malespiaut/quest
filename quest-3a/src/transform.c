@@ -18,6 +18,7 @@
 #include "sel.h"
 #include "undo.h"
 
+
 int Trans_Setup(const sel_t *src,sel_t *dst)
 {
    bsel_t *bs;
@@ -127,9 +128,27 @@ void Trans_Done(sel_t *s,int restore)
    esel_t *es;
    entity_t *e;
 
+   for (bs=s->bsel;bs;bs=bs->Next)
+   {
+      b=bs->Brush;
+      QASSERT(b->disp);
+      B_Free(b->disp);
+      b->disp=NULL;
+   }
+   for (es=s->esel;es;es=es->Next)
+   {
+      e=es->Entity;
+      QASSERT(e->disp);
+      E_Free(e->disp);
+      e->disp=NULL;
+   }
+
+   Sel_Clear(s);
+   
    if (restore)
    {
-      vsel_t *vs;
+      Undo_Restore();
+/*      vsel_t *vs;
       face_t *f,*f2;
       int i,j;
       vec3_t *v1,*v2;
@@ -162,25 +181,8 @@ void Trans_Done(sel_t *s,int restore)
          c=GetKeyValue(e->disp,"origin");
          if (!c) continue;
          SetKeyValue(e,"origin",c);
-      }
+      }*/
    }
-
-   for (bs=s->bsel;bs;bs=bs->Next)
-   {
-      b=bs->Brush;
-      QASSERT(b->disp);
-      B_Free(b->disp);
-      b->disp=NULL;
-   }
-   for (es=s->esel;es;es=es->Next)
-   {
-      e=es->Entity;
-      QASSERT(e->disp);
-      E_Free(e->disp);
-      e->disp=NULL;
-   }
-
-   Sel_Clear(s);
 }
 
 void Trans_Linear(matrix_t m,sel_t *s)
@@ -218,7 +220,7 @@ void Trans_Linear(matrix_t m,sel_t *s)
    }
 
    if (DetMatrix(m)<0)
-   {
+   { /* TODO: flip vertex order in bezier patches (or something) */
       face_t *f,*f2;
       int i,j;
       

@@ -17,9 +17,10 @@ typedef struct cmd_reg_s
    struct
    {
       int flags;
-#define CMD_NOUNDO     0x01
-#define CMD_MOVE       0x02
-#define CMD_REENTRANT  0x04
+#define CMD_NOUNDO      0x01  /* This command doesn't change anything */
+#define CMD_UNDO_CLEAR  0x02
+#define CMD_MOVE        0x04
+#define CMD_REENTRANT   0x08
 /*
 Flags for this command, a string that tells the command system
 if the command is special in any way, or NULL if there are no

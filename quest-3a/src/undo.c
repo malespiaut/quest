@@ -19,6 +19,7 @@ See legal.txt for more information.
 #include "undo.h"
 
 #include "brush.h"
+#include "edsel.h"
 #include "entity.h"
 #include "group.h"
 #include "map.h"
@@ -101,7 +102,7 @@ typedef struct undo_s
 
 static undo_info_t *CurUndo;
 
-static int cur_noundo;
+static int cur_flags;
 
 
 static int Undo_Size(undo_info_t *u)
@@ -199,10 +200,12 @@ set, we just ignore the call. */
 void U_##n##Add(t *l)                              \
 {                                                  \
    undo_object_t *o;                               \
-   if (cur_noundo) return;                         \
-   if (!l->real) return;                           \
                                                    \
-   QASSERT(CurUndo);                               \
+   if (cur_flags==2) return;                       \
+   if (!l->real) return;                           \
+   QASSERT(cur_flags!=1);                          \
+   if (!CurUndo) Undo_NewDefault();                \
+                                                   \
    o=FindObject(CurUndo->l,l->uid);                \
    QASSERT(!o);                                    \
    o=NewObject(&CurUndo->l);                       \
@@ -213,10 +216,12 @@ void U_##n##Add(t *l)                              \
 void U_##n##Modify(t *l)                           \
 {                                                  \
    undo_object_t *o;                               \
-   if (cur_noundo) return;                         \
-   if (!l->real) return;                           \
                                                    \
-   QASSERT(CurUndo);                               \
+   if (cur_flags==2) return;                       \
+   if (!l->real) return;                           \
+   QASSERT(cur_flags!=1);                          \
+   if (!CurUndo) Undo_NewDefault();                \
+                                                   \
    o=FindObject(CurUndo->l,l->uid);                \
    if (!o)                                         \
    {                                               \
@@ -234,10 +239,12 @@ void U_##n##Modify(t *l)                           \
 void U_##n##Delete(t *l)                           \
 {                                                  \
    undo_object_t *o;                               \
-   if (cur_noundo) return;                         \
-   if (!l->real) return;                           \
                                                    \
-   QASSERT(CurUndo);                               \
+   if (cur_flags==2) return;                       \
+   if (!l->real) return;                           \
+   QASSERT(cur_flags!=1);                          \
+   if (!CurUndo) Undo_NewDefault();                \
+                                                   \
    o=FindObject(CurUndo->l,l->uid);                \
    if (!o)                                         \
    {                                               \
@@ -262,6 +269,12 @@ void U_##n##Delete(t *l)                           \
 }
 
 
+static void Undo_NewDefault(void)
+{
+   Undo_New(NULL,0,0);
+}
+
+
 UNDP(struct brush_s,Brush,b,B)
 UNDP(struct entity_s,Entity,e,E)
 UNDP(struct group_s,Group,g,G)
@@ -269,11 +282,15 @@ UNDP(struct group_s,Group,g,G)
 #undef UNDP
 
 
-void Undo_Start(const char *name,int combine,int noundo)
+void Undo_New(const char *name,int combine,int flags)
 {
-   if (noundo)
+   if (flags)
    {
-      cur_noundo=1;
+      cur_flags=flags;
+      if (flags==2)
+      {
+         Undo_Clear();
+      }
       return;
    }
    
@@ -296,6 +313,14 @@ void Undo_Start(const char *name,int combine,int noundo)
    CurUndo->Next=M.undo->UndoHead;
    M.undo->UndoHead=CurUndo;
 }
+
+void Undo_SetClear(void)
+{
+   if (cur_flags==2) return;
+   Undo_Clear();
+   cur_flags=2;
+}
+
 
 static void Undo_Check(void);
 
@@ -330,9 +355,15 @@ static void Undo_Combine(undo_info_t *dst,undo_info_t *src)
 
 void Undo_Done(void)
 {
-   if (cur_noundo)
+   if (cur_flags==2)
    {
-      cur_noundo=0;
+      Undo_Clear();
+      cur_flags=0;
+      return;
+   }
+   if (cur_flags==1)
+   {
+      cur_flags=0;
       return;
    }
 
@@ -340,6 +371,7 @@ void Undo_Done(void)
 
 /* If nothing changed (cancelled command, or commands that don't cause
 any changes) we don't want to use up an undo slot. */
+   if (!CurUndo) return;
    if (!CurUndo->b && !CurUndo->e && !CurUndo->g)
    {
       Undo_Free(CurUndo);
@@ -485,6 +517,14 @@ void Undo_Update(void)
    entity_t *e;
    group_t *g;
 
+   if (cur_flags==2)
+   {
+      Map_Update();
+      return;
+   }
+   if (cur_flags==1)
+      return;
+
    QASSERT(CurUndo);
 
    if (!CurUndo->b && !CurUndo->e && !CurUndo->g)
@@ -513,13 +553,17 @@ static void Undo(void)
    brush_t *b;
    entity_t *e;
    group_t *g;
+   
+   bsel_t *bs;
+   esel_t *es;
 
    u=M.undo->UndoHead;
    QASSERT(u);
 
-#define UNDT(n,ns,l,L)                                     \
+#define UNDT(n,ns,l,L,rscall)                              \
    for (o=u->l;o;o=o->Next)                                \
    {                                                       \
+      l=NULL;                                              \
       switch (o->type)                                     \
       {                                                    \
       case T_NEW:                                          \
@@ -543,12 +587,17 @@ static void Undo(void)
             l->Next=NULL;                                  \
             l->Last=NULL;                                  \
             l->real=0;                                     \
-            L##_Free(l);                                   \
+            if (o->type==T_NEW)                            \
+            {                                              \
+               rscall                                      \
+               L##_Free(l);                                \
+               break;                                      \
+            }                                              \
          }                                                 \
-         if (o->type==T_NEW) break;                        \
       case T_DELETE:                                       \
+         if (o->type==T_DELETE) l=NULL;                    \
          /* Add back our copy */                           \
-         l=L##_Duplicate(NULL,&o->d.l);                    \
+         l=L##_Duplicate(l,&o->d.l);                       \
          /* Link manually so we keep the uid */            \
          l->uid=o->u;                                      \
          if (M.n##Head!=NULL) M.n##Head->Last = l;         \
@@ -561,9 +610,9 @@ static void Undo(void)
       }                                                    \
    }
 
-   UNDT(Brush,brushes,b,B)
-   UNDT(Entity,entities,e,E)
-   UNDT(Group,groups,g,G)
+   UNDT(Brush,brushes,b,B, if ((bs=FindSelBrush(b))) RemoveSelBrush(bs); )
+   UNDT(Entity,entities,e,E, if ((es=FindSelEnt(e))) RemoveSelEnt(es); )
+   UNDT(Group,groups,g,G,)
 
 #undef UNDT
 
@@ -574,10 +623,16 @@ it's probably worth it. */
    Map_Update();
 }
 
+void Undo_Restore(void)
+{
+   QASSERT(cur_flags==0);
+   CurUndo=NULL;
+   Undo();
+}
+
 
 #include "cmds.h"
 
-#include "edsel.h"
 
 static void C_undo(void)
 {
@@ -633,5 +688,7 @@ void Undo_Init(void)
       "If undo.min_levels is set, the maximum might be exceeded. Set to 0 for no maximum (not recommended).");
 
    Cmd_Register(NULL,undo_cmds,sizeof(undo_cmds));
+
+   cur_flags=2;
 }
 

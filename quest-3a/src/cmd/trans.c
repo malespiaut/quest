@@ -24,9 +24,6 @@
 #include "undo.h"
 
 
-/* TODO: don't save undo information if we abort the command */
-
-
 #define STEP 8
 
 #define INSTRUCTIONS \
