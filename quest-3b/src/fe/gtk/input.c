@@ -67,6 +67,8 @@ static conv_t conv[]={
 {GDK_Page_Down     ,KEY_PAGEDOWN ,1},
 {GDK_KP_Subtract   ,KEY_MINUS    ,1},
 {GDK_KP_Add        ,KEY_PLUS     ,1},
+{GDK_plus          ,KEY_PLUS     ,0},
+{GDK_minus         ,KEY_MINUS    ,0},
 
 {GDK_A,KEY_A,1},{GDK_a,KEY_A,1},
 {GDK_B,KEY_B,1},{GDK_b,KEY_B,1},
