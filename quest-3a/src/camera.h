@@ -11,13 +11,6 @@ See legal.txt for more information.
 #ifndef CAMERA_H
 #define CAMERA_H
 
-#define  MOVE_UP        1
-#define  MOVE_DOWN      2
-#define  MOVE_LEFT      3
-#define  MOVE_RIGHT     4
-#define  MOVE_FORWARD   5
-#define  MOVE_BACKWARD  6
-
 struct viewport_s;
 void GetRotValues(struct viewport_s *v,float *rx,float *ry,float *rz);
 

@@ -22,6 +22,14 @@ See legal.txt for more information.
 #define DEFAULT_TEXTURE "no_texture"
 
 
+#define  MOVE_UP        1
+#define  MOVE_DOWN      2
+#define  MOVE_LEFT      3
+#define  MOVE_RIGHT     4
+#define  MOVE_FORWARD   5
+#define  MOVE_BACKWARD  6
+
+
 #ifdef _UNIX
 
 #ifndef PI
