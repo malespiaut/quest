@@ -51,8 +51,13 @@ qatom_t QA_Copy(qatom_t a)
 	b.type=a.type;
 	if (QAT_ISLIST(a.type))
 	{
-		b.x.l=Q_malloc(sizeof(qatom_t)*b.type);
-		ERR_MEM(b.x.l);
+		if (a.type>0)
+		{
+			b.x.l=Q_malloc(sizeof(qatom_t)*b.type);
+			ERR_MEM(b.x.l);
+		}
+		else
+			b.x.l=NULL;
 		for (i=0;i<b.type;i++)
 			b.x.l[i]=QA_Copy(a.x.l[i]);
 		return b;
