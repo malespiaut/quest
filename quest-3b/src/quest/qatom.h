@@ -35,6 +35,8 @@ the list. */
 
 #define QLIST(lst,idx) (((lst)->x.l)+(idx))
 #define QINT(at) ((at)->x.i)
+#define QSTRING(at) ((at)->x.string)
+#define QSYMBOL(at) ((at)->x.symbol)
 
 #else
 
@@ -47,6 +49,16 @@ the list. */
 	(((at)->type!=QAT_INT)? \
 		(Error_File(__FILE__,__FUNCTION__,__LINE__,"QINT type error"),0) \
 	:((at)->x.i))
+
+#define QSTRING(at) \
+	(((at)->type!=QAT_STRING)? \
+		(Error_File(__FILE__,__FUNCTION__,__LINE__,"QSTRING type error"),NULL) \
+	:((at)->x.string))
+
+#define QSYMBOL(at) \
+	(((at)->type!=QAT_SYMBOL)? \
+		(Error_File(__FILE__,__FUNCTION__,__LINE__,"QSYMBOL type error"),0) \
+	:((at)->x.symbol))
 
 #endif
 
