@@ -9,6 +9,9 @@ See legal.txt for more information.
 */
 
 #include <stdio.h>
+#include <string.h>
+#include <errno.h>
+#include <stdlib.h>
 
 #include "defines.h"
 #include "types.h"
@@ -95,8 +98,16 @@ static void LoadTex(void *tex,const texture_t *t)
 
 	if (!wad) return;
 
-	fseek(f,((g_t *)t->g)->ofs,SEEK_SET);
-	fread(&miptex,sizeof(miptex_t),1,f);
+	if (fseek(f,((g_t *)t->g)->ofs,SEEK_SET))
+	{
+		Warning("Unable to load '%s' from the .wad: %s",t->name,strerror(errno));
+		return;
+	}
+	if (fread(&miptex,sizeof(miptex_t),1,f)!=1)
+	{
+		Warning("Unable to load '%s' from the .wad: %s",t->name,strerror(errno));
+		return;
+	}
 
 	S_LittleEndian(miptex.width);
 	S_LittleEndian(miptex.height);
@@ -105,11 +116,22 @@ static void LoadTex(void *tex,const texture_t *t)
 	S_LittleEndian(miptex.offset4);
 	S_LittleEndian(miptex.offset8);
 
-	fseek(f,((g_t *)t->g)->ofs+miptex.offset1,SEEK_SET);
+	if (fseek(f,((g_t *)t->g)->ofs+miptex.offset1,SEEK_SET))
+	{
+		Warning("Unable to load '%s' from the .wad: %s",t->name,strerror(errno));
+		return;
+	}
 	buf=Q_malloc(miptex.width*miptex.height);
 	if (!buf)
+	{
+		Warning("Unable to load '%s' from the .wad: %s",t->name,"Out of memory");
 		return;
-	fread(buf,miptex.width*miptex.height,1,f);
+	}
+	if (fread(buf,miptex.width*miptex.height,1,f)!=1)
+	{
+		Warning("Unable to load '%s' from the .wad: %s",t->name,strerror(errno));
+		return;
+	}
 	S_T_AddData8(tex,miptex.width,miptex.height,0,0,buf,NULL);
 	Q_free(buf);
 }
@@ -153,13 +175,21 @@ static char cur_wad[MAX_PATH];
 		return 0;
 	}
 
-	fread(&head,sizeof(wadhead_t),1,f);
+#define IOERROR if (verbose) Warning("LoadWad: Error loading '%s': %s",wadname,strerror(errno)); fclose(f); wad=NULL;
+
+	if (fread(&head,sizeof(wadhead_t),1,f)!=1)
+	{
+		IOERROR
+		return 0;
+	}
 
 	if ((head.magic[0]!='W') ||
 		 (head.magic[1]!='A') ||
 		 (head.magic[2]!='D') ||
 		 (head.magic[3]!='2'))
 	{
+		if (verbose)
+			Warning("LoadWad: '%s' doesn't have a valid WAD2 header!",wadname);
 		fclose(f);
 		wad=NULL;
 		return 0;
@@ -167,7 +197,11 @@ static char cur_wad[MAX_PATH];
 	S_LittleEndian(head.diroffset);
 	S_LittleEndian(head.numentries);
 
-	fseek(f,head.diroffset,SEEK_SET);
+	if (fseek(f,head.diroffset,SEEK_SET))
+	{
+		IOERROR
+		return 0;
+	}
 
 	entry = (wadentry_t *)Q_malloc(sizeof(wadentry_t) * head.numentries);
 	if (!entry)
@@ -178,7 +212,12 @@ static char cur_wad[MAX_PATH];
 		wad=NULL;
 		return 0;
 	}
-	fread(entry, sizeof(wadentry_t) * head.numentries, 1, f);
+	if (fread(entry, sizeof(wadentry_t) * head.numentries, 1, f)!=1)
+	{
+		IOERROR
+		free(entry);
+		return 0;
+	}
 
 	found_pal=0;
 	for (i=0;i<head.numentries;i++)
@@ -192,8 +231,18 @@ static char cur_wad[MAX_PATH];
 			switch (entry[i].type)
 			{
 			case 0x40:
-				fseek(f,entry[i].offset,SEEK_SET);
-				fread(tex_pal, sizeof(tex_pal), 1, f);
+				if (fseek(f,entry[i].offset,SEEK_SET))
+				{
+					IOERROR
+					free(entry);
+					return 0;
+				}
+				if (fread(tex_pal, sizeof(tex_pal), 1, f)!=1)
+				{
+					IOERROR
+					free(entry);
+					return 0;
+				}
 				S_T_SetPalette(tex_pal);
 				found_pal=1;
 				break;
@@ -234,8 +283,18 @@ static char cur_wad[MAX_PATH];
 			g->ofs=entry[i].offset;
 			strlwr(entry[i].name);
 
-			fseek(f,entry[i].offset+16,SEEK_SET);
-			fread(&h,sizeof(h),1,f);
+			if (fseek(f,entry[i].offset+16,SEEK_SET))
+			{
+				IOERROR
+				free(entry);
+				return 0;
+			}
+			if (fread(&h,sizeof(h),1,f)!=1)
+			{
+				IOERROR
+				free(entry);
+				return 0;
+			}
 
 			S_LittleEndian(h.x);
 			S_LittleEndian(h.y);
@@ -248,6 +307,7 @@ static char cur_wad[MAX_PATH];
 	Q_free(entry);
 
 	return 1;
+#undef IOERROR
 }
 
 /* TODO
