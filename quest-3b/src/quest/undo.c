@@ -29,9 +29,11 @@ See legal.txt for more information.
 #include "quest.h"
 #include "uid.h"
 #include "fe/message.h"
+#include "fe/render.h"
 
 
 #include "config.h"
+
 
 static config_var_t
    *cv_undo_min_levels,
@@ -546,6 +548,8 @@ void Undo_Update(void)
    UNDU(Group,g,G)
 
 #undef UNDU
+
+	S_R_SetUpdate(R_UPDATE_ALL);
 
    Map_UpdateVLists();
 }
