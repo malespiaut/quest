@@ -36,6 +36,12 @@ typedef struct edge_s
    int endvertex;              /* ID of the end vertex */
 } edge_t;
 
+typedef struct
+{
+   vec3_t n;
+   scalar_t dist;
+} plane_t;
+
 
 /* Map objects (brush related stuff is in brush.h)
 
