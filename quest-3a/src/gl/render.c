@@ -155,17 +155,6 @@ typedef struct S_r_face_s
 } r_face_t;
 
 
-/*
-Keep a display list for each mode. If it's valid, we can call it to
-render everything, and if it isn't, we'll recreate it. The *_valid flags
-are cleared by the R_*_Update functions and whenever we need to render
-stuff again.
-*/
-static int tex_list,wire_list;
-static int tex_valid,wire_valid;
-static int last_render_flags;
-
-
 static void DrawLink(entity_t *e,const char *key,const char *dst_name)
 {
    entity_t *e2;
@@ -576,6 +565,43 @@ static int cur_tex=0;
    }
 }
 
+static void Flat_Brush(brush_t *b)
+{
+   int i,j;
+   face_t *f;
+   vec3_t *v;
+
+   if (b->bt->type==BRUSH_Q3_CURVE)
+   { /* TODO */
+      glColor4f(0.8,0.8,0.8,1.0); /* TODO */
+      glMapGrid2f(
+         cv_gl_curve_subdivide->i*(b->x.q3c.sizey-1)/2,0,1,
+         cv_gl_curve_subdivide->i*(b->x.q3c.sizex-1)/2,0,1);
+      glEnable(GL_MAP2_VERTEX_3);
+      glMap2f(GL_MAP2_VERTEX_3,
+         0,1,3*b->x.q3c.sizex,b->x.q3c.sizey,
+         0,1,3,b->x.q3c.sizex,
+         (float *)b->verts);
+      glEvalMesh2(GL_FILL,
+         0,cv_gl_curve_subdivide->i*(b->x.q3c.sizey-1)/2,
+         0,cv_gl_curve_subdivide->i*(b->x.q3c.sizex-1)/2);
+      glDisable(GL_MAP2_VERTEX_3);
+      return;
+   }
+   
+   for (f=b->faces,i=b->num_faces;i;i--,f++)
+   {
+      glColor4f(f->r->light,f->r->light,f->r->light,1);
+      glBegin(GL_POLYGON);
+      for (j=0;j<f->num_verts;j++)
+      {
+         v=&b->verts[f->verts[j]];
+         glVertex3f(v->x,v->y,v->z);
+      }
+      glEnd();
+   }
+}
+
 static void Tex_Brush(brush_t *b)
 {
    int i,j;
@@ -660,7 +686,7 @@ static void Tex_Brush(brush_t *b)
    }
 }
 
-static void Tex_BSel(brush_t *b)
+static void Flat_BSel(brush_t *b)
 {
    face_t *f;
    int i,j;
@@ -695,7 +721,7 @@ static void Tex_BSel(brush_t *b)
    }
 }
 
-static void Tex_Ent(entity_t *e)
+static void Flat_Ent(entity_t *e)
 {
    glColor4f(e->eclass->color[0],e->eclass->color[1],e->eclass->color[2],1);
    if (e->num_brushes)
@@ -773,12 +799,12 @@ static void Tex_Draw(void)
       {
          for (e=M.VEntityHead;e;e=e->VNext)
             if (e->drawn==1 && e->uid!=M.WorldSpawn)
-               Tex_Ent(e);
+               Flat_Ent(e);
          FOR_EACH_SEL
          {
             if (!(s->flags&SEL_DRAW)) continue;
             for (es=s->esel;es;es=es->Next)
-               Tex_Ent(es->Entity);
+               Flat_Ent(es->Entity);
          }
       }
 
@@ -796,7 +822,200 @@ static void Tex_Draw(void)
          if ((s->flags&(SEL_DRAW|SEL_SELECTED))!=(SEL_DRAW|SEL_SELECTED))
             continue;
          for (bs=s->bsel;bs;bs=bs->Next)
-            Tex_BSel(bs->Brush);
+            Flat_BSel(bs->Brush);
+      }
+      
+      glColor4fv(C_FSEL_TEX);
+      FOR_EACH_SEL
+      {
+         if ((s->flags&(SEL_DRAW|SEL_SELECTED))!=(SEL_DRAW|SEL_SELECTED))
+            continue;
+         for (fs=s->fsel;fs;fs=fs->Next)
+         {
+            b=fs->Brush;
+            f=&b->faces[fs->num];
+            glBegin(GL_POLYGON);
+            for (j=0;j<f->num_verts;j++)
+               glVertex3fv((float *)&(b->verts[f->verts[j]]));
+            glEnd();
+         }
+      }
+      
+      glDisable(GL_BLEND);
+      glDepthFunc(GL_LESS);
+      
+      glDisable(GL_DEPTH_TEST);
+      glDisable(GL_CULL_FACE);
+   }
+
+   if (cv_render_flags->i&RENDER_BRUSH_FOCAL)
+   {
+      glColor4fv(C_BSEL_TEX_2);
+      glBegin(GL_LINES);
+      FOR_EACH_SEL
+      {
+         if ((s->flags&(SEL_DRAW|SEL_SELECTED))!=(SEL_DRAW|SEL_SELECTED))
+            continue;
+         for (bs=s->bsel;bs;bs=bs->Next)
+            Wire_Brush(bs->Brush);
+      }
+      glEnd();
+
+      if (cv_render_flags->i&RENDER_BRUSH_VERT)
+      {
+         glColor4fv(C_VERT_TEX);
+         P_glBegin(GL_POINTS);
+         FOR_EACH_SEL
+         {
+            if ((s->flags&(SEL_DRAW|SEL_SELECTED))!=(SEL_DRAW|SEL_SELECTED))
+               continue;
+            for (bs=s->bsel;bs;bs=bs->Next)
+            {
+               b=bs->Brush;
+               for (i=0,v=b->verts;i<b->num_verts;i++,v++)
+               {
+                  P_glVertex3fv((float *)v);
+               }
+            }
+         }
+         P_glEnd();
+      }
+   }
+
+   if (cv_render_flags->i&RENDER_FACE_FOCAL)
+   {
+      glColor4fv(C_FSEL_TEX_2);
+      FOR_EACH_SEL
+      {
+         if ((s->flags&(SEL_DRAW|SEL_SELECTED))!=(SEL_DRAW|SEL_SELECTED))
+            continue;
+         for (fs=s->fsel;fs;fs=fs->Next)
+         {
+            b=fs->Brush;
+            f=&b->faces[fs->num];
+            glBegin(GL_LINE_LOOP);
+            for (j=0;j<f->num_verts;j++)
+               glVertex3fv((float *)&(b->verts[f->verts[j]]));
+            glEnd();
+         }
+      }
+      
+
+      if (cv_render_flags->i&RENDER_FACE_VERT)
+      {
+         glColor4fv(C_VERT);
+         P_glBegin(GL_POINTS);
+         FOR_EACH_SEL
+         {
+            if ((s->flags&(SEL_DRAW|SEL_SELECTED))!=(SEL_DRAW|SEL_SELECTED))
+               continue;
+            for (fs=s->fsel;fs;fs=fs->Next)
+            {
+               b=fs->Brush;
+               f=&b->faces[fs->num];
+               for (j=0;j<f->num_verts;j++)
+               {
+                  P_glVertex3fv((float *)&b->verts[f->verts[j]]);
+               }
+            }
+         }
+         P_glEnd();
+      }
+   }
+   
+   glColor4fv(C_VSEL);
+   P_glBegin(GL_POINTS);
+   FOR_EACH_SEL
+   {
+      if ((s->flags&(SEL_DRAW|SEL_SELECTED))!=(SEL_DRAW|SEL_SELECTED))
+         continue;
+      for (vs=s->vsel;vs;vs=vs->Next)
+      {
+         P_glVertex3fv((float *)&(vs->Brush->verts[vs->num]));
+      }
+   }
+   P_glEnd();
+
+
+   if (cv_render_flags->i&RENDER_ENTITY_FOCAL)
+   {
+      glColor4fv(C_ESEL);
+      FOR_EACH_SEL
+      {
+         if ((s->flags&(SEL_DRAW|SEL_SELECTED))!=(SEL_DRAW|SEL_SELECTED))
+            continue;
+         for (es=s->esel;es;es=es->Next)
+            Wire_Ent(es->Entity);
+      }
+   }
+}
+
+
+static void Flat_Draw(void)
+{
+   brush_t *b;
+   bsel_t *bs;
+   
+   entity_t *e;
+   esel_t *es;
+
+   vec3_t *v;
+   vsel_t *vs;
+
+   face_t *f;
+   fsel_t *fs;
+
+   sel_t *s;
+   
+   int i,j;
+   
+
+   if (cv_render_flags->i&(RENDER_ENTITY|RENDER_BRUSH))
+   {
+      glEnable(GL_CULL_FACE);
+      glEnable(GL_DEPTH_TEST);
+
+      if (cv_render_flags->i&RENDER_BRUSH)
+      {
+         for (b=M.VBrushHead;b;b=b->VNext)
+            if (b->drawn==1)
+               Flat_Brush(b);
+         FOR_EACH_SEL
+         {
+            if (!(s->flags&SEL_DRAW)) continue;
+            for (bs=s->bsel;bs;bs=bs->Next)
+               Flat_Brush(bs->Brush);
+         }
+      }
+
+      if (cv_render_flags->i&RENDER_ENTITY)
+      {
+         for (e=M.VEntityHead;e;e=e->VNext)
+            if (e->drawn==1 && e->uid!=M.WorldSpawn)
+               Flat_Ent(e);
+         FOR_EACH_SEL
+         {
+            if (!(s->flags&SEL_DRAW)) continue;
+            for (es=s->esel;es;es=es->Next)
+               Flat_Ent(es->Entity);
+         }
+      }
+
+      glDisable(GL_CULL_FACE);
+      if (cv_render_flags->i&RENDER_ENTITY_LINK)
+         DrawLinks();
+      glEnable(GL_CULL_FACE);
+      
+      glDepthFunc(GL_LEQUAL);
+      glEnable(GL_BLEND);
+
+      glColor4fv(C_BSEL_TEX);
+      FOR_EACH_SEL
+      {
+         if ((s->flags&(SEL_DRAW|SEL_SELECTED))!=(SEL_DRAW|SEL_SELECTED))
+            continue;
+         for (bs=s->bsel;bs;bs=bs->Next)
+            Flat_BSel(bs->Brush);
       }
       
       glColor4fv(C_FSEL_TEX);
@@ -1024,10 +1243,25 @@ static void DrawGrid(gl_viewport_t *v,double d)
 }
 
 
+/*
+Keep a display list for each mode. If it's valid, we can call it to
+render everything, and if it isn't, we'll recreate it. The *_valid flags
+are cleared by the R_*_Update functions and whenever we need to render
+stuff again.
+*/
+static int list[M_MAX_MODE];
+static unsigned char valid[M_MAX_MODE];
+static int last_render_flags;
+
+
+static void (*(mfunc[M_MAX_MODE]))(void)=
+{NULL,Wire_Draw,Tex_Draw,Flat_Draw};
+
 void S_GL_Render(gl_viewport_t *v)
 {
    sel_t *s;
    int i;
+   int m;
    
    CalcMatrix(v);
    
@@ -1041,7 +1275,7 @@ void S_GL_Render(gl_viewport_t *v)
 
    if (last_render_flags!=cv_render_flags->i)
    {
-      tex_valid=wire_valid=0;
+      memset(valid,0,sizeof(valid));
       last_render_flags=cv_render_flags->i;
    }
 
@@ -1088,47 +1322,21 @@ void S_GL_Render(gl_viewport_t *v)
          }
       }
 
-
-      switch (v->mode&M_MODE)
+      m=v->mode&M_MODE;
+      if (cv_gl_use_display_lists->i)
       {
-      case M_WIRE:
-         if (cv_gl_use_display_lists->i)
-         {
-            if (wire_valid)
-            {
-               glCallList(wire_list);
-            }
-            else
-            {
-               glNewList(wire_list,GL_COMPILE_AND_EXECUTE);
-               Wire_Draw();
-               glEndList();
-               wire_valid=1;
-            }
-         }
+         if (valid[m])
+            glCallList(list[m]);
          else
-            Wire_Draw();
-         break;
-
-      case M_TEXTURE:
-         if (cv_gl_use_display_lists->i)
          {
-            if (tex_valid)
-            {
-               glCallList(tex_list);
-            }
-            else
-            {
-               glNewList(tex_list,GL_COMPILE_AND_EXECUTE);
-               Tex_Draw();
-               glEndList();
-               tex_valid=1;
-            }
+            glNewList(list[m],GL_COMPILE_AND_EXECUTE);
+            mfunc[m]();
+            glEndList();
+            valid[m]=1;
          }
-         else
-            Tex_Draw();
-         break;
       }
+      else
+         mfunc[m]();
    }
 }
 
@@ -1155,12 +1363,14 @@ void S_GL_Init(gl_viewport_t *v)
 static int init=0;
       if (!init) /* TODO */
       {
+         int i;
+         
          init=1;
          GL_Init();
 
-         tex_list=glGenLists(1);
-         wire_list=glGenLists(1);
-         tex_valid=wire_valid=0;
+         for (i=1;i<M_MAX_MODE;i++)
+            list[i]=glGenLists(1);
+         memset(valid,0,sizeof(valid));
       }
    }
    SetMode(v,M_3D_WIRE);
@@ -1356,9 +1566,12 @@ int S_R_PreferSolid(void)
    switch (S_GL_vport->mode&M_MODE)
    {
    default:
-   case M_WIRE: return 0;
-   
-   case M_TEXTURE: return 1;
+   case M_WIRE:
+      return 0;
+
+   case M_FLAT:
+   case M_TEXTURE:
+      return 1;
    }
 }
 
@@ -1366,12 +1579,12 @@ int S_R_PreferSolid(void)
 void S_R_EntityUpdate(entity_t *e)
 {
    (void)e;
-   tex_valid=wire_valid=0;
+   memset(valid,0,sizeof(valid));
 }
 void S_R_EntityFree(entity_t *e)
 {
    (void)e;
-   tex_valid=wire_valid=0;
+   memset(valid,0,sizeof(valid));
 }
 
 void S_R_FaceUpdate(struct face_s *f)
@@ -1388,7 +1601,7 @@ static vec3_t lvec={0.758,0.530,0.379};
    f->r->t=S_GL_LoadTexture(f->tex.name);
    f->r->light=(DotProd(lvec,f->normal)+2)/3.0;
    
-   tex_valid=wire_valid=0;
+   memset(valid,0,sizeof(valid));
 }
 void S_R_FaceFree(struct face_s *f)
 {
@@ -1398,30 +1611,30 @@ void S_R_FaceFree(struct face_s *f)
       f->r=NULL;
    }
    
-   tex_valid=wire_valid=0;
+   memset(valid,0,sizeof(valid));
 }
 
 void S_R_BrushUpdate(struct brush_s *b)
 {
    (void)b;
-   tex_valid=wire_valid=0;
+   memset(valid,0,sizeof(valid));
 }
 void S_R_BrushFree(struct brush_s *b)
 {
    (void)b;
-   tex_valid=wire_valid=0;
+   memset(valid,0,sizeof(valid));
 }
 
 
 void S_R_SelUpdate(void)
 {
-   tex_valid=wire_valid=0;
+   memset(valid,0,sizeof(valid));
 }
 
 
 void S_R_Map_Free(void)
 {
-   tex_valid=wire_valid=0;
+   memset(valid,0,sizeof(valid));
 }
 
 
@@ -1504,6 +1717,15 @@ static void C_toggle_texture(void)
       SetMode(S_GL_vport,(S_GL_vport->mode&~M_MODE)|M_TEXTURE);
    Cmd_SetRedraw(1);
 }
+static void C_toggle_flat(void)
+{
+   if ((S_GL_vport->mode&M_MODE)==M_FLAT)
+      SetMode(S_GL_vport,(S_GL_vport->mode&~M_MODE)|M_WIRE);
+   else
+      SetMode(S_GL_vport,(S_GL_vport->mode&~M_MODE)|M_FLAT);
+   Cmd_SetRedraw(1);
+}
+
 static void C_toggle_3d(void)
 {
    if (S_GL_vport->mode&M_2D)
@@ -1561,6 +1783,7 @@ static void C_profile(void)
 cmd_reg_t gl_cmds[]={
 {"gl.toggle_3d"     ,C_toggle_3d     ,{"View/Toggle 3d"     ,"f"},{},"Toggle 2d/3d view in current viewport."},
 {"gl.toggle_texture",C_toggle_texture,{"View/Toggle texture","t"},{},"Toggle textured view in current viewport."},
+{"gl.toggle_flat"   ,C_toggle_flat   ,{"View/Toggle flat"   ,"alt+h"},{},"Toggle flat-shaded view in current viewport."},
 {"gl.toggle_grid"   ,C_toggle_grid   ,{"View/Toggle grid"   ,"g"},{},"Toggle grid type in current viewport."},
 
 {"gl.profile",C_profile,{"Misc/Debug/Profile","control+alt+p"},{},"Profile the OpenGL renderer"},
