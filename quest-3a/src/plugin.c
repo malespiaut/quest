@@ -8,20 +8,22 @@
 
 #include "plugin.h"
 
+#include "hook.h"
 #include "s_error.h"
 
 
-plugin_t *plugins;
+plugin_t **plugins;
 int num_plugins;
+
 
 void Plugin_Register(plugin_t *p)
 {
 /*   printf("Plugin_Register: %p (%p '%s' '%s')\n",
       p,p->init,p->name,p->desc);*/
 
-   plugins=realloc(plugins,sizeof(plugin_t)*(num_plugins+1));
-   plugins[num_plugins]=*p;
-   plugins[num_plugins].active=0;
+   plugins=realloc(plugins,sizeof(plugin_t *)*(num_plugins+1));
+   plugins[num_plugins]=p;
+   p->active=0;
    num_plugins++;
 }
 
@@ -29,38 +31,38 @@ void Plugin_Register(plugin_t *p)
 plugin_t *Plugin_Lookup(const char *name)
 {
    int i;
-   plugin_t *p;
+   plugin_t **p;
 
    for (i=0,p=plugins;i<num_plugins;i++,p++)
-      if (!strcmp(name,p->name)) return p;
+      if (!strcmp(name,(*p)->s.name)) return *p;
    return NULL;
 }
 
 
-void Plugin_Activate(const char *name)
+void Plugin_Activate(plugin_t *p)
 {
-   plugin_t *p;
-
-   p=Plugin_Lookup(name);
-   if (!p)
-   {
-      S_Error("Plugin_Load","Plugin '%s' not registered!",name);
-      return;
-   }
    if (p->active) return;
-   p->init();
+   if (p->f.init) p->f.init();
    p->active=1;
+}
+
+void Plugin_Deactivate(plugin_t *p)
+{
+   if (!p->active) return;
+   if (p->f.done) p->f.done();
+   Hook_Call(hk_plugin_remove,p);
+   p->active=0;
 }
 
 
 static void Plugin_ActivateBasic(void)
 {
    int i;
-   plugin_t *p;
+   plugin_t **p;
 
    for (i=0,p=plugins;i<num_plugins;i++,p++)
    {
-      if (!strncmp(p->name,"basic/",6)) Plugin_Activate(p->name);
+      if (!strncmp((*p)->s.name,"basic/",6)) Plugin_Activate(*p);
    }
 }
 
@@ -69,6 +71,6 @@ void Plugin_Init(void)
 {
 /* TODO  use configuration settings to do this */
    Plugin_ActivateBasic();
-   Plugin_Activate("games/quake");
+   Plugin_Activate(Plugin_Lookup("games/quake"));
 }
 
