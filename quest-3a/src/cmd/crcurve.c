@@ -166,7 +166,7 @@ static void C_curve_create(void)
    }
 
    b->Entity = M.WorldSpawn;
-   b->Group = FindVisGroup(M.WorldGroup);
+   b->Group = GetDefaultGroup();
 
    B_Link(b);
    

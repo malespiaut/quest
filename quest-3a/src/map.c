@@ -250,12 +250,7 @@ void Map_New(void)
    M.mapfilename[0]=0;
    M.sel.flags=SELECTION_PRIMARY;
 
-   M.GroupHead=G_New();
-   strcpy(M.GroupHead->groupname,"World");
-   M.GroupHead->flags=GROUP_WORLD;
-   M.num_groups=1;
-   M.WorldGroup=M.GroupHead->uid=GetGroupUID();
-   M.GroupHead->real = 1;
+   Grp_CreateWorldGroup();
 
    M.EntityHead=E_New();
    SetKeyValue(M.EntityHead, "classname", "worldspawn");
@@ -336,6 +331,7 @@ int Map_Load(const char *fname)
    }
    M.valid=1;
    Map_SetName(fname);
+   Grp_Update();
    Map_Update();
    M.modified=0;
    return 1;
@@ -353,7 +349,7 @@ void Map_UpdateVLists(void)
    for (b=M.BrushHead;b;b=b->Next)
    {
       g=UID_Group(b->Group);
-      if (g && g->flags&GROUP_HIDDEN) continue;
+      if (g && g->hidden) continue;
 
       b->VNext=M.VBrushHead;
       b->VLast=NULL;
@@ -365,7 +361,7 @@ void Map_UpdateVLists(void)
    for (e=M.EntityHead;e;e=e->Next)
    {
       g=UID_Group(e->Group);
-      if (g && g->flags&GROUP_HIDDEN) continue;
+      if (g && g->hidden) continue;
 
       e->VNext=M.VEntityHead;
       e->VLast=NULL;
@@ -459,6 +455,7 @@ void Map_Update(void)
    for (b=M.BrushHead ;b;b=b->Next) B_Update(b);
    for (e=M.EntityHead;e;e=e->Next) E_Update(e);
    for (g=M.GroupHead ;g;g=g->Next) G_Update(g);
+   Grp_Update();
    Map_UpdateVLists();
 }
 

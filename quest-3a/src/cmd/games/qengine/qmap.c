@@ -143,7 +143,7 @@ static map_uid_t FindGroup(const char *name)
 
    for (g=M.GroupHead;g;g=g->Next)
    {
-      if (!strcmp(name,g->groupname))
+      if (!stricmp(name,g->fullname))
          return g->uid;
    }
    return M.WorldGroup;
@@ -158,8 +158,41 @@ static void Comments(char *buf)
    // Group information,
    if (CHK("// Quest Group Name: "))
    {
-      infogroup=CreateGroup(&buf[21]);
-      infogroup_p=UID_Group(infogroup);
+      char grpname[64];
+      group_t *g;
+      map_uid_t parent;
+
+      strcpy(grpname,&buf[21]);
+      if (strchr(grpname,'.'))
+      {
+         *(strrchr(grpname,'.'))=0;
+         parent=Grp_Find(grpname);
+         if (!parent)
+         {
+            S_NewMessage("Warning: Can't find group '%s'!",grpname);
+            infogroup=0;
+            infogroup_p=NULL;
+         }
+         else
+         {
+            infogroup=Grp_Create(&buf[21+1+strlen(grpname)],parent);
+            infogroup_p=UID_Group(infogroup);
+         }
+      }
+      else
+      {
+         g=UID_Group(M.WorldGroup);
+         if (!strcmp(grpname,g->groupname))
+         {
+            infogroup=g->uid;
+            infogroup_p=g;
+         }
+         else
+         {
+            infogroup=Grp_Create(grpname,0);
+            infogroup_p=UID_Group(infogroup);
+         }
+      }
    }
    else
    if (CHK("// Quest Group Flags: "))
@@ -711,12 +744,7 @@ int QMap_Load(const char *filename)
    brush_t *b1,*b2;
    int n_brush;
 
-   M.GroupHead=G_New();
-   strcpy(M.GroupHead->groupname,"World");
-   M.GroupHead->flags=GROUP_WORLD;
-   M.num_groups=1;
-   M.WorldGroup=M.GroupHead->uid=GetGroupUID();
-   M.GroupHead->real = 1;
+   Grp_CreateWorldGroup();
 
    if (!TokenFile(filename,TOKEN_C|TOKEN_NUMBER|TOKEN_STRING|TOKEN_MISC,Comments)) /* TODO: comment parsing */
    {
@@ -917,7 +945,7 @@ static void SaveCurve(FILE *fp,brush_t *b)
    {
       group_t *g=UID_Group(b->Group);
       if (g)
-         fprintf(fp,"//Quest Brush Group: %s\n",g->groupname);
+         fprintf(fp,"//Quest Brush Group: %s\n",g->fullname);
    }
 
    fprintf(fp,"patchDef2\n{\n%s\n( %i %i 0 0 0 )\n(\n",
@@ -968,7 +996,7 @@ static void SaveBrush(FILE *fp,brush_t *b)
    {
       group_t *g=UID_Group(b->Group);
       if (g)
-         fprintf(fp,"//Quest Brush Group: %s\n",g->groupname);
+         fprintf(fp,"//Quest Brush Group: %s\n",g->fullname);
    }
 
    if (cv_qmap_map_format->i==2)
@@ -1106,18 +1134,39 @@ static void WriteHeader(FILE *fp)
 
 static void WriteGroupInfo(FILE *fp,group_t *g)
 {
-   fprintf(fp,"// Quest Group Name: %s\n",g->groupname);
+   fprintf(fp,"// Quest Group Name: %s\n",g->fullname);
    fprintf(fp,"// Quest Group Flags: %i\n",g->flags);
    fprintf(fp,"// Quest Group Color: %i\n",(unsigned char)g->color);
+}
+
+static void WriteGroups_r(FILE *fp,group_t *g)
+{
+   map_uid_t uc;
+   group_t *c;
+   WriteGroupInfo(fp,g);
+   if (g->child)
+   {
+      for (uc=g->child;;uc=c->cnext)
+      {
+         c=UID_Group(uc);
+         if (!c->cnext)
+            break;
+      }
+      for (;uc;uc=c->clast)
+      {
+         c=UID_Group(uc);
+         WriteGroups_r(fp,c);
+      }
+   }
 }
 
 static void WriteGroups(FILE *fp)
 {
    group_t *g;
 
-   for (g=M.GroupHead;g->Next;g=g->Next) { }
-   for (; g; g=g->Last)
-      WriteGroupInfo(fp,g);
+/* We need to write parents before children so loading will work */
+   g=UID_Group(M.WorldGroup);
+   WriteGroups_r(fp,g);
 }
 
 
@@ -1130,7 +1179,7 @@ static void WriteEntity(FILE *fp,entity_t *e)
    {
       group_t *g=UID_Group(e->Group);
       if (g)
-         fprintf(fp,"//Quest Entity Group: %s\n", g->groupname);
+         fprintf(fp,"//Quest Entity Group: %s\n", g->fullname);
    }
 
    for (i=0; i<e->num_keys; i++)
@@ -1154,7 +1203,8 @@ int QMap_Save(const char *filename)
    brush_t *b;
 
    char backupname[MAX_PATH];
-
+/* TODO: do game independent backup (with support for incremental backup and
+stuff) from map_save */
    if (!filename[0])
       return 0;
 

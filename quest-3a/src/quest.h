@@ -28,8 +28,10 @@ typedef struct
    int num_groups;
    
    map_uid_t       WorldSpawn;  /* points to the worldspawn entity */
-   map_uid_t       WorldGroup;  /* group containing all brushes NOT in any */
-                                /* user specified group (aka the default group) */
+   map_uid_t       WorldGroup;  /* root group in the group hierarchy */
+   
+   map_uid_t       CurGroup;    /* new objects should be placed in this
+                                   group */
 
    /* The primary selection */
    sel_t sel;

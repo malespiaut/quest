@@ -165,7 +165,7 @@ static int edges[12*2]=
    }
 
 	b->Entity = M.WorldSpawn;
-	b->Group = FindVisGroup(M.WorldGroup);
+	b->Group = GetDefaultGroup();
 
    B_Link(b);
 
@@ -313,7 +313,7 @@ static brush_t *AddBrush_Prism(int x,int y,int z,int nsides,int radius,int heigh
 	}
 
 	b->Entity = M.WorldSpawn;
-	b->Group = FindVisGroup(M.WorldGroup);
+	b->Group = GetDefaultGroup();
 
    B_Link(b);
 
@@ -422,7 +422,7 @@ static brush_t *AddBrush_Pyramid(int x,int y,int z,int nsides,int radius,int hei
          return NULL;
 
 	b->Entity = M.WorldSpawn;
-	b->Group = FindVisGroup(M.WorldGroup);
+	b->Group = GetDefaultGroup();
 
    B_Link(b);
 
@@ -589,7 +589,7 @@ static int edges[30*2]=
          return NULL;
 
 	b->Entity = M.WorldSpawn;
-	b->Group = FindVisGroup(M.WorldGroup);
+	b->Group = GetDefaultGroup();
 
    B_Link(b);
 
@@ -702,7 +702,7 @@ static int edges[30*2]=
          return NULL;
 
 	b->Entity = M.WorldSpawn;
-	b->Group = FindVisGroup(M.WorldGroup);
+	b->Group = GetDefaultGroup();
 
    B_Link(b);
 
@@ -930,7 +930,7 @@ Bedge(88, 57, 58)	Bedge(89, 58, 59)
          return NULL;
 
 	b->Entity = M.WorldSpawn;
-	b->Group = FindVisGroup(M.WorldGroup);
+	b->Group = GetDefaultGroup();
 
    B_Link(b);
 
@@ -985,7 +985,7 @@ static brush_t *AddBrush_Torus(int x,int y,int z,int nsides,int nradius,int osid
 			 4. Translate it back by the torus radius
 			 5. Rotate each segment into position.
 
-			 Todo
+			 TODO
 			 Make the math more efficient.
 		 */
 
@@ -1078,7 +1078,7 @@ static brush_t *AddBrush_Torus(int x,int y,int z,int nsides,int nradius,int osid
 			b->verts[i].z = rint(b->verts[i].z * 10000) / 10000;
 		}
 		b->Entity = M.WorldSpawn;
-		b->Group = FindVisGroup(M.WorldGroup);
+		b->Group = GetDefaultGroup();
 
       B_Link(b);
 	}

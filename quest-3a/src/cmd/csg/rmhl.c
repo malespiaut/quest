@@ -63,7 +63,7 @@ static void CSG_MakeHollow(brush_t *b)
       }
       
       temp->Entity=M.WorldSpawn;
-      temp->Group=FindVisGroup(M.WorldGroup);
+      temp->Group=FindVisGroup(b->Group);
       B_Link(temp);
    }
 }
@@ -156,7 +156,7 @@ static void CSG_MakeRoom(brush_t *b)
       }
 
       temp->Entity=M.WorldSpawn;
-      temp->Group=FindVisGroup(M.WorldGroup);
+      temp->Group=FindVisGroup(b->Group);
       B_Link(temp);
    }
 }

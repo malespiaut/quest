@@ -61,7 +61,7 @@ static void AddBrushes(brush_t *b1, brush_t *b2)
    ClearSelBrushes();
 
    b->Entity=M.WorldSpawn;
-   b->Group=FindVisGroup(M.WorldGroup);
+   b->Group=FindVisGroup(b1->Group);
    B_Link(b);
    AddSelBrush(b);
 }

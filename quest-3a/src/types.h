@@ -147,9 +147,15 @@ typedef struct group_s
 
    int misc;
 
-   char groupname[40];
+   char groupname[64];
    unsigned char color;
    unsigned char flags;
+
+   map_uid_t parent,child,cnext,clast;
+
+   unsigned char hidden; /* is it really hidden */
+   char fullname[256]; /* full name, i.e. 'parent.parent.etc.name' */
+   /* TODO: are dots safe? people might have used them in names before */
 } group_t;
 
 
