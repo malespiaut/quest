@@ -23,27 +23,32 @@ Interfaces with Quest v3.0:
 		(provides game)
 	)
 
-	(define game.quake1.paths.pal "game/quake1/quake.pal")
-	(plugin.load game.quake1)
+	(default game.sys.quake1.pal "game/quake1/quake.pal")
+	(default game.sys.quake1.wad_path "quake.wad")
+	
+	(plugin.load game.sys.quake1)
 
 /*	(entity.load_entity_set "game/quake1/*.es")
 	(texture.load_categories "game/quake1/quake1.cat")*/
 )
-/*
+
 (config game.hexen
 	(
 		(description "Configuration for Hexen")
 		(provides game)
 	)
 
-	(define game.quake1.paths.pal "game/hexen/hexen.pal")
-	(plugin.load game.quake1)
+	(default game.sys.quake1.pal "game/hexen/hexen.pal")
+	(default game.sys.quake1.wad_path "hexen.wad")
 
-	(entity.load_entity_set "game/hexen/*.es")
-	(texture.load_categories "game/hexen/hexen.cat")
+	(plugin.load game.sys.quake1)
+
+/*	(entity.load_entity_set "game/hexen/*.es")
+	(texture.load_categories "game/hexen/hexen.cat")*/
 )
 
 
+/*
 (config checker.curves
 	(
 		(description "Checks for errors in bezier patch arrays")
