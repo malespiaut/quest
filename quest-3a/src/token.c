@@ -23,6 +23,11 @@ See legal.txt for more information.
 #include "memory.h"
 
 
+/*
+TODO:
+handle lexing failures and eofs separately
+*/
+
 static char *filebuf=NULL;
 char *token_curpos;
 
@@ -32,6 +37,7 @@ static int flags;
 static void(*PComment)(char *buf)=NULL;
 
 char token[1024];
+#define IN_TOKEN(x) ((x)<token+sizeof(token))
 int token_linenum;
 
 static void TokenInit(int fileflags,void (*parsecomment)(char *buf))
@@ -59,9 +65,17 @@ int TokenFile(const char *filename,int fileflags,void (*parsecomment)(char *buf)
 
    filebuf=Q_malloc(size+1);
    if (!filebuf)
+   {
+      fclose(f);
       return 0;
+   }
 
-   fread(filebuf,1,size,f);
+   if (fread(filebuf,1,size,f)!=size)
+   {
+      Q_free(filebuf);
+      fclose(f);
+      return 0;
+   }
 
    filebuf[size]=0;
 
@@ -159,7 +173,7 @@ static int SkipToToken(int comments)
             while (*token_curpos && (*token_curpos!='\n'))
             {
                *t++=*token_curpos++;
-               if (t==token+sizeof(token)-1)
+               if (!IN_TOKEN(t))
                   return 0;
             }
             *t=0;
@@ -257,7 +271,7 @@ int TokenGet(int crossline,int tflags)
 
          *t++=*token_curpos++;
 
-         if (t==token+sizeof(token)-1)
+         if (!IN_TOKEN(t))
             return 0;
       }
 
@@ -265,6 +279,8 @@ int TokenGet(int crossline,int tflags)
          return 0;
 
       *t++=*token_curpos++;
+      if (!IN_TOKEN(t))
+         return 0;
       *t=0;
 
       return 1;
@@ -278,7 +294,7 @@ int TokenGet(int crossline,int tflags)
             break;
 
          *t++=*token_curpos++;
-         if (t==token+sizeof(token)-1)
+         if (!IN_TOKEN(t))
             return 0;
       }
 
@@ -295,7 +311,7 @@ int TokenGet(int crossline,int tflags)
          while (((*token_curpos>='0') && (*token_curpos<='9')) || *token_curpos=='.')
          {
             *t++=*token_curpos++;
-            if (t==token+sizeof(token)-1)
+            if (!IN_TOKEN(t))
                return 0;
          }
    
@@ -324,7 +340,7 @@ int TokenGet(int crossline,int tflags)
       while (IsName(*token_curpos))
       {
          *t++=*token_curpos++;
-         if (t==token+sizeof(token)-1)
+         if (!IN_TOKEN(t))
             return 0;
       }
 
@@ -343,7 +359,7 @@ Whoever's calling us should detect that as a parse error. */
             break;
 
          *t++=*token_curpos++;
-         if (t==token+sizeof(token)-1)
+         if (!IN_TOKEN(t))
             return 0;
       }
 
