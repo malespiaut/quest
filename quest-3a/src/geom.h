@@ -39,6 +39,14 @@ See legal.txt for more information.
 
 #define DotProd(v1,v2) ((v1).x*(v2).x+(v1).y*(v2).y+(v1).z*(v2).z)
 
+#define VEC_FlipPlane(dst,src) \
+   do { \
+      (dst).dist=-(src).dist; \
+      (dst).n.x=-(src).n.x; \
+      (dst).n.y=-(src).n.y; \
+      (dst).n.z=-(src).n.z; \
+   } while (0)
+
 
 void _CrossProd(vec3_t v1, vec3_t v2, vec3_t *normal);
 scalar_t _DotProd(vec3_t v1, vec3_t v2);
