@@ -58,7 +58,7 @@ void TC_Load(const char *filename)
    tex_category_t **tc;
    char **names;
 
-   if (!TokenFile(filename,TOKEN_C|TOKEN_STRING,NULL))
+   if (!TokenFile(filename,TOKEN_C|TOKEN_STRING|TOKEN_ALLNAME,NULL))
    {
       S_NewMessage("Warning: Can't open texture category file '%s'!",
          filename);
