@@ -76,7 +76,7 @@ void ClearSelVerts(void)
 		Q_free(v);
 	}
 	M.sel.vsel=NULL;
-   S_R_SelUpdate();
+   S_R_SetUpdate(R_UPDATE_SEL);
 }
 
 void ClearSelFaces(void)
@@ -91,7 +91,7 @@ void ClearSelFaces(void)
 		Q_free(f);
 	}
 	M.sel.fsel=NULL;
-   S_R_SelUpdate();
+   S_R_SetUpdate(R_UPDATE_SEL);
 }
 
 void ClearSelBrushes(void)
@@ -107,7 +107,7 @@ void ClearSelBrushes(void)
 		Q_free(b);
 	}
 	M.sel.bsel=NULL;
-   S_R_SelUpdate();
+   S_R_SetUpdate(R_UPDATE_SEL);
 }
 
 void ClearSelEnts(void)
@@ -121,7 +121,7 @@ void ClearSelEnts(void)
 		Q_free(e);
 	}
 	M.sel.esel=NULL;
-   S_R_SelUpdate();
+   S_R_SetUpdate(R_UPDATE_SEL);
 }
 
 

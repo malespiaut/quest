@@ -175,10 +175,15 @@ int S_Input_ConvKey(int k,int s)
 static func_t *cmd_map[MAX_INPUTS];
 
 
+void S_R_HandleUpdate(void); /* TODO */
+
 static void HandleInput(int input)
 {
-   if (input<MAX_INPUTS && cmd_map[input])
-      Func_RunCmd(cmd_map[input]);
+   if (input>=0 && input<MAX_INPUTS && cmd_map[input])
+	{
+		Func_RunCmd(cmd_map[input]);
+		S_R_HandleUpdate();
+	}
 }
 
 #if 0
@@ -270,6 +275,7 @@ static GtkWidget *menu_current;
 static void menu_select(ARG_UNUSED(GtkWidget *w),func_t *f)
 {
 	Func_RunCmd(f);
+	S_R_HandleUpdate();
 }
 
 

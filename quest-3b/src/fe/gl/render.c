@@ -27,6 +27,8 @@
 #include "quest/quest.h"
 #include "quest/status.h"
 
+#include "quest/fe/3d.h"
+
 
 /*
 TODO: check if curves are rendered correctly here. The glEvalMesh stuff
@@ -1256,6 +1258,8 @@ static int list[M_MAX_MODE];
 static unsigned char valid[M_MAX_MODE];
 static int last_render_flags;
 
+static unsigned int r_need_update;
+
 
 static void (*(mfunc[M_MAX_MODE]))(void)=
 {NULL,Wire_Draw,Tex_Draw,Flat_Draw};
@@ -1608,9 +1612,9 @@ void S_R_BrushFree(struct brush_s *b)
 }
 
 
-void S_R_SelUpdate(void)
+void S_R_SetUpdate(unsigned int flags)
 {
-   memset(valid,0,sizeof(valid));
+	r_need_update|=flags;
 }
 
 
@@ -1619,6 +1623,25 @@ void S_R_Map_Free(void)
    memset(valid,0,sizeof(valid));
 }
 
+
+void S_R_HandleUpdate(void)
+{
+	if (r_need_update&R_UPDATE_SEL)
+	{
+		memset(valid,0,sizeof(valid));
+		r_need_update|=R_UPDATE_ALL;
+	}
+
+	if (r_need_update&R_UPDATE_ALL)
+	{
+		S_UpdateAllViewports();
+	}
+	else if (r_need_update&R_UPDATE_CURRENT)
+	{
+		S_UpdateCurViewport();
+	}
+	r_need_update=0;
+}
 
 /*
 

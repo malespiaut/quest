@@ -61,7 +61,7 @@ void Sel_FAddVert(sel_t *s,struct brush_s *b,int num)
       s->vsel->Next = NULL;
       s->num_vselected=1;
    }
-   S_R_SelUpdate();
+   S_R_SetUpdate(R_UPDATE_SEL);
 }
 
 void Sel_AddVert(sel_t *s,struct brush_s *b,int num)
@@ -78,7 +78,7 @@ void Sel_RemoveVert(sel_t *s,vsel_t *vs)
 	if (vs==M.sel.vsel) M.sel.vsel=vs->Next;
 	Q_free(vs);
 	s->num_vselected--;
-   S_R_SelUpdate();
+	S_R_SetUpdate(R_UPDATE_SEL);
 }
 
 
@@ -126,7 +126,7 @@ void Sel_FAddFace(sel_t *s,struct brush_s *b,int num)
       s->fsel->Next = NULL;
       s->num_fselected=1;
    }
-   S_R_SelUpdate();
+	S_R_SetUpdate(R_UPDATE_SEL);
 }
 
 void Sel_AddFace(sel_t *s,struct brush_s *b,int num)
@@ -152,7 +152,7 @@ void Sel_RemoveFace(sel_t *s,fsel_t *fs)
 	if (fs==s->fsel) s->fsel=fs->Next;
 	Q_free(fs);
 	s->num_fselected--;
-   S_R_SelUpdate();
+	S_R_SetUpdate(R_UPDATE_SEL);
 }
 
 
@@ -202,7 +202,7 @@ void Sel_FAddBrush(sel_t *s,struct brush_s *sel_brush)
 		s->bsel->Next = NULL;
 		s->num_bselected=1;
 	}
-   S_R_SelUpdate();
+	S_R_SetUpdate(R_UPDATE_SEL);
 }
 
 void Sel_AddBrush(sel_t *s,struct brush_s *sel_brush)
@@ -228,7 +228,7 @@ void Sel_RemoveBrush(sel_t *s,bsel_t *b)
 	if (b==s->bsel) s->bsel=b->Next;
 	Q_free(b);
 	s->num_bselected--;
-   S_R_SelUpdate();
+	S_R_SetUpdate(R_UPDATE_SEL);
 }
 
 
@@ -262,7 +262,7 @@ void Sel_FAddEnt(sel_t *s,entity_t *e)
       s->esel->Last=er;
    s->esel=er;
    s->num_eselected++;
-   S_R_SelUpdate();
+	S_R_SetUpdate(R_UPDATE_SEL);
 }
 
 void Sel_AddEnt(sel_t *s,entity_t *e)
@@ -279,7 +279,7 @@ void Sel_RemoveEnt(sel_t *s,esel_t *es)
    if (es==s->esel) s->esel=es->Next;
    Q_free(es);
    s->num_eselected--;
-   S_R_SelUpdate();
+	S_R_SetUpdate(R_UPDATE_SEL);
 }
 
 
@@ -294,7 +294,7 @@ void Sel_AddDisp(sel_t *s)
    }
    M.rsel=r;
    r[M.num_rsel++]=s;
-   S_R_SelUpdate();
+	S_R_SetUpdate(R_UPDATE_SEL);
 }
 
 void Sel_RemoveDisp(sel_t *s)
@@ -321,7 +321,7 @@ void Sel_RemoveDisp(sel_t *s)
       Q_free(M.rsel);
       M.rsel=NULL;
    }
-   S_R_SelUpdate();
+	S_R_SetUpdate(R_UPDATE_SEL);
 }
 
 
@@ -337,7 +337,7 @@ void Sel_Update(sel_t *s)
       B_Update(fs->Brush);
    for (es=s->esel;es;es=es->Next)
       E_Update(es->Entity);
-   S_R_SelUpdate();
+	S_R_SetUpdate(R_UPDATE_SEL);
 }
 
 

@@ -1,6 +1,8 @@
 #ifndef FE__3D_H
 #define FE__3D_H
 
+/* TODO: this and fe/render.h sortof overlap */
+
 
 extern struct viewport_s *S_cur_vport;
 

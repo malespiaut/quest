@@ -2,6 +2,9 @@
 #define FE__RENDER_H
 
 
+/* TODO: this and fe/render.h sortof overlap */
+
+
 extern int /* TODO */
 	S_R_size_brush,
 	S_R_size_face,
@@ -18,8 +21,12 @@ void S_R_FaceUpdate(struct face_s *f);
 void S_R_FaceFree(struct face_s *f);
 
 
-/* Called by the functions in edsel.c when the selection has changed. */
-void S_R_SelUpdate(void);
+#define R_UPDATE_SEL     1  /* selection  */
+#define R_UPDATE_CURRENT 2  /* current viewport */
+#define R_UPDATE_ALL     4  /* all viewports */
+void S_R_SetUpdate(unsigned int flags);
+
+void S_R_HandleUpdate(void); /* TODO: bring into generic *Update function? */
 
 void S_R_Map_Free(void);
 
