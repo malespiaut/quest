@@ -50,6 +50,10 @@ void S_GL_Render(gl_viewport_t *v);
 void S_GL_SelectionWindow_DrawBox(int x0,int y0,int x1,int y1);
 
 
+void S_GL_InitRender(void);
+void S_GL_DoneRender(void);
+
+
 /* Whoever calls us provides this. */
 gl_viewport_t *S_GL_vport;
 

@@ -261,6 +261,7 @@ GDK_GL_NONE
       {
          S_Abort("NewViewport","Unable to activate OpenGL context!");
       }
+      S_GL_InitRender();
    }
 
 
@@ -330,6 +331,7 @@ void S_DoneViewports(void)
    char buf[256];
    int x,y,sx,sy;
    
+   S_GL_DoneRender();
    S_GL_Texture_Done();
    buf[0]=0;
    for (i=0;i<num_vports;i++)

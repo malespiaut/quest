@@ -263,7 +263,7 @@ static void Wire_Brush(brush_t *b)
       glBegin(GL_LINES);
       return;
    }
-   
+
    for (i=0,e=b->edges;i<b->num_edges;i++,e++)
    {
       glVertex3fv((float *)&b->verts[e->startvertex]);
@@ -397,7 +397,7 @@ static void Wire_Draw(void)
       }
       P_glEnd();
    }
-   
+
    if (cv_render_flags->i&RENDER_FACE_FOCAL)
    {
       face_t *f;
@@ -1262,7 +1262,7 @@ void S_GL_Render(gl_viewport_t *v)
    sel_t *s;
    int i;
    int m;
-   
+
    CalcMatrix(v);
    
    glClearColor(C_BACK[0],C_BACK[1],C_BACK[2],C_BACK[3]);
@@ -1356,23 +1356,8 @@ void S_GL_Resize(gl_viewport_t *v)
    glViewport(0,0,v->sx,v->sy);
 }
 
-static void GL_Init(void);
 void S_GL_Init(gl_viewport_t *v)
 {
-   {
-static int init=0;
-      if (!init) /* TODO */
-      {
-         int i;
-         
-         init=1;
-         GL_Init();
-
-         for (i=1;i<M_MAX_MODE;i++)
-            list[i]=glGenLists(1);
-         memset(valid,0,sizeof(valid));
-      }
-   }
    SetMode(v,M_3D_WIRE);
    v->grid_type=GRID_NORMAL;
 
@@ -1789,8 +1774,10 @@ cmd_reg_t gl_cmds[]={
 {"gl.profile",C_profile,{"Misc/Debug/Profile","control+alt+p"},{},"Profile the OpenGL renderer"},
 };
 
-static void GL_Init(void)
+void S_GL_InitRender(void)
 {
+   int i;
+   
    Cmd_Register(NULL,gl_cmds,sizeof(gl_cmds));
    cv_gl_curve_subdivide=
       Cfg_DefVar("gl.curve_subdivide","3",
@@ -1800,6 +1787,10 @@ static void GL_Init(void)
       Cfg_DefVar("gl.use_display_lists","1",
          "Use display lists to speed up rendering.");
 
+   for (i=1;i<M_MAX_MODE;i++)
+      list[i]=glGenLists(1);
+   memset(valid,0,sizeof(valid));
+   
    {
       char buf[128],cbuf[64];
       int i;
@@ -1821,5 +1812,12 @@ static void GL_Init(void)
          }
       }
    }
+}
+
+void S_GL_DoneRender(void)
+{
+   int i;
+   for (i=1;i<M_MAX_MODE;i++)
+      glDeleteLists(list[i],1);
 }
 
