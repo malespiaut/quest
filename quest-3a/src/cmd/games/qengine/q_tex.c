@@ -28,6 +28,7 @@ See legal.txt for more information.
 #include "s_error.h"
 #include "s_texture.h"
 #include "s_types.h"
+#include "status.h"
 #include "texcat.h"
 #include "token.h"
 
@@ -83,7 +84,7 @@ typedef struct
 static FILE *wad;
 
 
-static void LoadTex(void *tex,texture_t *t)
+static void LoadTex(void *tex,const texture_t *t)
 {
    unsigned char *buf;
    miptex_t miptex;
@@ -110,6 +111,7 @@ static void LoadTex(void *tex,texture_t *t)
    Q_free(buf);
 }
 
+static tex_funcs_t quake_tex={LoadTex};
 
 static int LoadWad(const char *wadname,int verbose)
 {
@@ -130,7 +132,7 @@ static char cur_wad[MAX_PATH];
       return 1;
 
    S_T_Clear();
-   S_T_Init(0,LoadTex);
+   S_T_Init(0,&quake_tex);
 
    strcpy(cur_wad,wadname);
 
