@@ -10,6 +10,7 @@
 #include "error.h"
 #include "memory.h"
 #include "qfunc.h"
+#include "ql.h"
 
 
 static char *ql_symbols;
@@ -154,6 +155,7 @@ void QL_SymbolSet(int sn,qatom_t a)
 void QL_SymbolCVar_Define(struct config_s *cfg,int symbol,const char *desc)
 {
 	ql_symbol_t *s=QL_Symbol(symbol);
+	ASSERT(cfg);
 	if (!s->cv)
 	{
 		s->cv=Q_malloc(sizeof(config_var_t));
@@ -182,6 +184,7 @@ void QL_SymbolCVar_Define(struct config_s *cfg,int symbol,const char *desc)
 void QL_SymbolCVar_Default(struct config_s *cfg,int symbol,qatom_t vdefault)
 {
 	ql_symbol_t *s=QL_Symbol(symbol);
+	ASSERT(cfg);
 	if (!s->cv)
 	{
 		s->cv=Q_malloc(sizeof(config_var_t));
@@ -198,7 +201,7 @@ void QL_SymbolCVar_Default(struct config_s *cfg,int symbol,qatom_t vdefault)
 		return;
 	}
 
-	if (s->cv->cfg!=cfg && !s->cv->cfg && s->cv->state==0)
+	if (s->cv->cfg!=cfg && s->cv->cfg==config_quest && s->cv->state==0)
 	{
 		s->cv->state=5;
 		s->cv->g_vdefault=s->cv->vdefault;
@@ -233,6 +236,7 @@ void QL_SymbolCVar_Default(struct config_s *cfg,int symbol,qatom_t vdefault)
 void QL_SymbolCVar_Set(struct config_s *cfg,int symbol,qatom_t value)
 {
 	ql_symbol_t *s=QL_Symbol(symbol);
+	ASSERT(cfg);
 	if (!s->cv)
 	{
 		s->cv=Q_malloc(sizeof(config_var_t));
@@ -246,7 +250,7 @@ void QL_SymbolCVar_Set(struct config_s *cfg,int symbol,qatom_t value)
 	}
 	if (cfg!=s->cv->cfg)
 	{
-		if (s->cv->cfg)
+		if (s->cv->cfg!=config_quest)
 			ERROR("cvar '%s' in redefined",s->name);
 		s->cv->cfg=cfg;
 		s->cv->state=6;
@@ -286,7 +290,7 @@ void QL_SymbolCVar_Undef(int symbol)
 		QA_Free(*s->a);
 		if (s->cv->state==5) QA_Free(s->cv->vdefault);
 		s->cv->vdefault=s->cv->g_vdefault;
-		s->cv->cfg=NULL;
+		s->cv->cfg=config_quest;
 		s->cv->state=0;
 		(*s->a)=s->cv->g_value;
 		update_cvar(s);
