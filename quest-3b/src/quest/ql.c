@@ -343,7 +343,7 @@ static void qf_define(qatom_t l)
 {
 	if (!loadconfig_current)
 		ERROR("define: Can only define variables inside configurations");
-	if (QLIST(&l,3)->type==3)
+	if (l.type==3)
 		QL_SymbolCVar_Define(loadconfig_current,QSYMBOL(QLIST(&l,0)),QSTRING(QLIST(&l,2)));
 	QL_SymbolCVar_Default(loadconfig_current,QSYMBOL(QLIST(&l,0)),*QLIST(&l,1));
 }

@@ -35,6 +35,7 @@ void Map_Update(void);
 
 /* Confirm that the map is to be closed, if it is modified, offer
 user chance to save. Doesn't actually change or clear the map. */
+/* TODO: bad name */
 int Map_Close(const char *title);
 
 #endif

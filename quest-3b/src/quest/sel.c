@@ -17,6 +17,9 @@
 #include "fe/render.h"
 
 
+/* TODO: should these really call S_R_SetUpdate()? */
+
+
 vsel_t *Sel_FindVert(const sel_t *s,struct brush_s *b,int num)
 {
    vsel_t *v;
