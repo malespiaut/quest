@@ -18,7 +18,9 @@ QUEST_SOURCES := \
 
 CMD_SOURCES := \
 	basic.c cam.c cbrush.c edit/misc.c edit/select.c edit/move.c \
-	edit/clipboard.c rflags.c trans.c
+	edit/clipboard.c rflags.c trans.c texset.c \
+	\
+	games/qengine/q_tex.c games/qengine/qmap.c
 
 QUEST_B := $(addprefix quest/,$(basename $(QUEST_SOURCES)))
 QUEST_OBJECTS := $(addsuffix $(Q_O_SUFFIX), $(QUEST_B))

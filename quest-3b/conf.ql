@@ -24,9 +24,9 @@ Interfaces with Quest v3.0:
 	)
 
 	(define game.quake1.paths.pal "game/quake1/quake.pal")
-/*	(plugin.load game.quake1)
-	
-	(entity.load_entity_set "game/quake1/*.es")
+	(plugin.load game.quake1)
+
+/*	(entity.load_entity_set "game/quake1/*.es")
 	(texture.load_categories "game/quake1/quake1.cat")*/
 )
 /*
@@ -115,7 +115,7 @@ Interfaces with Quest v3.0:
 	)
 
 	(plugin.load basic camera brush.create edit.misc edit.select edit.move 
-		edit.clipboard render.flags.cmds edit.trans)
+		edit.clipboard render.flags.cmds edit.trans edit.texture.set)
 
 	(set menu_file (menu.add nil "_File"))
 	(set menu_edit (menu.add nil "_Edit"))
@@ -257,6 +257,11 @@ Interfaces with Quest v3.0:
 	(bind edit.trans.scale "control+g" (menu "_Scale"))
 	(bind edit.trans.rotate "control+r" (menu "_Rotate"))
 	(bind edit.trans.mirror "control+m" (menu "_Mirror"))
+
+	(menu nil)
+
+	(bind edit.texture.pick "control+t" (menu "_Pick texture"))
+	(bind edit.texture.apply "alt+t")
 
 	(menu.set nil)
 
