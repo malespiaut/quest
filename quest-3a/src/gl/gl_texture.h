@@ -12,6 +12,7 @@ typedef struct
      0=have name
      1=have size
      2=have data (i.e. everything)
+    -1=error
    */
 } gl_texture_t;
 
