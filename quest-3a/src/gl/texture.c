@@ -17,6 +17,9 @@
 #include "s_error.h"
 
 
+static void (*demand_func)(void *,texture_t *);
+
+
 static gl_texture_t **tex;
 static int num_tex;
 
@@ -24,7 +27,21 @@ static int num_tex;
 static unsigned char palette[768];
 
 
-gl_texture_t *S_GL_LoadTexture(const char *name)
+static int WantLoad(gl_texture_t *t,int level)
+{
+   if (level<=t->load) return 1;
+
+   if (!demand_func)
+      return 0;
+
+   demand_func(t,&t->tex);
+   if (t->load<level)
+      return 0;
+   return 1;
+}
+
+
+static gl_texture_t *FindTexture(const char *name)
 {
    int l,h,m;
    int i;
@@ -41,6 +58,18 @@ gl_texture_t *S_GL_LoadTexture(const char *name)
    }
    if (!stricmp(name,tex[l]->tex.name))
       return tex[l];
+   return NULL;
+}
+
+
+gl_texture_t *S_GL_LoadTexture(const char *name)
+{
+   gl_texture_t *t;
+   t=FindTexture(name);
+   if (!t) return NULL;
+   if (t->load>=2) return t;
+   if (WantLoad(t,2))
+      return t;
    return NULL;
 }
 
@@ -86,18 +115,32 @@ texture_t *S_T_Load(const char *name)
 {
    gl_texture_t *t;
 
-   t=S_GL_LoadTexture(name);
-   if (t)
-      return &t->tex;
-   else
+   t=FindTexture(name);
+   if (!t)
       return NULL;
+   if (!WantLoad(t,2))
+      return NULL;
+   return &t->tex;
+}
+
+texture_t *S_T_LoadSize(const char *name)
+{
+   gl_texture_t *t;
+
+   t=FindTexture(name);
+   if (!t)
+      return NULL;
+   if (!WantLoad(t,1))
+      return NULL;
+   return &t->tex;
 }
 
 
-void S_T_Init(int cache)
+void S_T_Init(int cache,void (*df)(void *,texture_t *))
 {
    S_T_Clear();
    memset(palette,0,sizeof(palette));
+   demand_func=df;
 }
 
 void S_T_Clear(void)
@@ -139,8 +182,33 @@ void S_T_SetPalette(unsigned char *pal)
 #endif
 }
 
-/* If pal is NULL, use default palette. g is private data for the game. */
-int S_T_AddTexture8(const char *name,int width,int height,unsigned char *data,unsigned char *ppal,void *g)
+
+int S_T_AddTexture(const char *name,int width,int height,void *g)
+{
+   gl_texture_t *t;
+
+   if (S_GL_LoadTexture(name))
+      return 0;
+
+   t=Q_malloc(sizeof(gl_texture_t));
+   if (!t)
+      return 0;
+   memset(t,0,sizeof(gl_texture_t));
+   strcpy(t->tex.name,name);
+   t->tex.width=width;
+   t->tex.height=height;
+   t->tex.g=g;
+
+   if (width==-1)
+      t->load=0;
+   else
+      t->load=1;
+
+   return InsertTexture(name,t);
+}
+
+
+int S_T_AddData8(void *tex,int width,int height,unsigned char *data,unsigned char *ppal)
 {
    unsigned char *pal;
    unsigned char *buf;
@@ -164,30 +232,17 @@ int S_T_AddTexture8(const char *name,int width,int height,unsigned char *data,un
       c++;
    }
 
-   i=S_T_AddTexture24(name,width,height,buf,g);
+   i=S_T_AddData24(tex,width,height,buf);
    Q_free(buf);
    return i;
 }
 
-int S_T_AddTexture24(const char *name,int width,int height,unsigned char *data,void *g)
+int S_T_AddData24(void *tex,int width,int height,unsigned char *data)
 {
-   gl_texture_t *t;
+   gl_texture_t *t=tex;
 
-#ifndef NOT_ALPHA
-   return 1;
-#endif
-
-   if (S_GL_LoadTexture(name))
-      return 0;
-
-   t=Q_malloc(sizeof(gl_texture_t));
-   if (!t)
-      return 0;
-   memset(t,0,sizeof(gl_texture_t));
-   strcpy(t->tex.name,name);
    t->tex.width=width;
    t->tex.height=height;
-   t->tex.g=g;
 
    glGenTextures(1,&t->num);
 
@@ -207,6 +262,33 @@ int S_T_AddTexture24(const char *name,int width,int height,unsigned char *data,v
       
    glBindTexture(GL_TEXTURE_2D,0);
 
-   return InsertTexture(name,t);
+   t->load=2;
+
+   return 1;
+}
+
+
+int S_T_AddTexture8(const char *name,int width,int height,unsigned char *data,unsigned char *pal,void *g)
+{
+   int i;
+   gl_texture_t *t;
+
+   i=S_T_AddTexture(name,width,height,g);
+   if (!i) return 0;
+   t=FindTexture(name);
+   QASSERT(t);
+   return S_T_AddData8(t,width,height,data,pal);
+}
+
+int S_T_AddTexture24(const char *name,int width,int height,unsigned char *data,void *g)
+{
+   int i;
+   gl_texture_t *t;
+
+   i=S_T_AddTexture(name,width,height,g);
+   if (!i) return 0;
+   t=FindTexture(name);
+   QASSERT(t);
+   return S_T_AddData24(t,width,height,data);
 }
 
