@@ -93,6 +93,9 @@ C_face_split_edge_and_face((faces_t f,vertices_t edge1,vertices_t edge2));
    } f;
    const char *desc;
    const char *help_text; /* long description */
+
+   /* Internal */
+   struct hook_s *hook;
 } cmd_reg_t;
 
 
@@ -102,7 +105,8 @@ void Cmd_Run(const char	*name);
 void Cmd_Push(int filter);
 void Cmd_Pop(void);
 
-void Cmd_Register(cmd_reg_t *cmd,int size);
+struct plugin_s;
+void Cmd_Register(struct plugin_s *p,cmd_reg_t *cmd,int size);
 
 
 /* TODO: move to some other file? */

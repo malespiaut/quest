@@ -9,23 +9,22 @@
 
 #include "cmds.h"
 
+#include "hook.h"
 #include "s_3d.h"
 #include "s_error.h"
 #include "s_input.h"
 #include "s_menu.h"
 #include "undo.h"
 
-/* For help-mode */
-/* TODO: implement help-mode as a start-of-command hook? */
-#include "s_message.h"
-#include "s_gui.h"
-
-#include "s_sys.h"
 
 /*
 TODO: rewrite to use hook based system. Commands are named hooks. Cmd_Run
 is just a wrapper for external command calls, and turns them into the correct
 hook calls. Keep hook list sorted for speed.
+*/
+/*
+TODO: use cvars to control keyboard and menu layout. Treat the values to
+Cmd_Register as defaults when creating the cvars.
 */
 
 static cmd_reg_t *cmds=NULL;
@@ -45,8 +44,6 @@ cmd_reg_t *Cmd_Lookup(const char *name)
 }
 
 
-static int help_mode;
-
 static int in_command;
 static int cur_filter;
 
@@ -61,15 +58,11 @@ void Cmd_Run(const char *name)
       return;
    }
 
-   if (help_mode)
-   {
-      S_GUI_HelpCmd(c);
-      help_mode=0;
-      return;
-   }
-
    if (!in_command)
    {
+      if (Hook_Call(hk_cmd_start,c))
+         return;
+         
       in_command++;
       if (!(c->f.flags&CMD_NOUNDO))
       {
@@ -82,7 +75,8 @@ void Cmd_Run(const char *name)
       {
          Undo_Start(NULL,0,1);
       }
-      c->func();
+      Hook_Call(c->hook,NULL);
+      Hook_Call(hk_cmd_end,c);
       Undo_Done();
       Cmd_HandleRedraw();
       in_command--;
@@ -94,7 +88,7 @@ void Cmd_Run(const char *name)
       return;
    if (c->f.flags&CMD_NOUNDO)
       return;
-   c->func();
+   Hook_Call(c->hook,NULL);
    Cmd_HandleRedraw();
    in_command--;
 }
@@ -113,38 +107,10 @@ void Cmd_Pop(void)
 }
 
 
-static void C_help_mode(void)
-{
-   help_mode=1;
-   S_NewMessage("Help-mode activated, select a command to get help on it.");
-}
-
-static cmd_reg_t cmd_help_mode[]={
-{"help_mode",C_help_mode,{"Help/Help-mode","control+h"},{},
-"Activates help-mode.",
-"This command activates help-mode. When you activate the next command (by "
-"e.g pressing a key, clicking somewhere, selecting something from the "
-"menu, or whatever), instead of running it a help box will be brought "
-"up with information about the command, including what key and what "
-"menu item activates it, and a description of what it does and how to "
-"use it. After you have selected one command, everything goes back to "
-"normal."
-},
-};
-
-
-void Cmd_Register(cmd_reg_t *cmd,int size)
+void Cmd_Register(struct plugin_s *p,cmd_reg_t *cmd,int size)
 {
    int i;
-
-   {
-static int init;
-      if (!init)
-      {
-         init=1;
-         Cmd_Register(cmd_help_mode,sizeof(cmd_help_mode));
-      }
-   }
+   char buf[128];
    
    size/=sizeof(cmd_reg_t);
    cmds=realloc(cmds,sizeof(cmd_reg_t)*(num_cmds+size));
@@ -152,8 +118,15 @@ static int init;
    memcpy(&cmds[num_cmds],cmd,size*sizeof(cmd_reg_t));
    num_cmds+=size;
 
+   cmd=&cmds[num_cmds-size];
    for (i=0;i<size;i++,cmd++)
    {
+/*      {
+         printf("%-30s %-20s %-40s : %s\n",
+            cmd->name,cmd->d.key?cmd->d.key:"",
+            cmd->d.menu?cmd->d.menu:"",
+            cmd->desc?cmd->desc:"");
+      }*/
       if (cmd->d.key)
          S_Key_Bind(cmd->d.key,cmd->name);
       if (cmd->d.menu)
@@ -176,6 +149,12 @@ static int init;
          }
          S_Menu_AddItem(m,buf,cmd->name,0);
       }
+
+      snprintf(buf,sizeof(buf),"c.%s",cmd->name);
+      cmd->hook=Hook_Define(buf,HOOK_CALL_HANDLE);
+      Hook_AddFuncLast(cmd->hook,
+         HOOK_FUNC_VOID,(hook_func_void_t)cmd->func,NULL,
+         p);
    }
 }
 

@@ -13,10 +13,6 @@ int S_GUI_FileDialog(const char *title,const char *button,
 
 int S_GUI_PopEntity(const char *title,char **keys,char **values,int num_keys);
 
-struct cmd_reg_s;
-void S_GUI_HelpCmd(struct cmd_reg_s *cmd);
-
-
 int S_GUI_EntityPicker(char *dst,int type);
 
 struct entity_s;
