@@ -95,7 +95,7 @@ typedef struct config_s
 static config_t **configs;
 static int num_configs;
 
-static config_t *config_quest;
+config_t *config_quest,*config_fe;
 
 
 static config_t *FindConfig(const char *name)
@@ -144,7 +144,6 @@ void QL_Load(const char *filename)
 			config_t *c;
 			if (l.type<4) A("config: must have at least 3 arguments");
 			c=AddConfig(QL_SymbolName(l.x.l[1].x.symbol));
-			if (!strcmp(c->name,"Quest")) config_quest=c;
 			c->attributes=l.x.l[2];
 			c->init.type=l.type-3;
 			c->init.x=l.x;
@@ -441,14 +440,7 @@ Should:
 	{
 		s=QL_Symbol(sn);
 		if (!s->cv) continue;
-		if (s->cv->cfg)
-		{
-			if (s->cv->cfg!=cfg) continue;
-		}
-		else
-		{
-			if (cfg!=config_quest) continue;
-		}
+		if (s->cv->cfg!=cfg) continue;
 		if (s->a &&
 		    (s->cv->state==1 || s->cv->state==2 ||
 		     s->cv->state==4 || s->cv->state==6 ||
@@ -479,6 +471,16 @@ void QL_Init(void)
 	qa_T.x.symbol=QL_SymbolDef("T");
 	S_configurations=QL_SymbolDef("configurations");
 	/* TODO: define constants? */
+}
+
+void QL_DidLoad(const char *fe_name)
+{
+	config_quest=FindConfig("Quest");
+	if (!config_quest)
+		ERROR("Can't find 'Quest' configuration!");
+	config_fe=FindConfig(fe_name);
+	if (!config_fe)
+		ERROR("Can't find frontend configuration '%s'!",fe_name);
 }
 
 
@@ -540,6 +542,7 @@ void QL_UnloadAll(void)
 		printf("unload '%s'\n",c->name);
 		QL_UnloadConfig(c);
 	}
+	QL_UnloadConfig(config_fe);
 	QL_UnloadConfig(config_quest);
 
 	QL_Save("cfgsave.ql");

@@ -24,6 +24,7 @@
 #include "quest/geom.h"
 #include "quest/matrix.h"
 #include "quest/memory.h"
+#include "quest/ql.h"
 #include "quest/quest.h"
 #include "quest/status.h"
 
@@ -1804,13 +1805,13 @@ void S_GL_InitRender(void)
 #if 0 /* TODO! */
    Cmd_Register(NULL,gl_cmds,sizeof(gl_cmds));
 #endif
-   cv_gl_curve_subdivide=
-      Cfg_DefVar(NULL,"gl.curve_subdivide","3",
-         "How many times should curves be subdivided (higher values give "
-         "better quality, but lower speed).");
-   cv_gl_use_display_lists=
-      Cfg_DefVar(NULL,"gl.use_display_lists","1",
-         "Use display lists to speed up rendering.");
+	cv_gl_curve_subdivide=Cfg_DefVar(config_fe,
+		"gl.curve_subdivide","3",
+		"How many times should curves be subdivided (higher values give "
+		 "better quality, but lower speed).");
+	cv_gl_use_display_lists=Cfg_DefVar(config_fe,
+		"gl.use_display_lists","1",
+		"Use display lists to speed up rendering.");
 
    for (i=1;i<M_MAX_MODE;i++)
       list[i]=glGenLists(1);
@@ -1827,7 +1828,7 @@ void S_GL_InitRender(void)
          sprintf(buf,"gl.color.%s",colors[i].name);
          sprintf(cbuf,"%0.3f %0.3f %0.3f %0.3f",
             colors[i].c[0],colors[i].c[1],colors[i].c[2],colors[i].c[3]);
-         cv=Cfg_DefVar(NULL,buf,cbuf,colors[i].desc);
+         cv=Cfg_DefVar(config_fe,buf,cbuf,colors[i].desc);
          if (sscanf(cv->s,"%f %f %f %f",&f[0],&f[1],&f[2],&f[3])==4)
          {
             colors[i].c[0]=f[0];

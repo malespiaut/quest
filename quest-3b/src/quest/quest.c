@@ -97,6 +97,9 @@ static char **argv;
 static int argc;
 
 
+static const char *frontend_name;
+
+
 static char loadfilename[MAX_PATH];
 
 
@@ -245,16 +248,20 @@ static void ParseArgs(int pass)
 }
 
 
-void InitQuestCore(void)
+void InitQuestCore(const char *fe_name)
 {
 	InitMemory(0); /* TODO */
+	frontend_name=fe_name;
 	ERR_TRY
 	{
-		Time(Status_Init());
 //		Time(Hook_Init()); /* TODO */
 		Time(QL_Init());
 		QL_Load("conf.ql"); /* TODO! */
 		QL_Load("cfgsave.ql"); /* TODO! */
+
+		QL_DidLoad(frontend_name);
+
+		Time(Status_Init());
 	}
 	ERR_CATCH
 	{
@@ -319,7 +326,17 @@ void InitQuest(int pargc, char **pargv)
 	}
 	ERR_CATCH
 	{
-		ERROR("Unable to load 'Quest' config!");
+		ERROR("Unable to load 'Quest' configuration!");
+	}
+	ERR_END
+
+	ERR_TRY
+	{
+		Time(QL_LoadConfig(frontend_name));
+	}
+	ERR_CATCH
+	{
+		ERROR("Unable to load frontend configuration!");
 	}
 	ERR_END
 

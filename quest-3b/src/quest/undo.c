@@ -25,6 +25,7 @@ See legal.txt for more information.
 #include "group.h"
 #include "map.h"
 #include "memory.h"
+#include "ql.h"
 #include "quest.h"
 #include "uid.h"
 #include "fe/message.h"
@@ -698,19 +699,27 @@ static func_t F_undo=
 
 void Undo_Init(void)
 {
-   cv_undo_combine=Cfg_DefVar(NULL,"undo.combine","1",
-      "Whether to combine undo information for sequences of similar commands.");
+	cv_undo_combine=Cfg_DefVar(config_quest,
+		"undo.combine","1",
+		"Whether to combine undo information for sequences of similar "
+		"commands.");
       
-   cv_undo_min_levels=Cfg_DefVar(NULL,"undo.min_levels","2",
-      "Minimum number of undo levels kept, even in they exceed undo.max_mem. Set to 0 for no minimum.");
-   cv_undo_max_levels=Cfg_DefVar(NULL,"undo.max_levels","20",
-      "Maximum number of undo levels kept. Set to 0 for no maximum. undo.max_mem also applies.");
-   cv_undo_max_mem   =Cfg_DefVar(NULL,"undo.max_mem","256",
-      "Maximum amount of memory spent on undo information, in kb. undo.max_levels also applies. "
-      "If undo.min_levels is set, the maximum might be exceeded. Set to 0 for no maximum (not recommended).");
+	cv_undo_min_levels=Cfg_DefVar(config_quest,
+		"undo.min_levels","2",
+		"Minimum number of undo levels kept, even in they exceed undo.max_mem. "
+		"Set to 0 for no minimum.");
+	cv_undo_max_levels=Cfg_DefVar(config_quest,
+		"undo.max_levels","50",
+		"Maximum number of undo levels kept. Set to 0 for no maximum. "
+		"undo.max_mem also applies.");
+	cv_undo_max_mem   =Cfg_DefVar(config_quest,
+		"undo.max_mem","256",
+		"Maximum amount of memory spent on undo information, in kb. "
+		"undo.max_levels also applies. If undo.min_levels is set, the maximum "
+		"might be exceeded. Set to 0 for no maximum (not recommended).");
 
 	Func_RegisterOne(NULL,&F_undo);
 
-   cur_flags=2;
+	cur_flags=2;
 }
 

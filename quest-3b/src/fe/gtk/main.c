@@ -35,7 +35,7 @@ void S_SetMapName(const char *name)
 
 int main(int argc, char **argv)
 {
-   InitQuestCore();
+   InitQuestCore("gtk_gl");
 /* TODO: use new system */
 #if 0
 /* TODO: Load and save

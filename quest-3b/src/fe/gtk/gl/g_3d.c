@@ -26,6 +26,7 @@
 
 #include "quest/cmds.h"
 #include "quest/error.h"
+#include "quest/ql.h"
 #include "quest/quest.h"
 #include "quest/fe/texture.h"
 
@@ -299,8 +300,7 @@ void S_InitViewports(void)
    int first;
    int x,y,sx,sy;
 
-	/* TODO: this should be in a renderer configuration */
-   cv_gtk_win_viewports=Cfg_DefVar(NULL,"gtk.win.viewports","(-1 -1 320 240)",NULL);
+   cv_gtk_win_viewports=Cfg_DefVar(config_fe,"gtk_gl.win.viewports","(-1 -1 320 240)",NULL);
 
    cur_vport=-1;
    first=1;
