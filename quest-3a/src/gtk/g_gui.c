@@ -42,6 +42,7 @@ int S_GUI_Dialog(const char *title,const char *text, ...)
 
    win=GTK_WINDOW(gtk_window_new(GTK_WINDOW_TOPLEVEL));
    gtk_window_set_title(win,title);
+   gtk_window_set_position(win,GTK_WIN_POS_MOUSE);
    gtk_window_set_modal(win,TRUE);
    gtk_window_set_transient_for(win,S_menu_window);
    gtk_container_set_border_width(GTK_CONTAINER(win),10);
@@ -135,6 +136,7 @@ int S_GUI_FileDialog(const char *title,const char *button,
 
    fs=GTK_FILE_SELECTION(gtk_file_selection_new(title));
    gtk_window_set_modal(GTK_WINDOW(fs),TRUE);
+   gtk_window_set_position(GTK_WINDOW(fs),GTK_WIN_POS_MOUSE);
 
    gtk_signal_connect(GTK_OBJECT(fs->ok_button),"clicked",GTK_SIGNAL_FUNC(file_ok),&ok);
    gtk_signal_connect(GTK_OBJECT(fs->cancel_button),"clicked",GTK_SIGNAL_FUNC(file_cancel),&ok);
@@ -195,6 +197,7 @@ int S_GUI_PopEntity(const char *title,char **keys,char **values,int num_keys)
 
    win=GTK_WINDOW(gtk_window_new(GTK_WINDOW_DIALOG));
    gtk_window_set_modal(win,TRUE);
+   gtk_window_set_position(win,GTK_WIN_POS_MOUSE);
    gtk_window_set_title(win,title);
    gtk_signal_connect(GTK_OBJECT(win),"delete_event",GTK_SIGNAL_FUNC(pop_delete),&ok);
    gtk_container_set_border_width(GTK_CONTAINER(win),8);
@@ -279,9 +282,10 @@ void S_GUI_HelpCmd(struct cmd_reg_s *cmd)
 
    win=GTK_WINDOW(gtk_window_new(GTK_WINDOW_DIALOG));
    gtk_window_set_title(win,"Help");
+   gtk_window_set_position(win,GTK_WIN_POS_MOUSE);
    gtk_signal_connect(GTK_OBJECT(win),"delete_event",GTK_SIGNAL_FUNC(help_delete),win);
    gtk_container_set_border_width(GTK_CONTAINER(win),8);
-   gtk_widget_set_usize(GTK_WIDGET(win),300,225);
+   gtk_window_set_default_size(win,300,225);
    gtk_window_set_policy(win,1,1,0);
 
    text=GTK_TEXT(gtk_text_new(NULL,NULL));

@@ -293,10 +293,11 @@ static void S_Preferences(void)
 
    win=GTK_WINDOW(gtk_window_new(GTK_WINDOW_DIALOG));
    gtk_window_set_modal(win,TRUE);
+   gtk_window_set_position(win,GTK_WIN_POS_MOUSE);
    gtk_window_set_title(win,"Preferences");
    gtk_signal_connect(GTK_OBJECT(win),"delete_event",GTK_SIGNAL_FUNC(s_delete),NULL);
    gtk_container_set_border_width(GTK_CONTAINER(win),4);
-   gtk_widget_set_usize(GTK_WIDGET(win),400,300);
+   gtk_window_set_default_size(win,400,300);
 
    vb=GTK_BOX(gtk_vbox_new(FALSE,2));
 

@@ -551,7 +551,8 @@ GDK_GL_NONE
       }
    }
 
-   gtk_widget_set_usize(GTK_WIDGET(gla),276,276); /* TODO */
+   gtk_window_set_default_size(win,300,300);
+   gtk_window_set_position(win,GTK_WIN_POS_MOUSE);
    
    gtk_widget_set_events(GTK_WIDGET(gla),
       GDK_BUTTON_PRESS_MASK|
