@@ -68,11 +68,21 @@ static void C_delete(void)
 }
 
 
+static void C_texlock(void)
+{
+   c_texture_locking=!c_texture_locking;
+   S_NewMessage("Texture locking %sabled.",
+      c_texture_locking?"en":"dis");
+}
+
+
 static cmd_reg_t cmds[]={
 {"edit.grid_inc",C_grid_inc,{NULL,"plus" },{},"Increases the size of the grid."},
 {"edit.grid_dec",C_grid_dec,{NULL,"minus"},{},"Decreases the size of the grid."},
 
 {"edit.delete",C_delete,{"Edit/Delete","delete"},{},"Deletes all selected brushes and entities."},
+
+{"edit.texlock",C_texlock,{"Edit/Texture locking","e"},{},"Toggle texture locking."},
 };
 
 #include "plugin.h"
