@@ -107,10 +107,11 @@ PLUGIN_HEAD
 static plugin_t plugin=
 {{Init},{"basic/modes","Emulates old mode system."}};
 
-static void Init(void)
+static int Init(void)
 {
    Cmd_Register(&plugin,mode_cmds,sizeof(mode_cmds));
    SetMode(M_BRUSH);
+   return 1;
 }
 
 PLUGIN_FOOT

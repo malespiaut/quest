@@ -107,10 +107,11 @@ PLUGIN_HEAD
 static plugin_t plugin=
 {{Init},{"basic/rflags","Commands to change the rendering flags."}};
 
-static void Init(void)
+static int Init(void)
 {
    Cmd_Register(&plugin,cmds,sizeof(cmds));
    UpdateRFlags(0,0,0);
+   return 1;
 }
 
 PLUGIN_FOOT
