@@ -120,8 +120,9 @@ Interfaces with Quest v3.0:
 		(provides ui)
 	)
 
-	(plugin.load basic camera brush.create edit.misc edit.select edit.move 
-		edit.clipboard render.flags.cmds edit.trans edit.texture.set)
+	(plugin.load basic camera brush.create edit.misc edit.select edit.move
+		edit.clipboard render.flags.cmds edit.trans edit.texture.set
+		entity.basic)
 
 	(set menu_file (menu.add nil "_File"))
 	(set menu_edit (menu.add nil "_Edit"))
@@ -154,6 +155,13 @@ Interfaces with Quest v3.0:
 	(bind brush.create.icos (menu "_Icosahedron"))
 	(bind brush.create.bucky (menu "_Buckyball"))
 	(bind brush.create.torus (menu "_Torus"))
+	(menu.set nil)
+	
+	(menu.set menu_entity)
+	(bind entity.create "alt+e" (menu "_Create"))
+	(bind entity.create_model "control+alt+e" (menu "Create _model"))
+	(bind entity.edit "control+e" (menu "_Edit"))
+	(bind entity.add_brush "alt+a" (menu "_Add brush"))
 	(menu.set nil)
 
 /*
@@ -278,7 +286,7 @@ Interfaces with Quest v3.0:
 	(menu.set nil)
 
 /* for testing error handling */
-	(bind (lambda () (undo.stats)) "control+alt+e")
+	(bind (lambda () (undo.stats)) "control+alt+t")
 )
 
 (config Quest
