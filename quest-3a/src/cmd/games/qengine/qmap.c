@@ -1165,7 +1165,7 @@ static void WriteGroups(FILE *fp)
 
 /* We need to write parents before children so loading will work */
    g=UID_Group(M.WorldGroup);
-   WriteGroups_r(fp,g);
+   if (g) WriteGroups_r(fp,g);
 }
 
 
