@@ -33,6 +33,7 @@ Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
 
 #include "camera.h"
 #include "config.h"
+#include "hook.h"
 #include "map.h"
 #include "plugin.h"
 #include "s_3d.h"
@@ -236,6 +237,13 @@ static void ParseArgs(int pass)
 }
 
 
+void InitQuestCore(void)
+{
+   Time(Status_Init());
+   Time(Hook_Init());
+}
+
+
 void InitQuest(int pargc, char **pargv)
 {
 #ifndef ALPHA
@@ -273,8 +281,6 @@ void InitQuest(int pargc, char **pargv)
    memset(&M,0,sizeof(M)); /* this should zero out ALL map stuff */
 
    Time(ParseArgs(P_0));
-
-   Time(Status_Init());
 
    Time(Undo_Init());
 

@@ -35,6 +35,7 @@ void S_SetMapName(const char *name)
 
 int main(int argc, char **argv)
 {
+   InitQuestCore();
 /* TODO: Load and save
 global file  $(prefix)/share/quest/quest.cfg
 user file    ~/.quest.cfg
