@@ -239,7 +239,7 @@ Interfaces with Quest v3.0:
 	(bind (lambda () (camera.rotate DIR_FORWARD)) "c")
 	(bind (lambda () (camera.rotate DIR_BACKWARD)) "d")
 */
-	(bind edit.move_drag "mouse-left")
+	(bind camera.move_drag "mouse-right")
 
 	(menu.set menu_camera)
 	(bind camera.zoom_in "s" "mouse-wheel-up")
@@ -274,6 +274,8 @@ Interfaces with Quest v3.0:
 	(bind (lambda () (edit.move DIR_RIGHT)) "shift+right")
 	(bind (lambda () (edit.move DIR_FORWARD)) "shift+page-up")
 	(bind (lambda () (edit.move DIR_BACKWARD)) "shift+page-down")
+
+	(bind edit.move_drag "mouse-left")
 	
 	(bind (lambda () (texture.move DIR_LEFT)) "control+left")
 	(bind (lambda () (texture.move DIR_RIGHT)) "control+right")

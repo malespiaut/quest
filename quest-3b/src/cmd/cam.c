@@ -16,6 +16,7 @@
 #include "quest.h"
 #include "status.h"
 #include "fe/3d.h"
+#include "fe/int.h"
 #include "fe/message.h"
 #include "fe/render.h"
 
@@ -162,6 +163,45 @@ static func_t F_camera_move=
 };
 
 
+static void C_camera_move_drag(void)
+{
+	s_event_t e;
+	int tx,ty;
+	int sx,sy,ox,oy;
+
+	S_I_Setup(&e,S_I_MOTION|S_I_RELEASE,NULL);
+	tx=ty=0;
+	ox=oy=0;
+	while (1)
+	{
+		S_I_Wait(&e);
+		if (e.type==S_I_CLICK || e.type==S_I_RELEASE)
+			break;
+		if (e.type==S_I_MOTION)
+		{
+			tx+=e.dx;
+			ty+=e.dy;
+
+			sx=-tx/4-ox;
+			sy=-ty/4-oy;
+			ox+=sx;
+			oy+=sy;
+
+			while (sx>0) Camera_Move(S_cur_vport,MOVE_LEFT),sx--;
+			while (sx<0) Camera_Move(S_cur_vport,MOVE_RIGHT),sx++;
+			while (sy>0) Camera_Move(S_cur_vport,MOVE_UP),sy--;
+			while (sy<0) Camera_Move(S_cur_vport,MOVE_DOWN),sy++;
+
+			S_UpdateAllViewports();
+		}
+	}
+	S_I_Done();
+}
+static func_t F_camera_move_drag=
+{"camera.move_drag",FUNC_VOID,{fv:C_camera_move_drag},NULL,NULL,0,
+};
+
+
 static void C_camera_rotate(qatom_t l)
 {
 	int i=QINT(QLIST(&l,0));
@@ -184,7 +224,8 @@ static func_t F_camera_rotate=
 };
 
 
-static func_t *funcs[]={&F_camera_move,&F_camera_rotate,
+static func_t *funcs[]={&F_camera_move,&F_camera_move_drag,
+&F_camera_rotate,
 &F_camera_zoom_in,&F_camera_zoom_out,
 &F_camera_zoom_to,&F_camera_reset};
 
