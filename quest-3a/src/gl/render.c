@@ -40,6 +40,9 @@ dependant code will have to handle somewhere.
 #define Z_FAR  2048.0
 
 
+static config_var_t *cv_gl_curve_subdivide;
+
+
 /*
 Workaround for buggy nvidia OpenGL driver that can't correctly handle
 multiple glVertex:s in one glBegin(GL_POINTS)/glEnd() pair.
@@ -237,6 +240,22 @@ static void Wire_Brush(brush_t *b)
 {
    int i;
    edge_t *e;
+
+   if (b->bt->type==BRUSH_Q3_CURVE)
+   {
+      glEnd();
+      glMapGrid2f(
+         cv_gl_curve_subdivide->i*(b->x.q3c.sizey-1)/2,0,1,
+         cv_gl_curve_subdivide->i*(b->x.q3c.sizex-1)/2,0,1);
+      glEnable(GL_MAP2_VERTEX_3);
+      glMap2f(GL_MAP2_VERTEX_3,0,1,3*b->x.q3c.sizex,b->x.q3c.sizey,0,1,3,b->x.q3c.sizex,(float *)b->verts);
+      glEvalMesh2(GL_LINE,
+         0,cv_gl_curve_subdivide->i*(b->x.q3c.sizey-1)/2,
+         0,cv_gl_curve_subdivide->i*(b->x.q3c.sizex-1)/2);
+      glDisable(GL_MAP2_VERTEX_3);
+      glBegin(GL_LINES);
+      return;
+   }
    
    for (i=0,e=b->edges;i<b->num_edges;i++,e++)
    {
@@ -546,6 +565,53 @@ static void Tex_Brush(brush_t *b)
    vec3_t *v;
    gl_texture_t *t;
 
+   if (b->bt->type==BRUSH_Q3_CURVE)
+   { /* TODO */
+      t=S_GL_LoadTexture(b->tex.name);
+      usetex(t);
+      if (t)
+      {
+         glMapGrid2f(
+            cv_gl_curve_subdivide->i*(b->x.q3c.sizey-1)/2,0,1,
+            cv_gl_curve_subdivide->i*(b->x.q3c.sizex-1)/2,0,1);
+         glEnable(GL_MAP2_VERTEX_3);
+         glEnable(GL_MAP2_TEXTURE_COORD_2);
+
+         glMap2f(GL_MAP2_VERTEX_3,
+            0,1,3*b->x.q3c.sizex,b->x.q3c.sizey,
+            0,1,3,b->x.q3c.sizex,
+            (float *)b->verts);
+         glMap2f(GL_MAP2_TEXTURE_COORD_2,
+            0,1,2*b->x.q3c.sizex,b->x.q3c.sizey,
+            0,1,2,b->x.q3c.sizex,
+            (float *)b->x.q3c.a);
+            
+         glEvalMesh2(GL_FILL,
+            0,cv_gl_curve_subdivide->i*(b->x.q3c.sizey-1)/2,
+            0,cv_gl_curve_subdivide->i*(b->x.q3c.sizex-1)/2);
+         
+         glDisable(GL_MAP2_TEXTURE_COORD_2);
+         glDisable(GL_MAP2_VERTEX_3);
+      }
+      else
+      {
+         glColor4f(0.8,0.8,0.8,1.0); /* TODO */
+         glMapGrid2f(
+            cv_gl_curve_subdivide->i*(b->x.q3c.sizey-1)/2,0,1,
+            cv_gl_curve_subdivide->i*(b->x.q3c.sizex-1)/2,0,1);
+         glEnable(GL_MAP2_VERTEX_3);
+         glMap2f(GL_MAP2_VERTEX_3,
+            0,1,3*b->x.q3c.sizex,b->x.q3c.sizey,
+            0,1,3,b->x.q3c.sizex,
+            (float *)b->verts);
+         glEvalMesh2(GL_FILL,
+            0,cv_gl_curve_subdivide->i*(b->x.q3c.sizey-1)/2,
+            0,cv_gl_curve_subdivide->i*(b->x.q3c.sizex-1)/2);
+         glDisable(GL_MAP2_VERTEX_3);
+      }
+      return;
+   }
+   
    for (f=b->faces,i=b->num_faces;i;i--,f++)
    {
       t=f->r->t;
@@ -581,6 +647,23 @@ static void Tex_BSel(brush_t *b)
    face_t *f;
    int i,j;
    vec3_t *v;
+   
+   if (b->bt->type==BRUSH_Q3_CURVE)
+   {
+      glMapGrid2f(
+         cv_gl_curve_subdivide->i*(b->x.q3c.sizey-1)/2,0,1,
+         cv_gl_curve_subdivide->i*(b->x.q3c.sizex-1)/2,0,1);
+      glEnable(GL_MAP2_VERTEX_3);
+      glMap2f(GL_MAP2_VERTEX_3,
+         0,1,3*b->x.q3c.sizex,b->x.q3c.sizey,
+         0,1,3,b->x.q3c.sizex,
+         (float *)b->verts);
+      glEvalMesh2(GL_FILL,
+         0,cv_gl_curve_subdivide->i*(b->x.q3c.sizey-1)/2,
+         0,cv_gl_curve_subdivide->i*(b->x.q3c.sizex-1)/2);
+      glDisable(GL_MAP2_VERTEX_3);
+      return;
+   }
    
    for (f=b->faces,i=b->num_faces;i;i--,f++)
    {
@@ -1042,7 +1125,7 @@ void S_GL_Init(gl_viewport_t *v)
 {
    {
 static int init=0;
-      if (!init)
+      if (!init) /* TODO */
       {
          init=1;
          GL_Init();
@@ -1439,5 +1522,9 @@ cmd_reg_t gl_cmds[]={
 static void GL_Init(void)
 {
    Cmd_Register(gl_cmds,sizeof(gl_cmds));
+   cv_gl_curve_subdivide=
+      Cfg_DefVar("gl.curve_subdivide","3",
+         "How many times should curves be subdivided (higher values give "
+         "better quality, but lower speed).");
 }
 
