@@ -31,12 +31,6 @@ See legal.txt for more information.
 #include "token.h"
 
 
-/*
-TODO: hook system that lets Quake add a 'wad' key to worldspawn entity
-when creating a new map
-*/
-
-
 static config_var_t
    *cv_wad_path,
    *cv_entity_path;
@@ -343,9 +337,11 @@ static void Q_SaveTexInfo(texdef_t *t,FILE *fp)
 #include "cmds.h"
 
 #include "entity.h"
+#include "hook.h"
 #include "quest.h"
-#include "s_message.h"
 #include "s_gui.h"
+#include "s_message.h"
+#include "s_sys.h"
 #include "uid.h"
 
 static void C_select_wad(void)
@@ -367,29 +363,49 @@ static cmd_reg_t quake1_cmds[]={
 };
 
 
+static void q1_map_new(void)
+{
+   entity_t *e=UID_Entity(M.WorldSpawn);
+   if (e)
+      SetKeyValue(e,"wad",cv_wad_path->s);
+   LoadWad(cv_wad_path->s,1);
+}
+
+static void q1_map_load(void)
+{
+   entity_t *e=UID_Entity(M.WorldSpawn);
+   const char *c;
+   if (!e) return;
+   c=GetKeyValue(e,"wad");
+   if (!c || !Sys_Exists(c)) return;
+   LoadWad(c,1);
+}
+
+
 #include "plugin.h"
 PLUGIN_HEAD
 
-static plugin_t plugin=
-{{Init},{"games/quake","Game plugin for Quake I and games/mods based on it (e.g. Hexen 2)."}};
+static int Done(void);
 
-static void Init(void)
-{
+static plugin_t plugin=
+{{Init,Done},{"games/quake","Game plugin for Quake I and games/mods based on it (e.g. Hexen 2)."}};
+
+static int Init(void)
+{ /* TODO */
    cv_wad_path=Cfg_DefVar("quake1.wad_path","/mnt/msdos_d/quake/id1/tex.wad","Path to the default .wad file to load textures from.");
    cv_entity_path=Cfg_DefVar("quake1.entity_path",
       "/mnt/msdos_d/quest/quest/es/quake/*",
       "Path to the entity set to use for Quake 1.");
 
    if (!Map_Close("Change game"))
-      return;
+      return 0;
    Map_Unload();
       
    if (!G_Load(&G_Quake))
    {
       S_Error("games/quake","Can't load, another game is already loaded!");
-      return;
+      return 0;
    }
-   Map_New();
 
    QMap_Init();
    
@@ -397,11 +413,24 @@ static void Init(void)
    qmap_savetexinfo=Q_SaveTexInfo;
    
    Cmd_Register(&plugin,quake1_cmds,sizeof(quake1_cmds));
-   
-/* TODO */ /*  SetKeyValue(UID_Entity(M.WorldSpawn),"wad",cv_wad_path->s);*/
-   LoadWad(cv_wad_path->s,1);
 
+   Hook_AddFunc(hk_map_new,HOOK_FUNC_VOID,(hook_func_void_t)q1_map_new,NULL,&plugin);
+   Hook_AddFunc(hk_map_load,HOOK_FUNC_VOID,(hook_func_void_t)q1_map_load,NULL,&plugin);
+   
    InitEClass(cv_entity_path->s);
+   
+   Map_New();
+   return 1;
+}
+
+static int Done(void)
+{
+   if (!Map_Close("Unload Quake 1"))
+      return 0;
+   Map_Unload();
+   G_Unload();
+   Map_New();
+   return 1;
 }
 
 PLUGIN_FOOT
