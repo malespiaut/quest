@@ -5,8 +5,10 @@ CFLAGS = -g -Wall -O2 `gtk-config --cflags` -I`pwd` -D_UNIX
 ALL_OBJECTS= \
 	brush.o \
 	camera.o \
+	clip.o \
 	cmds.o \
 	config.o \
+	csg.o \
 	edbrush.o \
 	edit.o \
 	edprim.o \
@@ -35,8 +37,15 @@ ALL_OBJECTS= \
 	cmd/basic.o \
 	cmd/cam.o \
 	cmd/cbrush.o \
-	cmd/rflags.o \
+	cmd/crcurve.o \
+	cmd/entity.o \
+	cmd/fsplit.o \
+	cmd/link.o \
 	cmd/modes.o \
+	cmd/rflags.o \
+	cmd/snap.o \
+	cmd/snap_to_vert.o \
+	cmd/texmove.o \
 	cmd/texset.o \
 	cmd/trans.o \
 	\
@@ -45,12 +54,19 @@ ALL_OBJECTS= \
 	cmd/edit/select.o \
 	cmd/edit/move.o \
 	\
+	cmd/csg/intersect.o \
+	cmd/csg/join.o \
+	cmd/csg/rmhl.o \
+	cmd/csg/sub.o \
+	cmd/csg/weld.o \
+	\
 	cmd/games/qengine/q_tex.o \
 	cmd/games/qengine/qmap.o \
 	\
 	gtk/g_error.o \
 	gtk/g_gui.o \
 	gtk/g_input.o \
+	gtk/g_int.o \
 	gtk/g_main.o \
 	gtk/g_menu.o \
 	gtk/g_message.o \
@@ -60,6 +76,13 @@ ALL_OBJECTS= \
 	gtk/g_popup.o \
 	gtk/unixext.o \
 	gtk/dir.o \
+	gtk/prefs.o \
+	gtk/glade_support.o \
+	\
+	gtk/ee/callbacks.o \
+	gtk/ee/interface.o \
+	gtk/ep/callbacks.o \
+	gtk/ep/interface.o \
 	\
 	gtk/gl/g_int.o \
 	gtk/gl/g_3d.o \
