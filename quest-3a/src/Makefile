@@ -37,6 +37,7 @@ ALL_OBJECTS= \
 	cmd/cbrush.o \
 	cmd/rflags.o \
 	cmd/modes.o \
+	cmd/texset.o \
 	cmd/trans.o \
 	\
 	cmd/edit/clipboard.o \
@@ -62,6 +63,7 @@ ALL_OBJECTS= \
 	\
 	gtk/gl/g_int.o \
 	gtk/gl/g_3d.o \
+	gtk/gl/texpick.o \
 	\
 	gl/render.o \
 	gl/texture.o
