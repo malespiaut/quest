@@ -131,9 +131,15 @@ static void transform(const char *msg,
    }
 
    if ((e.key&KEY_MASK)==KEY_BUTTON1)
+   {
+      S_NewMessage("Operation completed.");
       Trans_Done(&new,0);
+   }
    else
+   {
+      S_NewMessage("Operation canceled.");
       Trans_Done(&new,1);
+   }
    S_I_Done();
 
    Cmd_SetRedraw(2);
