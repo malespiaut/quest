@@ -149,13 +149,6 @@ Interfaces with Quest v3.0:
 	(bind brush.create.torus (menu "_Torus"))
 	(menu.set nil)
 
-	(bind (lambda () (camera.move DIR_LEFT)) "left")
-	(bind (lambda () (camera.move DIR_RIGHT)) "right")
-	(bind (lambda () (camera.move DIR_UP)) "up")
-	(bind (lambda () (camera.move DIR_DOWN)) "down")
-	(bind (lambda () (camera.move DIR_FORWARD)) "a")
-	(bind (lambda () (camera.move DIR_BACKWARD)) "z")
-
 /*
  @@"Modify..."
   @@@"Rotate"=brush_rotate
@@ -209,6 +202,31 @@ Interfaces with Quest v3.0:
 
 @"Undo Last"=undo
 */
+
+	(bind (lambda () (camera.move DIR_LEFT)) "left")
+	(bind (lambda () (camera.move DIR_RIGHT)) "right")
+	(bind (lambda () (camera.move DIR_UP)) "up")
+	(bind (lambda () (camera.move DIR_DOWN)) "down")
+	(bind (lambda () (camera.move DIR_FORWARD)) "a")
+	(bind (lambda () (camera.move DIR_BACKWARD)) "z")
+	
+	(bind (lambda () (camera.rotate DIR_LEFT)) "alt+left")
+	(bind (lambda () (camera.rotate DIR_RIGHT)) "alt+right")
+	(bind (lambda () (camera.rotate DIR_UP)) "alt+up")
+	(bind (lambda () (camera.rotate DIR_DOWN)) "alt+down")
+/* TODO: move these to different keys?
+	(bind (lambda () (camera.rotate DIR_FORWARD)) "c")
+	(bind (lambda () (camera.rotate DIR_BACKWARD)) "d")
+*/
+
+	(menu.set menu_camera)
+	(bind camera.zoom_in "s")
+	(bind camera.zoom_out "x")
+	(bind camera.zoom_to "f2" (menu "Zoom _to"))
+	(bind camera.reset "control+alt+c" (menu "_Reset"))
+	(menu.set nil)
+	
+	(bind (lambda () (camera.move 7)) "alt+e")
 )
 
 (config Quest
