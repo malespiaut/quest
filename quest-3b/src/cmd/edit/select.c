@@ -55,7 +55,8 @@ static int GetObjectList_sort(const void *v1,const void *v2)
 	const sel_object_t *s1=v1,*s2=v2;
 	if (s1->z<s2->z) return -1;
 	if (s1->z>s2->z) return  1;
-	return 0;
+
+	return s1->type - s2->type;
 }
 
 
@@ -141,6 +142,7 @@ static void solid_select(scalar_t dist,int type,void *v,int face)
 
 	if (type==TRACE_ENTITY)
 	{
+		if (((entity_t *)v)->uid==M.WorldSpawn) return; /* TODO? */
 		l2=Q_realloc(solid_list,sizeof(sel_object_t)*(solid_num+1));
 		ERR_MEM(l2);
 		l2[solid_num].type=T_ENTITY;
