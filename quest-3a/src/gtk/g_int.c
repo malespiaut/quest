@@ -17,13 +17,14 @@
 #include "s_3d.h"
 
 
-static gint e_delete(GtkWidget *w,GdkEvent *e,gpointer data)
+static gint e_delete(ARG_UNUSED(GtkWidget *w),ARG_UNUSED(GdkEvent *e),
+                     ARG_UNUSED(gpointer data))
 {
    gtk_main_quit();
    return TRUE;
 }
 
-static void e_done(GtkWidget *w,gpointer data)
+static void e_done(ARG_UNUSED(GtkWidget *w),ARG_UNUSED(gpointer data))
 {
    gtk_main_quit();
 }
