@@ -29,6 +29,7 @@ ALL_OBJECTS= \
 	status.o \
 	texalign.o \
 	texdef.o \
+   texlock.o \
 	token.o \
 	trace.o \
 	transform.o \
