@@ -10,6 +10,7 @@
 #include "trace.h"
 
 #include "brush.h"
+#include "clip.h"
 #include "geom.h"
 #include "quest.h"
 
@@ -24,6 +25,8 @@ void Trace(vec3_t org,vec3_t dir,scalar_t len,int flags,
 
    brush_t *b;
    int i,j;
+
+	entity_t *ent;
 
    scalar_t f,g,h;
 
@@ -40,7 +43,7 @@ void Trace(vec3_t org,vec3_t dir,scalar_t len,int flags,
    {
       for (b=M.VBrushHead;b;b=b->VNext)
       {
-/* TODO: handle curves and entities */
+/* TODO: handle curves */
          if (b->bt->type==BRUSH_NORMAL)
          {
             for (i=0;i<b->num_faces;i++)
@@ -79,6 +82,42 @@ void Trace(vec3_t org,vec3_t dir,scalar_t len,int flags,
             }
          }
       }
+		for (ent=M.VEntityHead;ent;ent=ent->VNext)
+		{
+			plane_t p;
+			vec3_t v1,v2;
+
+			v1=s;
+			v2=e;
+
+			p.n.x=1;
+			p.n.y=0;
+			p.n.z=0;
+			p.dist=ent->min.x;
+			if (!ClipLine(&v1,&v2,&p)) continue;
+			p.n.x=-1;
+			p.dist=-ent->max.x;
+			if (!ClipLine(&v1,&v2,&p)) continue;
+
+			p.n.x=0;
+			p.n.y=1;
+			p.dist=ent->min.y;
+			if (!ClipLine(&v1,&v2,&p)) continue;
+			p.n.y=-1;
+			p.dist=-ent->max.y;
+			if (!ClipLine(&v1,&v2,&p)) continue;
+
+			p.n.y=0;
+			p.n.z=1;
+			p.dist=ent->min.z;
+			if (!ClipLine(&v1,&v2,&p)) continue;
+			p.n.z=-1;
+			p.dist=-ent->max.z;
+			if (!ClipLine(&v1,&v2,&p)) continue;
+
+			h=DotProd(ent->center,d)-DotProd(s,d);
+			func(h,TRACE_ENTITY,ent,-1);
+		}
    }
 }
 
