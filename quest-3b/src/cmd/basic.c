@@ -6,8 +6,6 @@
 #include "defines.h"
 #include "types.h"
 
-#include "cmds.h"
-
 #include "qfunc.h"
 
 #include "edit.h"

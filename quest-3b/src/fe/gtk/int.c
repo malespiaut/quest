@@ -13,7 +13,6 @@
 
 #include "quest/fe/int.h"
 
-#include "quest/cmds.h"
 #include "quest/fe/3d.h"
 
 #include "quest/error.h" /* TODO */

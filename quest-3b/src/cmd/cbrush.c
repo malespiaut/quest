@@ -6,7 +6,6 @@
 #include "defines.h"
 #include "types.h"
 
-#include "cmds.h"
 #include "qfunc.h"
 
 #include "camera.h"
@@ -38,7 +37,6 @@ static void C_cube(void)
       ClearSelAll();
       AddSelBrush(b);
    }
-   Cmd_SetRedraw(2);
 }
 static func_t F_cube=
 {"brush.create.cube",FUNC_VOID,{fv:C_cube},0,0,0,
@@ -151,8 +149,6 @@ static void C_room(void)
 	}
 	Q_free(keys);
 	Q_free(values);
-
-   Cmd_SetRedraw(2);
 }
 static func_t F_room=
 {"brush.create.room",FUNC_VOID,{fv:C_room},0,0,0,
@@ -269,7 +265,6 @@ above.
          ClearSelAll();
          AddSelBrush(b);
       }
-      Cmd_SetRedraw(2);
 	}
 
 	for (i=0; i<p->num; i++)

@@ -3,7 +3,8 @@
 
 /* TODO */
 
-#define Cmd_SetRedraw(x)
+#error don't include this file, it doesn't do anything (currently)
+
 
 #ifdef OLD_STUFF
 typedef struct cmd_reg_s

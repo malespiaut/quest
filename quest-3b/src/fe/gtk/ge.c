@@ -17,7 +17,6 @@
 
 
 #include "quest/brush.h"
-#include "quest/cmds.h"
 #include "quest/entity.h"
 #include "quest/error.h"
 #include "quest/group.h"
@@ -26,6 +25,7 @@
 #include "quest/uid.h"
 #include "quest/undo.h"
 #include "quest/fe/gui.h"
+#include "quest/fe/render.h"
 
 
 #define GROUP_DATA_FIELD "quest-group"
@@ -387,7 +387,7 @@ void S_GUI_GroupEditor(void)
    if (changes)
    {
       Map_Update();
-      Cmd_SetRedraw(2);
+      S_R_SetUpdate(R_UPDATE_ALL);
    }
 }
 

@@ -11,8 +11,6 @@
 #include "input.h"
 #include "menu.h"
 
-#include "quest/cmds.h"
-
 
 /* TODO: think of some better way to do this */
 #define ARG_UNUSED(x) x __attribute__ ((unused))

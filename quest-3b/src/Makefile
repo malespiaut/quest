@@ -9,7 +9,7 @@ include Config.mk
 
 
 QUEST_SOURCES := \
-	brush.c camera.c clip.c cmds.c config.c csg.c edbrush.c edit.c edprim.c \
+	brush.c camera.c clip.c config.c csg.c edbrush.c edit.c edprim.c \
 	edsel.c entclass.c entity.c error.c game.c geom.c group.c hook.c map.c \
 	matrix.c memory.c plugin.c \
 	ql.c qsymbol.c qatom.c qfunc.c \
