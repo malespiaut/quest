@@ -23,15 +23,19 @@ See legal.txt for more information.
 
 #include "config.h"
 #include "entclass.h"
+#include "error.h"
 #include "map.h"
 #include "memory.h"
-#include "s_error.h"
-#include "s_sys.h"
-#include "s_texture.h"
-#include "s_types.h"
 #include "status.h"
 #include "texcat.h"
 #include "token.h"
+
+#include "fe/sys.h"
+#include "fe/texture.h"
+#include "fe/types.h"
+
+
+/* TODO: look closely at error handling here */
 
 
 static config_var_t
@@ -147,7 +151,7 @@ static char cur_wad[MAX_PATH];
    if (!f)
    {
       if (verbose)
-         S_Error("LoadWad","Can't open '%s'!",wadname);
+         Warning("LoadWad: Can't open '%s'!",wadname);
       return 0;
    }
    
@@ -171,7 +175,7 @@ static char cur_wad[MAX_PATH];
    if (!entry)
    {
       if (verbose)
-         S_Error("LoadWad","Out of memory!");
+         Warning("LoadWad: Out of memory!");
       fclose(f);
       wad=NULL;
       return 0;
@@ -203,7 +207,7 @@ static char cur_wad[MAX_PATH];
       f2=Sys_OpenFile("quake/quake.pal","rb");
       if (!f2)
       {
-         S_Error("LoadWad","Warning: No palette in .wad file, and couldn't open quake.pal");
+         Warning("LoadWad: No palette in .wad file, and couldn't open quake.pal, reverting to grey palette");
          for (i=0;i<256;i++)
              tex_pal[i*3]=tex_pal[i*3+1]=tex_pal[i*3+2]=(i&15)*17;
       }
@@ -338,16 +342,17 @@ static void Q_SaveTexInfo(texdef_t *t,FILE *fp)
 }
 
 
-#include "cmds.h"
+#include "qfunc.h"
 
 #include "entity.h"
 #include "hook.h"
 #include "quest.h"
-#include "s_gui.h"
-#include "s_message.h"
 #include "uid.h"
 
-static void C_select_wad(void)
+#include "fe/gui.h"
+#include "fe/message.h"
+
+static void C_game_quake1_select_wad(void)
 {
    char filename[MAX_PATH];
 
@@ -360,10 +365,12 @@ static void C_select_wad(void)
    Map_Update();
    S_NewMessage("Wadfile set to: %s",filename);
 }
-
-static cmd_reg_t quake1_cmds[]={
-{"quake1.select_wad",C_select_wad,{"Misc/Quake 1/Select wad..."},{},"Select a .wad file to use for textures."}
+static func_t F_game_quake1_select_wad=
+{"game.quake1.select_wad",FUNC_VOID,{fv:C_game_quake1_select_wad},NULL,NULL,0,
+{"Select a .wad file to use for textures."}
 };
+
+static func_t *funcs[]={&F_game_quake1_select_wad};
 
 
 static void q1_map_new(void)
@@ -391,15 +398,20 @@ PLUGIN_HEAD
 static int Done(void);
 
 static plugin_t plugin=
-{{Init,Done},{"games.quake","Game plugin for Quake I and games/mods based on it (e.g. Hexen 2)."}};
+{{Init,Done},{"game.quake1","Game plugin for Quake I and games/mods based on it (e.g. Hexen 2)."}};
 
 static int Init(void)
 { /* TODO */
-   cv_wad_path=Cfg_DefVar("quake1.wad_path","/mnt/msdos_d/quake/id1/tex.wad","Path to the default .wad file to load textures from.");
-   cv_entity_path=Cfg_DefVar("quake1.entity_path",
-      "games/quake/es/*",
-      "Path to the entity set to use for Quake 1.");
+	cv_wad_path=Cfg_DefVar(plugin.cfg,
+	   "quake1.wad_path",
+	   "/mnt/msdos_d/quake/id1/tex.wad",
+	   "Path to the default .wad file to load textures from.");
+	cv_entity_path=Cfg_DefVar(plugin.cfg,
+	   "quake1.entity_path",
+	   "games/quake/es/*",
+	   "Path to the entity set to use for Quake 1.");
 
+	/* TODO: shouldn't be done here */
    Cfg_SetInt(cv_texture_align_rotate,0);
    Cfg_SetInt(cv_texture_align_shiftx,0);
    Cfg_SetInt(cv_texture_align_shifty,0);
@@ -413,19 +425,20 @@ static int Init(void)
       
    if (!G_Load(&G_Quake))
    {
-      S_Error("games/quake","Can't load, another game is already loaded!");
+      Warning("game.quake1: Can't load, another game is already loaded!");
       return 0;
    }
 
-   QMap_Init();
+   QMap_Init(plugin.cfg);
    
    qmap_loadtexinfo=Q_LoadTexInfo;
    qmap_savetexinfo=Q_SaveTexInfo;
    
-   Cmd_Register(&plugin,quake1_cmds,sizeof(quake1_cmds));
-
+   Func_Register(&plugin,funcs,sizeof(funcs));
+/* TODO
    Hook_AddFunc(hk_map_new,HOOK_FUNC_VOID,(hook_func_void_t)q1_map_new,NULL,&plugin);
    Hook_AddFunc(hk_map_load,HOOK_FUNC_VOID,(hook_func_void_t)q1_map_load,NULL,&plugin);
+*/
    
    InitEClass(cv_entity_path->s);
 
@@ -433,6 +446,7 @@ static int Init(void)
    TC_Load("games/quake/texcat.txt");
    
    Map_New();
+	q1_map_new(); /* TODO */
    return 1;
 }
 

@@ -23,16 +23,16 @@ See legal.txt for more information.
 #include "config.h"
 #include "csg.h"
 #include "entity.h"
+#include "error.h"
 #include "group.h"
 #include "map.h"
 #include "memory.h"
 #include "quest.h"
-#include "s_error.h"
-#include "s_message.h"
-#include "s_texture.h"
 #include "token.h"
 #include "uid.h"
 
+#include "fe/message.h"
+#include "fe/texture.h"
 
 static config_var_t *cv_qmap_map_format;
 
@@ -750,7 +750,7 @@ int QMap_Load(const char *filename)
 
    if (!TokenFile(filename,TOKEN_C|TOKEN_NUMBER|TOKEN_STRING|TOKEN_MISC,Comments)) /* TODO: comment parsing */
    {
-      S_Error("QMap_LoadMap","Unable to load '%s'!",filename);
+      Error_Display("QMap_LoadMap: Unable to load '%s'!",filename);
       return 0;
    }
 
@@ -777,7 +777,7 @@ int QMap_Load(const char *filename)
       i=LoadEntity(&e,&b1,&b2,&n_brush/*TODO,0*/);
       if (i)
       {
-         S_Error("QMap_LoadMap","'%s', line %i: %s",
+         Error_Display("QMap_LoadMap: '%s', line %i: %s",
             filename,token_linenum,errors[i]);
          return 0;
       }
@@ -931,8 +931,7 @@ static void SaveCurve(FILE *fp,brush_t *b)
         (nx!=b->x.q3c.sizex) || (ny!=b->x.q3c.sizey)
       )
    {
-      S_Error("QMap_SaveCurve",
-         "Curve too complex to save in Quake 3 .map format!");
+      Error_Display("QMap_SaveCurve: Curve too complex to save in Quake 3 .map format!");
       return;
    }
 
@@ -1204,7 +1203,7 @@ int QMap_Save(const char *filename)
    fp=fopen(filename,"wt");
    if (!fp)
    {
-      S_Error("QMap_SaveMap", "Unable to create file '%s'!",filename);
+      Error_Display("QMap_SaveMap: Unable to create file '%s'!",filename);
       return 0;
    }
 
@@ -1507,24 +1506,20 @@ will still work.
 #endif
 
 
-void QMap_Init(void)
+void QMap_Init(struct config_s *cfg)
 {
-static int did_init=0;
-   if (did_init)
-      return;
-   did_init=1;
-
-   cv_qmap_map_format=
-      Cfg_DefVar("qmap.map_format","2",
-         "Which map format the Quake engine map saver should use.\n"
-         "\n"
-         "0: Original brush-style format, integer coordinates\n"
-         "1: Original brush-style format, real coordinates\n"
-         "2: Quest's new brush-style format\n"
-         "\n"
-         "Format #2 removes vertex drifting errors, produces smaller files, "
-         "and it loads quicker. Format #1 reduces vertex drifting errors. "
-         "However, not all compiling utilities support format "
-         "1 or 2.");
+	cv_qmap_map_format=
+	   Cfg_DefVar(cfg,
+	      "game.qmap.map_format","2",
+	      "Which map format the Quake engine map saver should use.\n"
+	      "\n"
+	      "0: Original brush-style format, integer coordinates\n"
+	      "1: Original brush-style format, real coordinates\n"
+	      "2: Quest's new brush-style format\n"
+	      "\n"
+	      "Format #2 removes vertex drifting errors, produces smaller files, "
+	      "and it loads quicker. Format #1 reduces vertex drifting errors. "
+	      "However, not all compiling utilities support format "
+	      "#1 or #2.");
 }
 

@@ -41,7 +41,8 @@ int QMap_LoadGroup(const char *filename);
 int QMap_SaveGroup(const char *filename, group_t *g);
 #endif
 
-void QMap_Init(void);
+struct config_s;
+void QMap_Init(struct config_s *cfg);
 
 #endif
 
