@@ -17,6 +17,7 @@ ALL_OBJECTS= \
 	entity.o \
 	game.o \
 	geom.o \
+   hook.o \
 	map.o \
 	matrix.o \
 	memory.o \
@@ -40,6 +41,7 @@ ALL_OBJECTS= \
 	cmd/crcurve.o \
 	cmd/entity.o \
 	cmd/fsplit.o \
+   cmd/group.o \
 	cmd/link.o \
 	cmd/modes.o \
 	cmd/rflags.o \
@@ -62,6 +64,8 @@ ALL_OBJECTS= \
 	\
 	cmd/games/qengine/q_tex.o \
 	cmd/games/qengine/qmap.o \
+   \
+   cmd/gtk/help.o \
 	\
 	gtk/g_error.o \
 	gtk/g_gui.o \
@@ -83,6 +87,8 @@ ALL_OBJECTS= \
 	gtk/ee/interface.o \
 	gtk/ep/callbacks.o \
 	gtk/ep/interface.o \
+   gtk/ge/callbacks.o \
+   gtk/ge/interface.o \
 	\
 	gtk/gl/g_int.o \
 	gtk/gl/g_3d.o \
