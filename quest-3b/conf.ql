@@ -19,7 +19,7 @@ Interfaces with Quest v3.0:
 
 (config game.quake
 	(
-		(description "Configuration for Quake I")
+		(description "Quake I support")
 		(provides game)
 	)
 
@@ -30,12 +30,12 @@ Interfaces with Quest v3.0:
 	(plugin.load game.sys.quake1)
 	
 	(entity_set.load "game/quake1/quake.es")
-	(texcat.load "game/quake1/quake1.tc")
+	(texcat.load "game/quake1/quake.tc")
 )
 
 (config game.hexen
 	(
-		(description "Configuration for Hexen")
+		(description "Hexen support")
 		(provides game)
 	)
 
@@ -287,11 +287,17 @@ Interfaces with Quest v3.0:
 
 /* for testing error handling */
 	(bind (lambda () (undo.stats)) "control+alt+t")
+	
+	(plugin.load cfg.manager)
+	(menu.set menu_file)
+	(menu nil)
+	(bind cfg.manager (menu "_Config..."))
+	(menu.set nil)
 )
 
 (config Quest
 	(
-		(description "Default main configuration")
+		(description "(internal) Main configuration")
 	)
 
 	/* TODO: these should be defined in Quest (ql.c?) and not here */
@@ -303,17 +309,17 @@ Interfaces with Quest v3.0:
 	(set DIR_BACKWARD 6)
 
 	(define configurations (ui.quest-classic) "List of default configurations to load on startup.")
-	(config.load configurations)
+	(config.load configurations) /* TODO */
 )
 
 
 (config gtk_gl.settings
-	((description "Internal configuration for GTK+/OpenGL frontend."))
+	((description "(internal) GTK+/OpenGL frontend"))
 )
 
 (config gtk_gl.ui
 	(
-		(description "Configuration for GTK+/OpenGL frontend.")
+		(description "(internal) GTK+/OpenGL frontend UI")
 	)
 	
 	(menu.set menu_view)
