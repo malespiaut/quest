@@ -370,7 +370,6 @@ void Undo_Done(void)
       return;
    }
 
-   ASSERT(M.undo);
 
 /* If nothing changed (cancelled command, or commands that don't cause
 any changes) we don't want to use up an undo slot. */
@@ -381,6 +380,8 @@ any changes) we don't want to use up an undo slot. */
       CurUndo=NULL;
       return;
    }
+
+	ASSERT(M.undo);
 
 
 /*
