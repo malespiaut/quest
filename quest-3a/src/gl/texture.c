@@ -24,6 +24,21 @@ static gl_texture_t **tex;
 static int num_tex;
 
 
+/* TODO */
+static int WantLoad(gl_texture_t *t,int level);
+void S_GL_GetTexs(gl_texture_t ***ptex,int *pnum_tex)
+{
+   int i;
+
+   for (i=0;i<num_tex;i++)
+      WantLoad(tex[i],1);
+
+   *ptex=tex;
+   *pnum_tex=num_tex;
+}
+
+
+
 static unsigned char palette[768];
 
 
@@ -247,15 +262,13 @@ int S_T_AddData24(void *tex,int width,int height,unsigned char *data)
    glGenTextures(1,&t->num);
 
    glBindTexture(GL_TEXTURE_2D,t->num);
-   printf("."); fflush(stdout);
-//   gluBuild2DMipmaps(GL_TEXTURE_2D,3,width,height,GL_RGB,GL_UNSIGNED_BYTE,data);
-   glTexImage2D(GL_TEXTURE_2D,0,3,width,height,0,GL_RGB,GL_UNSIGNED_BYTE,data);
-   printf(":"); fflush(stdout);
+   gluBuild2DMipmaps(GL_TEXTURE_2D,3,width,height,GL_RGB,GL_UNSIGNED_BYTE,data);
+//   glTexImage2D(GL_TEXTURE_2D,0,3,width,height,0,GL_RGB,GL_UNSIGNED_BYTE,data);
       
-   glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_NEAREST);
-   glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,GL_NEAREST);
-/*   glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_LINEAR_MIPMAP_LINEAR);
-   glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,GL_LINEAR);*/
+/*   glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_NEAREST);
+   glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,GL_NEAREST);*/
+   glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_LINEAR_MIPMAP_LINEAR);
+   glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,GL_LINEAR);
 
    glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_S,GL_REPEAT);
    glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_T,GL_REPEAT);

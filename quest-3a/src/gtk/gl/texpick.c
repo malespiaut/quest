@@ -1,0 +1,540 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <stdarg.h>
+#include <string.h>
+#include <math.h>
+
+#include <GL/gl.h>
+
+#include <gtk/gtk.h>
+#include <gtkgl/gtkglarea.h>
+#undef TRUE
+#undef FALSE
+
+#include "defines.h"
+#include "types.h"
+
+#include "s_texpick.h"
+
+#include "s_texture.h"
+#include "gl/gl_texture.h"
+
+#include "gtk/gl/g_3d_all.h"
+
+#include "memory.h"
+#include "s_error.h"
+
+
+typedef struct
+{
+   gl_texture_t *t;
+   int x1,y1,x2,y2;
+   int used;
+} ptex_t;
+
+
+static ptex_t *pt;
+static int num_pt;
+
+static ptex_t *sel;
+
+
+static void GetTexList(void)
+{
+   gl_texture_t **tex;
+   int num_tex;
+   int i;
+   /* TODO */
+   S_GL_GetTexs(&tex,&num_tex);
+
+   pt=Q_malloc(sizeof(ptex_t)*num_tex);
+   memset(pt,0,sizeof(ptex_t)*num_tex);
+   num_pt=num_tex;
+
+   for (i=0;i<num_pt;i++)
+      pt[i].t=tex[i];
+}
+
+
+static ptex_t *FindPT(int x,int y)
+{
+   ptex_t *p;
+   int i;
+
+   for (i=num_pt,p=pt;i;i--,p++)
+   {
+      if (x<p->x1 || x>p->x2 || y<p->y1 || y>p->y2)
+         continue;
+      return p;
+   }
+   return NULL;
+}
+
+
+static ptex_t *FindName(const char *name)
+{
+   ptex_t *p;
+   int i;
+   for (i=num_pt,p=pt;i;i--,p++)
+      if (!stricmp(name,p->t->tex.name))
+         return p;
+   return NULL;
+}
+
+
+static int scroll_x,scroll_y;
+static int smax_x,smax_y;
+static int t_x,t_y;
+
+static GtkGLArea *t_gla;
+
+
+static void reflow(void)
+{ /* TODO: let user choose flow method */
+//#define MIN_SIZE 64.0
+#define MAX_SIZE 128.0
+   int i,j;
+   ptex_t *p,*p2;
+
+   int maxx,goalx;
+   int curx,cury;
+   double scale;
+   int sx,sy;
+
+   int lim_y;
+
+   curx=cury=4;
+   maxx=0;
+   smax_y=0;
+
+   for (i=0,p=pt;i<num_pt;i++,p++) p->used=0;
+
+   lim_y=t_y;
+
+#if 1
+   for (i=0,p=pt;i<num_pt;i++,p++)
+   {
+      if (p->used) continue;
+
+      goalx=0;
+
+      for (p2=p,j=i;j<num_pt;j++,p2++)
+      {
+         if (p2->used) continue;
+         scale=1;
+/*         if (p2->t->tex.width<MIN_SIZE)
+            scale=MIN_SIZE/(double)p2->t->tex.width;
+         if (scale*p2->t->tex.height<MIN_SIZE)
+            scale=MIN_SIZE/(double)p2->t->tex.height;*/
+
+         if (scale*p2->t->tex.width>MAX_SIZE)
+            scale=MAX_SIZE/(double)p2->t->tex.width;
+         if (scale*p2->t->tex.height>MAX_SIZE)
+            scale=MAX_SIZE/(double)p2->t->tex.height;
+
+         sx=p2->t->tex.width*scale;
+         sy=p2->t->tex.height*scale;
+
+         if (!goalx)
+            goalx=sx;
+         else
+         {
+            if (sx<goalx*0.75 || sx>goalx*1.25)
+               continue;
+            if (sy+cury+4>lim_y)
+               break;
+         }
+
+         p2->x1=curx;
+         p2->y1=cury;
+         p2->x2=curx+sx;
+         p2->y2=cury+sy;
+
+         if (sx>maxx)
+            maxx=sx;
+
+         cury+=sy+4;
+      
+         if (cury>smax_y) smax_y=cury;
+         p2->used=1;
+      }
+      curx+=maxx+4;
+      cury=4;
+      maxx=0;
+   }
+#else
+   for (i=0,p=pt;i<num_pt;i++,p++)
+   {
+      if (p->used) continue;
+
+      goalx=0;
+      scale=1;
+/*      if (p->t->tex.width<MIN_SIZE)
+         scale=MIN_SIZE/(double)p->t->tex.width;
+      if (scale*p->t->tex.height<MIN_SIZE)
+         scale=MIN_SIZE/(double)p->t->tex.height;*/
+
+      if (scale*p->t->tex.width>MAX_SIZE)
+         scale=MAX_SIZE/(double)p->t->tex.width;
+      if (scale*p->t->tex.height>MAX_SIZE)
+         scale=MAX_SIZE/(double)p->t->tex.height;
+
+      sx=p->t->tex.width*scale;
+      sy=p->t->tex.height*scale;
+
+      if (sy+cury+4>lim_y)
+      {
+         curx+=maxx+4;
+         cury=4;
+         maxx=0;
+      }
+
+      p->x1=curx;
+      p->y1=cury;
+      p->x2=curx+sx;
+      p->y2=cury+sy;
+
+      if (sx>maxx)
+         maxx=sx;
+
+      cury+=sy+4;
+      
+      if (cury>smax_y) smax_y=cury;
+   }
+#endif
+   smax_x=curx+maxx+4;
+}
+
+
+static void draw(void)
+{
+   int i;
+   ptex_t *p;
+   int sx,sy;
+   int ex,ey;
+
+   if (!gtk_gl_area_make_current(t_gla))
+      return;
+
+   glClear(GL_COLOR_BUFFER_BIT);
+   glColor4f(1,1,1,1);
+
+   sx=scroll_x;
+   sy=scroll_y;
+   ex=sx+t_x;
+   ey=sy+t_y;
+   glEnable(GL_TEXTURE_2D);
+   for (i=num_pt,p=pt;i;i--,p++)
+   {
+      if (p->x1>ex || p->y1>ey ||
+          p->x2<sx || p->y2<sy)
+         continue;
+
+      /* TODO */
+      if (p->t->load<2) S_GL_LoadTexture(p->t->tex.name);
+
+      glBindTexture(GL_TEXTURE_2D,p->t->num);
+      glBegin(GL_QUADS);
+      glTexCoord2f(0,0);
+      glVertex2f(p->x1-sx,p->y1-sy);
+      glTexCoord2f(1,0);
+      glVertex2f(p->x2-sx,p->y1-sy);
+      glTexCoord2f(1,1);
+      glVertex2f(p->x2-sx,p->y2-sy);
+      glTexCoord2f(0,1);
+      glVertex2f(p->x1-sx,p->y2-sy);
+      glEnd();
+   }
+   glBindTexture(GL_TEXTURE_2D,0);
+   glDisable(GL_TEXTURE_2D);
+
+   if (sel)
+   {
+      glBegin(GL_LINE_LOOP);
+      glVertex2f(sel->x1-sx,sel->y1-sy);
+      glVertex2f(sel->x2-sx,sel->y1-sy);
+      glVertex2f(sel->x2-sx,sel->y2-sy);
+      glVertex2f(sel->x1-sx,sel->y2-sy);
+      glEnd();
+   }
+   
+   gtk_gl_area_swap_buffers(t_gla);
+}
+
+static gint t_configure(GtkWidget *w,ARG_UNUSED(GdkEventConfigure *e),ARG_UNUSED(gpointer data))
+{
+   if (t_x==w->allocation.width && t_y==w->allocation.height)
+      return TRUE;
+
+   t_x=w->allocation.width;
+   t_y=w->allocation.height;
+   reflow();
+   
+   if (scroll_x+t_x>smax_x) scroll_x=smax_x-t_x;
+   if (scroll_x<0) scroll_x=0;
+   if (scroll_y+t_y>smax_y) scroll_y=smax_y-t_y;
+   if (scroll_y<0) scroll_y=0;
+      
+   if (!gtk_gl_area_make_current(t_gla))
+      return TRUE;
+   
+   glViewport(0,0,t_x,t_y);
+
+   glMatrixMode(GL_PROJECTION);
+   glLoadIdentity();
+   glOrtho(0,t_x,t_y,0,-1,1);
+   
+   glClearColor(0.3,0.3,0.3,0);
+   draw();
+   return TRUE;
+}
+
+static gint t_expose(ARG_UNUSED(GtkWidget *w),ARG_UNUSED(GdkEventExpose *e),ARG_UNUSED(gpointer data))
+{
+   draw();
+   return FALSE;
+}
+
+
+static int t_motion(ARG_UNUSED(GtkWidget *w),GdkEventMotion *e,GtkLabel *l)
+{
+   GdkModifierType s;
+   int x,y;
+static int oldx,oldy;
+   int dx,dy;
+
+   gdk_window_get_pointer(e->window,&x,&y,&s);
+         
+   dx=x-oldx;
+   dy=y-oldy;
+   oldx=x;
+   oldy=y;
+
+   if (s&GDK_BUTTON3_MASK)
+   {
+      scroll_x-=dx;
+      if (scroll_x+t_x>smax_x) scroll_x=smax_x-t_x;
+      if (scroll_x<0) scroll_x=0;
+      scroll_y-=dy;
+      if (scroll_y+t_y>smax_y) scroll_y=smax_y-t_y;
+      if (scroll_y<0) scroll_y=0;
+      draw();
+   }
+
+   {
+      ptex_t *p;
+
+      p=FindPT(x+scroll_x,y+scroll_y);
+      if (p)
+      {
+         char buf[256]; /* TODO: texture descriptions */
+         snprintf(buf,sizeof(buf),"%3ix%3i  %s",
+            p->t->tex.width,p->t->tex.height,
+            p->t->tex.name);
+         gtk_label_set_text(l,buf);
+      }
+      else
+      {
+         gtk_label_set_text(l,NULL);
+      }
+   }
+   
+   return 0;
+}
+
+
+static GtkEntry *tn;
+static int status;
+
+static gint t_delete(ARG_UNUSED(GtkWidget *w),ARG_UNUSED(GdkEvent *e),ARG_UNUSED(gpointer data))
+{
+   status=1;
+   gtk_main_quit();
+   return TRUE;
+}
+
+static gint t_mouse(ARG_UNUSED(GtkWidget *w),GdkEventButton *e,ARG_UNUSED(gpointer data))
+{
+   ptex_t *p;
+   int x,y;
+   GdkModifierType s;
+
+   if (e->button!=1) return FALSE;
+
+   gdk_window_get_pointer(e->window,&x,&y,&s);
+   p=FindPT(x+scroll_x,y+scroll_y);
+   
+   if (p)
+   {
+      sel=p;
+      draw();
+      gtk_entry_set_text(tn,p->t->tex.name);
+      if (e->type==GDK_2BUTTON_PRESS)
+      {
+         status=0;
+         gtk_main_quit();
+      }
+   }
+
+   return TRUE;
+}
+
+static void tn_act(ARG_UNUSED(GtkEditable *e),GtkContainer *c)
+{
+   gtk_container_focus(c,GTK_DIR_TAB_FORWARD);
+}
+
+static void tn_ch(ARG_UNUSED(GtkEntry *e),ARG_UNUSED(gpointer data))
+{
+}
+
+
+static void t_click_ok(ARG_UNUSED(GtkButton *b),ARG_UNUSED(gpointer data))
+{
+   status=0;
+   gtk_main_quit();
+}
+
+static void t_click_cancel(ARG_UNUSED(GtkButton *b),ARG_UNUSED(gpointer data))
+{
+   status=1;
+   gtk_main_quit();
+}
+
+
+int S_TexturePicker(char *dest,const char *begin)
+{
+   GtkWindow *win;
+   GtkTable *tb;
+   GtkGLArea *gla;
+   GtkWidget *w;
+   GtkBox *bb;
+
+
+   GetTexList();
+   scroll_x=scroll_y=0;
+   t_x=t_y=-1;
+
+   win=GTK_WINDOW(gtk_window_new(GTK_WINDOW_TOPLEVEL));
+   gtk_window_set_title(win,"Texture picker");
+   gtk_window_set_modal(win,TRUE);
+   gtk_container_set_border_width(GTK_CONTAINER(win),4);
+   gtk_signal_connect(GTK_OBJECT(win),"delete_event",GTK_SIGNAL_FUNC(t_delete),NULL);
+
+   tb=GTK_TABLE(gtk_table_new(6,1,FALSE));
+   gtk_container_add(GTK_CONTAINER(win),GTK_WIDGET(tb));
+
+   {
+static int attribs[]=
+{
+GDK_GL_RGBA,
+GDK_GL_DOUBLEBUFFER,
+GDK_GL_RED_SIZE,1,
+GDK_GL_GREEN_SIZE,1,
+GDK_GL_BLUE_SIZE,1,
+GDK_GL_NONE
+};
+      t_gla=gla=GTK_GL_AREA(gtk_gl_area_share_new(attribs,S_cur_gvport->gla));
+      if (!gla)
+      {
+         S_Error("TexturePicker","Couldn't create OpenGL context!");
+         return 0;
+      }
+   }
+
+   gtk_widget_set_usize(GTK_WIDGET(gla),256,256); /* TODO */
+   
+   gtk_widget_set_events(GTK_WIDGET(gla),
+      GDK_BUTTON_PRESS_MASK|
+      GDK_EXPOSURE_MASK|
+      GDK_POINTER_MOTION_MASK|GDK_POINTER_MOTION_HINT_MASK);
+      
+   w=gtk_label_new(NULL);
+   gtk_misc_set_alignment(GTK_MISC(w),0.0,0.5);
+   
+   gtk_signal_connect(GTK_OBJECT(gla),"button_press_event",GTK_SIGNAL_FUNC(t_mouse),NULL);
+   gtk_signal_connect(GTK_OBJECT(gla),"motion_notify_event",GTK_SIGNAL_FUNC(t_motion),w);
+
+   gtk_signal_connect(GTK_OBJECT(gla),"configure_event",GTK_SIGNAL_FUNC(t_configure),NULL);
+   gtk_signal_connect(GTK_OBJECT(gla),"expose_event",GTK_SIGNAL_FUNC(t_expose),NULL);
+
+   gtk_table_attach(tb,GTK_WIDGET(gla),0,1,0,1,
+      GTK_FILL|GTK_EXPAND|GTK_SHRINK,
+      GTK_FILL|GTK_EXPAND|GTK_SHRINK,
+      2,2);
+
+
+   gtk_table_attach(tb,w,0,1,1,2,GTK_FILL|GTK_SHRINK|GTK_EXPAND,0,2,2);
+   gtk_widget_show(w);
+
+   w=gtk_hseparator_new();
+   gtk_table_attach(tb,w,0,1,2,3,GTK_FILL|GTK_SHRINK|GTK_EXPAND,0,2,2);
+   gtk_widget_show(w);
+
+   w=gtk_label_new("Texture name:");
+   gtk_misc_set_alignment(GTK_MISC(w),0.0,0.5);
+   gtk_table_attach(tb,w,0,1,3,4,GTK_FILL|GTK_SHRINK|GTK_EXPAND,0,2,2);
+   gtk_widget_show(w);
+   
+   tn=GTK_ENTRY(gtk_entry_new());
+   gtk_entry_set_text(tn,begin?begin:"");
+   gtk_signal_connect(GTK_OBJECT(tn),"activate",GTK_SIGNAL_FUNC(tn_act),tb);
+   gtk_signal_connect(GTK_OBJECT(tn),"changed",GTK_SIGNAL_FUNC(tn_ch),NULL);
+   gtk_table_attach(tb,GTK_WIDGET(tn),0,1,4,5,GTK_FILL|GTK_SHRINK|GTK_EXPAND,0,2,2);
+   gtk_widget_show(GTK_WIDGET(tn));
+
+   w=gtk_hseparator_new();
+   gtk_table_attach(tb,w,0,1,5,6,GTK_FILL|GTK_SHRINK|GTK_EXPAND,0,2,2);
+   gtk_widget_show(w);
+
+   bb=GTK_BOX(gtk_hbox_new(FALSE,4));
+   gtk_table_attach(tb,GTK_WIDGET(bb),0,1,6,7,GTK_FILL|GTK_SHRINK|GTK_EXPAND,0,2,2);
+
+   w=gtk_button_new_with_label("OK");
+   gtk_signal_connect(GTK_OBJECT(w),"clicked",GTK_SIGNAL_FUNC(t_click_ok),NULL);
+   gtk_box_pack_start(bb,w,0,0,2);
+   gtk_widget_show(w);
+   
+   w=gtk_button_new_with_label("Cancel");
+   gtk_signal_connect(GTK_OBJECT(w),"clicked",GTK_SIGNAL_FUNC(t_click_cancel),NULL);
+   gtk_box_pack_start(bb,w,0,0,2);
+   gtk_widget_show(w);
+
+   gtk_widget_show(GTK_WIDGET(bb));
+   
+   gtk_widget_show(GTK_WIDGET(gla));
+   gtk_widget_show(GTK_WIDGET(tb));
+   gtk_widget_show(GTK_WIDGET(win));
+
+   if (begin)
+   {
+      sel=FindName(begin);
+      if (sel)
+      {
+         scroll_x=sel->x1-t_x/2;
+         scroll_y=sel->y1-t_y/2;
+         if (scroll_x+t_x>smax_x) scroll_x=smax_x-t_x;
+         if (scroll_x<0) scroll_x=0;
+         if (scroll_y+t_y>smax_y) scroll_y=smax_y-t_y;
+         if (scroll_y<0) scroll_y=0;
+         draw();
+      }
+   }
+   else
+      sel=NULL;
+      
+   status=0;
+   gtk_main();
+
+   if (!status)
+      strcpy(dest,gtk_entry_get_text(tn));
+   
+   gtk_widget_destroy(GTK_WIDGET(win));
+
+   Q_free(pt);
+   pt=NULL;
+   num_pt=0;
+   
+   return !status;
+}
+
