@@ -295,3 +295,13 @@ Interfaces with Quest v3.0:
 	(config.load configurations)
 )
 
+
+(config gtk_gl
+	(
+		(description "Configuration for GTK+/OpenGL frontend.")
+	)
+	
+	(menu.set menu_view)
+	(bind (lambda () ) (menu "_Foo"))
+	(menu.set nil)
+)
