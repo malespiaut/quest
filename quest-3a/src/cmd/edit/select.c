@@ -654,7 +654,7 @@ static cmd_reg_t esel_cmds[]={
 {"edit.select.all",C_edit_select_all,{NULL,"control+a"},{CMD_REENTRANT},"Selects all vertices on selected brushes and faces."},
 
 {"edit.select.face_next",C_face_next,{NULL,"control+plus"},{CMD_REENTRANT},"Selects the next face on the brush.",help_face},
-{"edit.select.face_prev",C_face_prev,{NULL,"control+minus"},{CMD_REENTRANT},"Selcets the previous face on the brush.",help_face},
+{"edit.select.face_prev",C_face_prev,{NULL,"control+minus"},{CMD_REENTRANT},"Selects the previous face on the brush.",help_face},
 
 };
 
