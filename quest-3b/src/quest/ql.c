@@ -289,7 +289,7 @@ static void qf_plugin_load(qatom_t l)
 		ERROR("plugin.load: can't load plugins when not in a configuration!");
 	for (i=0;i<l.type;i++)
 	{
-		if (l.x.l[i].type!=QAT_SYMBOL) ERROR("plugin.load: arg not symbol");
+		if (l.x.l[i].type!=QAT_SYMBOL) ERROR("plugin.load: arg %i not a symbol, type %i",i,l.x.l[i].type);
 		p=Plugin_Lookup(QL_SymbolName(l.x.l[i].x.symbol));
 		if (!p) ERROR("plugin.load: can't find plugin '%s'",QL_SymbolName(l.x.l[i].x.symbol));
 		Plugin_Activate(p,loadconfig_current);
