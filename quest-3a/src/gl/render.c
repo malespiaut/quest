@@ -46,7 +46,9 @@ dependant code will have to handle somewhere.
 #define Z_FAR  2048.0
 
 
-static config_var_t *cv_gl_curve_subdivide;
+static config_var_t
+   *cv_gl_curve_subdivide,
+   *cv_gl_use_display_lists;
 
 
 /*
@@ -1080,31 +1082,41 @@ void S_GL_Render(gl_viewport_t *v)
       switch (v->mode&M_MODE)
       {
       case M_WIRE:
-         if (wire_valid)
+         if (cv_gl_use_display_lists->i)
          {
-            glCallList(wire_list);
+            if (wire_valid)
+            {
+               glCallList(wire_list);
+            }
+            else
+            {
+               glNewList(wire_list,GL_COMPILE_AND_EXECUTE);
+               Wire_Draw();
+               glEndList();
+               wire_valid=1;
+            }
          }
          else
-         {
-            glNewList(wire_list,GL_COMPILE_AND_EXECUTE);
             Wire_Draw();
-            glEndList();
-            wire_valid=1;
-         }
          break;
 
       case M_TEXTURE:
-         if (tex_valid)
+         if (cv_gl_use_display_lists->i)
          {
-            glCallList(tex_list);
+            if (tex_valid)
+            {
+               glCallList(tex_list);
+            }
+            else
+            {
+               glNewList(tex_list,GL_COMPILE_AND_EXECUTE);
+               Tex_Draw();
+               glEndList();
+               tex_valid=1;
+            }
          }
          else
-         {
-            glNewList(tex_list,GL_COMPILE_AND_EXECUTE);
             Tex_Draw();
-            glEndList();
-            tex_valid=1;
-         }
          break;
       }
    }
@@ -1541,7 +1553,7 @@ cmd_reg_t gl_cmds[]={
 {"gl.toggle_texture",C_toggle_texture,{"View/Toggle texture","t"},{},"Toggle textured view in current viewport."},
 {"gl.toggle_grid"   ,C_toggle_grid   ,{"View/Toggle grid"   ,"g"},{},"Toggle grid type in current viewport."},
 
-{"gl.profile",C_profile,{"Debug/Profile","control+alt+p"},{},"Profile the OpenGL renderer"},
+{"gl.profile",C_profile,{"Misc/Debug/Profile","control+alt+p"},{},"Profile the OpenGL renderer"},
 };
 
 static void GL_Init(void)
@@ -1551,5 +1563,8 @@ static void GL_Init(void)
       Cfg_DefVar("gl.curve_subdivide","3",
          "How many times should curves be subdivided (higher values give "
          "better quality, but lower speed).");
+   cv_gl_use_display_lists=
+      Cfg_DefVar("gl.use_display_lists","1",
+         "Use display lists to speed up rendering.");
 }
 
