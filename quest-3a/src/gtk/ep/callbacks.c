@@ -29,9 +29,9 @@ static int done;
 
 
 gboolean
-ep_delete                              (GtkWidget       *widget,
-                                        GdkEvent        *event,
-                                        gpointer         user_data)
+ep_delete                              (ARG_UNUSED(GtkWidget       *widget),
+                                        ARG_UNUSED(GdkEvent        *event),
+                                        ARG_UNUSED(gpointer         user_data))
 {
    done=0;
    gtk_main_quit();
@@ -40,16 +40,16 @@ ep_delete                              (GtkWidget       *widget,
 
 
 void
-ep_entry_activate                      (GtkEditable     *editable,
-                                        gpointer         user_data)
+ep_entry_activate                      (ARG_UNUSED(GtkEditable     *editable),
+                                        ARG_UNUSED(gpointer         user_data))
 {
    gtk_container_focus(GTK_CONTAINER(ep),GTK_DIR_TAB_FORWARD);
 }
 
 
 void
-ep_ok_clicked                          (GtkButton       *button,
-                                        gpointer         user_data)
+ep_ok_clicked                          (ARG_UNUSED(GtkButton       *button),
+                                        ARG_UNUSED(gpointer         user_data))
 {
    done=1;
    gtk_main_quit();
@@ -57,8 +57,8 @@ ep_ok_clicked                          (GtkButton       *button,
 
 
 void
-ep_cancel_clicked                      (GtkButton       *button,
-                                        gpointer         user_data)
+ep_cancel_clicked                      (ARG_UNUSED(GtkButton       *button),
+                                        ARG_UNUSED(gpointer         user_data))
 {
    done=0;
    gtk_main_quit();
@@ -67,7 +67,7 @@ ep_cancel_clicked                      (GtkButton       *button,
 
 void
 ep_tree_select                         (GtkTree         *tree,
-                                        gpointer         user_data)
+                                        ARG_UNUSED(gpointer         user_data))
 {
    const char *c;
    GList *sel;
