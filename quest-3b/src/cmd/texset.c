@@ -6,17 +6,18 @@
 #include "defines.h"
 #include "types.h"
 
-#include "cmds.h"
+#include "qfunc.h"
 
 #include "config.h"
 #include "quest.h"
-#include "s_message.h"
-#include "s_texpick.h"
 #include "status.h"
 #include "texdef.h"
 
+#include "fe/message.h"
+#include "fe/texpick.h"
 
-static void C_pick(void)
+
+static void C_edit_texture_pick(void)
 {
    char buf[MAX_TEXTURE_NAME];
    
@@ -28,7 +29,6 @@ static void C_pick(void)
    if (M.sel.bsel || M.sel.fsel)
    {
       SetTextureSel(&M.sel,buf);
-      Cmd_SetRedraw(2);
       S_NewMessage("Applied texture '%s' to selection.",buf);
    }
    else
@@ -36,31 +36,34 @@ static void C_pick(void)
       S_NewMessage("Current texture set to '%s'.",buf);
    }
 }
+static func_t F_edit_texture_pick=
+{"edit.texture.pick",FUNC_VOID,{fv:C_edit_texture_pick},NULL,NULL,0,
+{"Brings up the texture picker and applies the texture to the selection."}};
 
 
-static void C_apply(void)
+static void C_edit_texture_apply(void)
 {
    if (M.sel.bsel || M.sel.fsel)
    {
       SetTextureSel(&M.sel,cv_texture_current->s);
-      Cmd_SetRedraw(2);
       S_NewMessage("Applied texture '%s' to selection.",cv_texture_current->s);
    }
    else
       S_NewMessage("texture.apply: Nothing selected!");
 }
+static func_t F_edit_texture_apply=
+{"edit.texture.apply",FUNC_VOID,{fv:C_edit_texture_apply},NULL,NULL,0,
+{"Applies the current texture to the selection."}};
 
 
-static cmd_reg_t cmds[]={
-{"texture.pick" ,C_pick ,{"Texture/Pick...","control+t"},{},"Brings up the texture picker and assigns the texture to the selection.",NULL},
-{"texture.apply",C_apply,{"Texture/Apply","alt+t"      },{},"Applies the current texture to the selection.",NULL},
-};
+static func_t *funcs[]={&F_edit_texture_pick,&F_edit_texture_apply};
+
 
 #include "plugin.h"
 PLUGIN_HEAD
 
 static plugin_t plugin=
-{{Init},{"basic/texset","Commands to texture objects."}};
+{{Init},{"edit.texture.set","Commands to texture objects."}};
 
-PLUGIN_FOOT_CMDS
+PLUGIN_FOOT_FUNCS
 
