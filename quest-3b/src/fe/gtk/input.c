@@ -14,7 +14,6 @@
 
 #include "gl/g_3d.h"
 
-#include "quest/cmds.h"
 #include "quest/error.h"
 
 #include "gui.h"
@@ -175,16 +174,11 @@ int S_Input_ConvKey(int k,int s)
 static func_t *cmd_map[MAX_INPUTS];
 
 
-void S_R_HandleUpdate(void); /* TODO */
-void Undo_Done(void); /* TODO */
-
 static void HandleInput(int input)
 {
    if (input>=0 && input<MAX_INPUTS && cmd_map[input])
 	{
 		Func_RunCmd(cmd_map[input]);
-		Undo_Done();
-		S_R_HandleUpdate();
 	}
 }
 
@@ -277,8 +271,6 @@ static GtkWidget *menu_current;
 static void menu_select(ARG_UNUSED(GtkWidget *w),func_t *f)
 {
 	Func_RunCmd(f);
-	Undo_Done();
-	S_R_HandleUpdate();
 }
 
 

@@ -199,10 +199,28 @@ struct qatom_s Func_Call(func_t *f,struct qatom_s arglist)
 }
 
 
+void Func_RegisterOne(struct plugin_s *p,func_t *f)
+{
+	ASSERT(f->name);
+	f->symbol=QL_SymbolDef(f->name);
+	f->plugin=p;
+	QL_SymbolSetFunc(f->symbol,f);
+}
+
+void Func_Register(struct plugin_s *p,func_t **f,int size)
+{
+	int i;
+	for (i=0,size/=sizeof(func_t *);i<size;i++)
+		Func_RegisterOne(p,f[i]);
+}
+
+
 #include "err_catch.h"
+#include "undo.h"
+#include "fe/render.h"
 
 void Func_RunCmd(func_t *f)
-{ /* TODO: do properly */
+{ /* TODO: do more properly? */
 	ERR_TRY
 	{
 		volatile qatom_t r,a;
@@ -218,21 +236,7 @@ void Func_RunCmd(func_t *f)
 		Error_Display("Error while running command '%s'",QL_SymbolName(f->symbol));
 	}
 	ERR_END
-}
-
-
-void Func_RegisterOne(struct plugin_s *p,func_t *f)
-{
-	ASSERT(f->name);
-	f->symbol=QL_SymbolDef(f->name);
-	f->plugin=p;
-	QL_SymbolSetFunc(f->symbol,f);
-}
-
-void Func_Register(struct plugin_s *p,func_t **f,int size)
-{
-	int i;
-	for (i=0,size/=sizeof(func_t *);i<size;i++)
-		Func_RegisterOne(p,f[i]);
+	Undo_Done();
+	S_R_HandleUpdate();
 }
 
