@@ -287,8 +287,8 @@ void S_InitViewports(void)
 {
    cur_vport=-1;
    S_SetCurViewport(NewViewport(320,240,1));
-/*   NewViewport(320,240,0);
-   NewViewport(320,480,0);*/
+   NewViewport(320,240,0);
+   NewViewport(320,240,0);
    
    Plugin_Register(&g_3d_plugin);
 }
