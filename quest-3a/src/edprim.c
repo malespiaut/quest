@@ -11,12 +11,14 @@
 
 #include "brush.h"
 #include "camera.h"
+#include "config.h"
 #include "map.h"
 #include "memory.h"
 #include "group.h"
 #include "quest.h"
 #include "s_error.h"
 #include "s_texture.h"
+#include "status.h"
 #include "texdef.h"
 
 
@@ -1094,7 +1096,7 @@ brush_t *AddBrush(int type,int x,int y,int z,float info1,float info2,float info3
 	{
 		case PRIM_TEXRECT:
 			/* Make sure there is a texture to use, first */
-			tex = S_T_LoadSize(texturename);
+			tex = S_T_LoadSize(cv_texture_current->s);
 			if (tex)
 			{
 				info1 = tex->width;

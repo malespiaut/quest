@@ -82,9 +82,6 @@ Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
 #endif
 
 
-/* TODO? */ char texturename[256]; /* holds texture name */
-
-
 map_t M; /* Current map. Not a pointer for speed reasons. */
 
 
@@ -275,8 +272,6 @@ void InitQuest(int pargc, char **pargv)
    /* -------------- */
    memset(&M,0,sizeof(M)); /* this should zero out ALL map stuff */
 
-   texturename[0] = 0;
-
    Time(ParseArgs(P_0));
 
    Time(Status_Init());
@@ -284,9 +279,6 @@ void InitQuest(int pargc, char **pargv)
    Time(Undo_Init());
 
    Time(Plugin_Init());
-
-/* parse .qc files  TODO: shouldn't do this here */
-/*    Time(InitEntClasses());*/
 
    Time(Map_New());
    

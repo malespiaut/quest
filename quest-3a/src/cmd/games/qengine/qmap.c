@@ -806,12 +806,6 @@ int QMap_Load(const char *filename)
       InitViewports();
 
 #if TODO
-/* TODO  if (M.num_brushes)
-      strcpy(texturename,M.BrushHead->plane[0].tex.name);
-   else*/
-      texturename[0]=0;
-
-
    ReadCache(1);
 
    if (Game.tex.cache)

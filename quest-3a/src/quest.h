@@ -50,8 +50,6 @@ typedef struct
 
 extern map_t M;
 
-extern char texturename[256];
-
 
 /*
 Rendering flags, kept in 'render.flags'.
