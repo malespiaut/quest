@@ -73,9 +73,6 @@ static void GetTexList(void)
 
    S_GL_GetTexs(&tex,&num_tex);
 
-   for (i=0;i<num_tex;i++)
-      S_GL_WantLoad(tex[i],1);
-
    pt=Q_malloc(sizeof(ptex_t)*num_tex);
    if (!pt)
    {
@@ -96,6 +93,7 @@ static void GetTexList(void)
       num_pt++;
    }
 
+   if (num_pt)
    {
       unsigned char *keep;
       int delta;
@@ -123,6 +121,9 @@ static void GetTexList(void)
       num_pt-=delta;
       Q_free(keep);
    }
+   
+   for (i=0;i<num_pt;i++)
+      S_GL_WantLoad(pt[i].t,1);
 }
 
 
