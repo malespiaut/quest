@@ -1206,7 +1206,10 @@ int QMap_Save(const char *filename)
 
    /* Locate the last entity (will be worldspawn since our lists were built
       backwards) */
-   for (e=M.EntityHead; e->Next; e=e->Next) { }
+   if (M.EntityHead)
+      for (e=M.EntityHead; e->Next; e=e->Next) { }
+   else
+      e=NULL;
    if (M.BrushHead)
    {
       for (b=M.BrushHead; b->Next; b=b->Next) { }
