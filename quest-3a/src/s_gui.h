@@ -23,5 +23,7 @@ struct entity_s;
 /* This may modify the entity even if cancel is pressed */
 int S_GUI_EditEntity(struct entity_s *e);
 
+void S_GUI_GroupEditor(void);
+
 #endif
 
