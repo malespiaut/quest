@@ -47,6 +47,9 @@ cmd_reg_t *Cmd_Lookup(const char *name)
 
 static int help_mode;
 
+static int in_command;
+static int cur_filter;
+
 void Cmd_Run(const char *name)
 {
    cmd_reg_t *c;
@@ -64,21 +67,49 @@ void Cmd_Run(const char *name)
       help_mode=0;
       return;
    }
-   
-   if (!(c->f.flags&CMD_NOUNDO))
+
+   if (!in_command)
    {
-      if (c->f.undo_name)
-         Undo_Start(c->f.undo_name,1,0);
+      in_command++;
+      if (!(c->f.flags&CMD_NOUNDO))
+      {
+         if (c->f.undo_name)
+            Undo_Start(c->f.undo_name,1,0);
+         else
+            Undo_Start(name,0,0);
+      }
       else
-         Undo_Start(name,0,0);
+      {
+         Undo_Start(NULL,0,1);
+      }
+      c->func();
+      Undo_Done();
+      Cmd_HandleRedraw();
+      in_command--;
+      return;
    }
-   else
-   {
-      Undo_Start(NULL,0,1);
-   }
+
+   in_command++;
+   if (cur_filter && !(c->f.flags&cur_filter))
+      return;
+   if (c->f.flags&CMD_NOUNDO)
+      return;
    c->func();
-   Undo_Done();
    Cmd_HandleRedraw();
+   in_command--;
+}
+
+
+void Cmd_Push(int filter)
+{
+   QASSERT(in_command==1);
+   cur_filter=filter;
+}
+
+void Cmd_Pop(void)
+{
+   QASSERT(in_command==1);
+   cur_filter=0;
 }
 
 

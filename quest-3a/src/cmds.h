@@ -45,6 +45,8 @@ Generic flags:
         not rotating or switching 2d<->3d, how do we handle that? Are there any
         commands the accept rotation but not selection? If not, 'm' could be
         movement only, and 'r' covers all other reentrant commands.
+        Answer: Yes, three point clipping plane doesn't want selection, but
+        rotating, and even switching viewport, may be useful.
         
   'r'   Command is reentrant, i.e. it can be called while another comamnd
         is in progress. Only commands with this flag can be used while
@@ -96,6 +98,9 @@ C_face_split_edge_and_face((faces_t f,vertices_t edge1,vertices_t edge2));
 
 cmd_reg_t *Cmd_Lookup(const char	*name);
 void Cmd_Run(const char	*name);
+
+void Cmd_Push(int filter);
+void Cmd_Pop(void);
 
 void Cmd_Register(cmd_reg_t *cmd,int size);
 

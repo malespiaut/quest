@@ -20,5 +20,7 @@ void S_I_Done(void);
 
 int S_I_SelectionWindow(vec3_t *min,vec3_t *max);
 
+int S_I_GetSelection(const char *msg);
+
 #endif
 
