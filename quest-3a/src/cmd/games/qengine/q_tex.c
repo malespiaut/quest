@@ -324,7 +324,8 @@ static int Q_LoadTexInfo(texdef_t *t)
       if (!strcmp(token,"detail"))
          t->g->detail=1;
       else
-         return ERROR_PARSE;
+         ; /* TODO */
+/*         return ERROR_PARSE;*/
    }
 
    return ERROR_NO;
@@ -377,6 +378,8 @@ static void Init(void)
       return;
    }
    Map_New();
+
+   QMap_Init();
    
    qmap_loadtexinfo=Q_LoadTexInfo;
    qmap_savetexinfo=Q_SaveTexInfo;

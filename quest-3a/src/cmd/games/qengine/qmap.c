@@ -1,5 +1,5 @@
 /*
-qmap.c file of the Quest Source Code
+cmd/games/qengine/qmap.c file of the Quest Source Code
 
 Copyright 1997, 1998 Alexander Malmberg
 Copyright 1996, Trey Harrison and Chris Carollo
@@ -20,6 +20,7 @@ See legal.txt for more information.
 
 #include "brush.h"
 #include "camera.h"
+#include "config.h"
 #include "csg.h"
 #include "entity.h"
 #include "group.h"
@@ -31,6 +32,9 @@ See legal.txt for more information.
 #include "token.h"
 #include "uid.h"
 
+
+
+static config_var_t *cv_qmap_map_format;
 
 
 int (*qmap_loadtexinfo)(texdef_t *tex);
@@ -79,13 +83,16 @@ static const char *errors[]=
 
 static char buf[16384]; /* TODO */
 
+#if TODO
 static char (*extra_tex)[32];
 static int num_extra;
 
 static int load_camera;
+#endif
 
 static uid_t mapgroup;
 static uid_t infogroup;
+static group_t *infogroup_p;
 
 
 static int LoadTexInfo(texdef_t *t,brush_normal_align_t *a)
@@ -130,7 +137,6 @@ static void SaveTexInfo(face_t *f,FILE *fp)
 Game independent map loading/saving stuff
 ****************************************/
 
-#if TODO
 static uid_t FindGroup(const char *name)
 {
    group_t *g;
@@ -153,18 +159,19 @@ static void Comments(char *buf)
    if (CHK("// Quest Group Name: "))
    {
       infogroup=CreateGroup(&buf[21]);
+      infogroup_p=UID_Group(infogroup);
    }
    else
    if (CHK("// Quest Group Flags: "))
    {
-      if (infogroup)
-         infogroup->flags=atoi(&buf[22]);
+      if (infogroup_p)
+         infogroup_p->flags=atoi(&buf[22]);
    }
    else
    if (CHK("// Quest Group Color: "))
    {
-      if (infogroup)
-         infogroup->color=atoi(&buf[22]);
+      if (infogroup_p)
+         infogroup_p->color=atoi(&buf[22]);
    }
    else
    // Brush/entity groups.
@@ -177,6 +184,7 @@ static void Comments(char *buf)
    {
       mapgroup=FindGroup(&buf[22]);
    }
+#if TODO
    else
    // Viewport stuff.
    if (CHK("// ** "))
@@ -245,6 +253,8 @@ static void Comments(char *buf)
          vp->rot_z=val3;
       }
    }
+#endif
+#if TODO
    else
    // Extra textures.
    if (CHK("// T: ") && Game.tex.cache)
@@ -268,8 +278,8 @@ static void Comments(char *buf)
          }
       }
    }
-}
 #endif
+}
 
 
 static int LoadBrush_Q3C(uid_t ent,brush_t **res)
@@ -708,18 +718,21 @@ int QMap_Load(const char *filename)
    M.WorldGroup=M.GroupHead->uid=GetGroupUID();
    M.GroupHead->real = 1;
 
-   if (!TokenFile(filename,TOKEN_C|TOKEN_NUMBER|TOKEN_STRING|TOKEN_MISC,NULL/* TODO Comments*/))
+   if (!TokenFile(filename,TOKEN_C|TOKEN_NUMBER|TOKEN_STRING|TOKEN_MISC,Comments)) /* TODO: comment parsing */
    {
       S_Error("QMap_LoadMap","Unable to load '%s'!",filename);
       return 0;
    }
 
    infogroup=0;
+   infogroup_p=NULL;
 
+#if TODO
    num_extra=0;
    extra_tex=NULL;
 
    load_camera=0;
+#endif
 
    M.num_entities = 0;
    M.num_brushes  = 0;
@@ -761,8 +774,8 @@ int QMap_Load(const char *filename)
 
 #if TODO
    if (!load_camera)
-      InitCamera();
 #endif
+      InitViewports();
 
 #if TODO
 /* TODO  if (M.num_brushes)
@@ -900,15 +913,12 @@ static void SaveCurve(FILE *fp,brush_t *b)
    }
 
    fprintf(fp,"{\n");
-#if TODO
-   if (b->Group)
+   if (b->Group!=M.WorldGroup)
    {
-      if ((b->Group->flags & 0x1)==0)
-      {
-         fprintf(fp,"//Quest Brush Group: %s\n",b->Group->groupname);
-      }
+      group_t *g=UID_Group(b->Group);
+      if (g)
+         fprintf(fp,"//Quest Brush Group: %s\n",g->groupname);
    }
-#endif
 
    fprintf(fp,"patchDef2\n{\n%s\n( %i %i 0 0 0 )\n(\n",
       b->tex.name[0]?b->tex.name:"no_texture",
@@ -938,10 +948,7 @@ static void SaveBrush(FILE *fp,brush_t *b)
 {
    int i,j;
    face_t *f;
-#if TODO
-   int found;
-   face_my_t F;
-#endif
+   cface_t F;
 
    switch (b->bt->type)
    {
@@ -957,20 +964,14 @@ static void SaveBrush(FILE *fp,brush_t *b)
    }
 
    fprintf(fp, "{\n");
-#if TODO
-   if (b->Group)
+   if (b->Group!=M.WorldGroup)
    {
-      if ((b->Group->flags & 0x1)==0)
-      {
-         fprintf(fp,"//Quest Brush Group: %s\n",b->Group->groupname);
-      }
+      group_t *g=UID_Group(b->Group);
+      if (g)
+         fprintf(fp,"//Quest Brush Group: %s\n",g->groupname);
    }
-#endif
 
-#if TODO
-   if (status.map2)
-#endif
-   if (1)
+   if (cv_qmap_map_format->i==2)
    {
       fprintf(fp,":%i\n",b->num_verts);
       for (i=0;i<b->num_verts;i++)
@@ -984,10 +985,7 @@ static void SaveBrush(FILE *fp,brush_t *b)
    {
       f=&b->faces[i];
 
-#if TODO
-      if (status.map2)
-#endif
-      if (1)
+      if (cv_qmap_map_format->i==2)
       {
          fprintf(fp,"%i ( ",f->num_verts);
 
@@ -996,46 +994,59 @@ static void SaveBrush(FILE *fp,brush_t *b)
 
          fprintf(fp,") ");
       }
-#if TODO
+      else /* TODO: check if our three vertices are on a line, pick others til
+              we get a valid plane (if possible) */
+      if (cv_qmap_map_format->i==1)
+      {
+            fprintf(fp, "( %g %g %g ) ( %g %g %g ) ( %g %g %g ) ",
+                    b->verts[f->verts[0]].x,
+                    b->verts[f->verts[0]].y,
+                    b->verts[f->verts[0]].z,
+                    b->verts[f->verts[1]].x,
+                    b->verts[f->verts[1]].y,
+                    b->verts[f->verts[1]].z,
+                    b->verts[f->verts[2]].x,
+                    b->verts[f->verts[2]].y,
+                    b->verts[f->verts[2]].z);
+      }
       else
-      {  // old brush save
+      {  /* old brush save */
          /* See if we should use the actual vertex locations (if they
             are snapped to integers, they're preferable to use), or
             if we should generate a large box plane and use it. */
-         found = FALSE;
-         for (j=0; (j<p->num_verts) && (found==FALSE); j++)
+         for (j=0;j<f->num_verts;j++)
          {
-            if (fabs(b->verts[p->verts[j]].x - floor(b->verts[p->verts[j]].x + .5)) > 0.01)
-               found = TRUE;
-            if (fabs(b->verts[p->verts[j]].y - floor(b->verts[p->verts[j]].y + .5)) > 0.01)
-               found = TRUE;
-            if (fabs(b->verts[p->verts[j]].z - floor(b->verts[p->verts[j]].z + .5)) > 0.01)
-               found = TRUE;
+            if (fabs(b->verts[f->verts[j]].x - floor(b->verts[f->verts[j]].x + .5)) > 0.01)
+               break;
+            if (fabs(b->verts[f->verts[j]].y - floor(b->verts[f->verts[j]].y + .5)) > 0.01)
+               break;
+            if (fabs(b->verts[f->verts[j]].z - floor(b->verts[f->verts[j]].z + .5)) > 0.01)
+               break;
          }
 
-         if ((found == FALSE) || status.snap_to_int)
+         if (j==f->num_verts)
          {
             /* Using actual vertices */
             fprintf(fp, "( %i %i %i ) ( %i %i %i ) ( %i %i %i ) ",
-                    realtoint(b->verts[p->verts[0]].x),
-                    realtoint(b->verts[p->verts[0]].y),
-                    realtoint(b->verts[p->verts[0]].z),
-                    realtoint(b->verts[p->verts[1]].x),
-                    realtoint(b->verts[p->verts[1]].y),
-                    realtoint(b->verts[p->verts[1]].z),
-                    realtoint(b->verts[p->verts[2]].x),
-                    realtoint(b->verts[p->verts[2]].y),
-                    realtoint(b->verts[p->verts[2]].z));
+                    realtoint(b->verts[f->verts[0]].x),
+                    realtoint(b->verts[f->verts[0]].y),
+                    realtoint(b->verts[f->verts[0]].z),
+                    realtoint(b->verts[f->verts[1]].x),
+                    realtoint(b->verts[f->verts[1]].y),
+                    realtoint(b->verts[f->verts[1]].z),
+                    realtoint(b->verts[f->verts[2]].x),
+                    realtoint(b->verts[f->verts[2]].y),
+                    realtoint(b->verts[f->verts[2]].z));
          }
          else
          {
             /* Using MakeBoxOnPlane for save */
-            F.normal.x = p->normal.x;
-            F.normal.y = p->normal.y;
-            F.normal.z = p->normal.z;
-            F.dist = DotProd(p->normal, b->verts[p->verts[0]]);
+            F.p.n.x = f->normal.x;
+            F.p.n.y = f->normal.y;
+            F.p.n.z = f->normal.z;
+            F.p.dist = f->dist;
 
-            MakeBoxOnPlane(&F);
+            CSG_MakeBoxOnPlane(&F);
 
             fprintf(fp, "( %i %i %i ) ( %i %i %i ) ( %i %i %i ) ",
                      realtoint(F.pts[0].x),
@@ -1048,8 +1059,7 @@ static void SaveBrush(FILE *fp,brush_t *b)
                      realtoint(F.pts[2].y),
                      realtoint(F.pts[2].z));
          }
-      } // end old plane code
-#endif
+      } /* end old plane code */
 
       SaveTexInfo(f,fp);
 
@@ -1116,10 +1126,12 @@ static void WriteEntity(FILE *fp,entity_t *e)
    int i;
 
    fprintf(fp,"{\n");
-#if TODO
-   if (!(e->Group->flags & 0x01))
-      fprintf(fp,"//Quest Entity Group: %s\n", e->Group->groupname);
-#endif
+   if (e->Group!=M.WorldGroup)
+   {
+      group_t *g=UID_Group(e->Group);
+      if (g)
+         fprintf(fp,"//Quest Entity Group: %s\n", g->groupname);
+   }
 
    for (i=0; i<e->num_keys; i++)
    {
@@ -1467,4 +1479,26 @@ will still work.
    return 1;
 }
 #endif
+
+
+void QMap_Init(void)
+{
+static int did_init=0;
+   if (did_init)
+      return;
+   did_init=1;
+
+   cv_qmap_map_format=
+      Cfg_DefVar("qmap.map_format","2",
+         "Which map format the Quake engine map saver should use.\n"
+         "\n"
+         "0: Original brush-style format, integer coordinates\n"
+         "1: Original brush-style format, real coordinates\n"
+         "2: Quest's new brush-style format\n"
+         "\n"
+         "Format #2 removes vertex drifting errors, produces smaller files, "
+         "and it loads quicker. Format #1 reduces vertex drifting errors. "
+         "However, not all compiling utilities support format "
+         "1 or 2.");
+}
 
