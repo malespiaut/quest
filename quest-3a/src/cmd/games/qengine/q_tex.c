@@ -28,6 +28,7 @@ See legal.txt for more information.
 #include "s_error.h"
 #include "s_texture.h"
 #include "s_types.h"
+#include "texcat.h"
 #include "token.h"
 
 
@@ -394,7 +395,7 @@ static int Init(void)
 { /* TODO */
    cv_wad_path=Cfg_DefVar("quake1.wad_path","/mnt/msdos_d/quake/id1/tex.wad","Path to the default .wad file to load textures from.");
    cv_entity_path=Cfg_DefVar("quake1.entity_path",
-      "/mnt/msdos_d/quest/quest/es/quake/*",
+      "games/quake/es/*",
       "Path to the entity set to use for Quake 1.");
 
    if (!Map_Close("Change game"))
@@ -418,6 +419,9 @@ static int Init(void)
    Hook_AddFunc(hk_map_load,HOOK_FUNC_VOID,(hook_func_void_t)q1_map_load,NULL,&plugin);
    
    InitEClass(cv_entity_path->s);
+
+   TC_Init();
+   TC_Load("games/quake/texcat.txt");
    
    Map_New();
    return 1;
@@ -429,6 +433,8 @@ static int Done(void)
       return 0;
    Map_Unload();
    G_Unload();
+   S_T_Clear();
+   TC_Done();
    Map_New();
    return 1;
 }
