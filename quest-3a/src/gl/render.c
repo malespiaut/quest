@@ -5,7 +5,6 @@
 #include <math.h>
 
 #include <GL/gl.h>
-#include <GL/glu.h>
 
 #include "defines.h"
 #include "types.h"
@@ -728,8 +727,12 @@ static void CalcMatrix(gl_viewport_t *v)
    }
    else
    {
-      gluPerspective(2*180.0/PI*atan(tan(40*PI/180.0)*v->sx/(double)v->sy),
-         v->sx/(double)v->sy,Z_NEAR,Z_FAR);
+      double ang=90;
+      double y;
+
+      ang=tan(ang/360.0*PI);
+      y=ang*(v->sy/(double)v->sx);
+      glFrustum(-ang,ang,-y,y,Z_NEAR,Z_FAR);
    }
       
    glMatrixMode(GL_MODELVIEW);
