@@ -28,6 +28,7 @@ ALL_OBJECTS= \
 	sel.o \
 	status.o \
 	texalign.o \
+	texcat.o \
 	texdef.o \
    texlock.o \
 	token.o \
@@ -65,6 +66,8 @@ ALL_OBJECTS= \
 	\
 	cmd/games/qengine/q_tex.o \
 	cmd/games/qengine/qmap.o \
+	cmd/games/qengine/quake3.o \
+	cmd/games/qengine/q3_jpg.o \
    \
    cmd/gtk/help.o \
 	\
@@ -100,7 +103,7 @@ ALL_OBJECTS= \
 
 
 ../quest: $(ALL_OBJECTS)
-	$(CC) $(ALL_OBJECTS) -o ../quest `gtk-config --cflags --libs` -lgtkgl -lGL -lGLU -lm
+	$(CC) $(ALL_OBJECTS) -o ../quest `gtk-config --cflags --libs` -lgtkgl -lGL -lGLU -ljpeg -lm
 
 clean:: Makefile
 	rm -f $(ALL_OBJECTS) ../quest *.o */*.o */*/*.o

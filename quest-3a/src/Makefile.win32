@@ -47,6 +47,7 @@ ALL_OBJECTS= \
 	sel.o \
 	status.o \
 	texalign.o \
+	texcat.o \
 	texdef.o \
    texlock.o \
 	token.o \
@@ -84,6 +85,8 @@ ALL_OBJECTS= \
 	\
 	cmd/games/qengine/q_tex.o \
 	cmd/games/qengine/qmap.o \
+	cmd/games/qengine/quake3.o \
+	cmd/games/qengine/q3_jpg.o \
 	\
    cmd/gtk/help.o \
 	\
