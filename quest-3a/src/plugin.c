@@ -42,14 +42,22 @@ plugin_t *Plugin_Lookup(const char *name)
 void Plugin_Activate(plugin_t *p)
 {
    if (p->active) return;
-   if (p->f.init) p->f.init();
+   if (p->f.init)
+   {
+      if (!p->f.init())
+         return;
+   }
    p->active=1;
 }
 
 void Plugin_Deactivate(plugin_t *p)
 {
    if (!p->active) return;
-   if (p->f.done) p->f.done();
+   if (p->f.done)
+   {
+      if (!p->f.done())
+         return;
+   }
    Hook_Call(hk_plugin_remove,p);
    p->active=0;
 }

@@ -5,9 +5,9 @@
 typedef struct plugin_s
 {
    struct
-   {
-      void (*init)(void);
-      void (*done)(void);
+   { /* return 0 if init or shutdown can't be done */
+      int (*init)(void);
+      int (*done)(void);
    } f;
    struct
    {
@@ -31,7 +31,7 @@ void Plugin_Init(void);
 
 
 #define PLUGIN_HEAD \
-   static void Init(void);
+   static int Init(void);
    
 #define PLUGIN_FOOT \
    static void Register(void) __attribute__ ((constructor)); \
@@ -41,9 +41,10 @@ void Plugin_Init(void);
    }
 
 #define PLUGIN_FOOT_CMDS \
-   static void Init(void) \
+   static int Init(void) \
    { \
       Cmd_Register(&plugin,cmds,sizeof(cmds)); \
+      return 1; \
    } \
    PLUGIN_FOOT
 
