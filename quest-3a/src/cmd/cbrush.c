@@ -151,9 +151,145 @@ static void C_brush_create_room(void)
 }
 
 
+static void CreateBrush(int type)
+{
+#define MAX_KEYS 4
+typedef struct
+{
+   int typenum;
+   int num;
+   const char *name;
+   const char *(keys[MAX_KEYS]);
+   const char *(def_val[MAX_KEYS]);
+} prim_type_t;
+static prim_type_t prims[]=
+{
+
+/*
+These MUST match the order of parameters to the actual functions
+above.
+*/
+{PRIM_NPRISM,4,"Prism",
+  {"Sides","Radius","Height","Eccentricity"},
+  {"12"   ,"64"    ,"64"    ,"1.0"}
+},
+
+{PRIM_PYRAMID,4,"Pyramid",
+  {"Sides","Radius","Height","Eccentricity"},
+  {"4"    ,"64"    ,"64"    ,"1.0"}
+},
+
+{PRIM_DODEC,2,"Dodecahedron",
+  {"Radius","Eccentricity"},
+  {"100"   ,"1.0"}
+},
+
+{PRIM_ICOS,2,"Icosahedron",
+  {"Length of edge","Eccentricity"},
+  {"100"           ,"1.0"}
+},
+
+{PRIM_BUCKY,2,"Buckyball",
+  {"Radius","Eccentricity"},
+  {"100"   ,"1.0"}
+},
+
+{PRIM_TORUS,4,"Torus",
+  {"Minor Sides","Minor Radius","Major Sides","Major Radius"},
+  {"10"         ,"20"          ,"8"          ,"100"}
+},
+
+{0}
+};
+
+	int i;
+	const char **keys;
+	char **values;
+	float a[MAX_KEYS];
+   vec3_t d;
+
+   prim_type_t *p;
+
+   for (p=prims;p->typenum;p++)
+      if (p->typenum==type)
+         break;
+   if (!p->typenum)
+   {
+      S_Error("CreateBrush","Unknown brush type %i!",type);
+      return;
+   }
+
+	Move(S_cur_vport, MOVE_FORWARD, &d, 100);
+
+	keys = p->keys;
+	values = (char **)Q_malloc(sizeof(char *) * p->num);
+
+	if (!values)
+	{
+		S_Error("CreateBrush","Out of memory!");
+		return;
+	}
+
+	for (i=0; i<p->num; i++)
+	{
+		values[i] = (char *)Q_malloc(sizeof(char) * 10);
+		if (!values[i])
+		{
+			S_Error("CreateBrush","Out of memory!");
+			return;
+		}
+
+      strcpy(values[i],p->def_val[i]);
+	}
+
+	if (S_GUI_PopEntity(p->name,(char **)keys, values, p->num))
+	{
+      struct brush_s *b;
+      
+      for (i=0;i<p->num;i++)
+         a[i]=atof(values[i]);
+
+		b=AddBrush(type,
+				S_cur_vport->camera_pos.x + d.x,
+				S_cur_vport->camera_pos.y + d.y,
+				S_cur_vport->camera_pos.z + d.z,
+				a[0], a[1], a[2], a[3]
+				);
+      if (b)
+      {
+         ClearSelAll();
+         AddSelBrush(b);
+      }
+      Cmd_SetRedraw(2);
+	}
+
+	for (i=0; i<p->num; i++)
+	{
+		Q_free(values[i]);
+	}
+	Q_free(values);
+}
+
+
+static void C_prism  (void) { CreateBrush(PRIM_NPRISM ); }
+static void C_pyramid(void) { CreateBrush(PRIM_PYRAMID); }
+static void C_dodec  (void) { CreateBrush(PRIM_DODEC  ); }
+static void C_icos   (void) { CreateBrush(PRIM_ICOS   ); }
+static void C_bucky  (void) { CreateBrush(PRIM_BUCKY  ); }
+static void C_torus  (void) { CreateBrush(PRIM_TORUS  ); }
+
+
+/* TODO: document */
 static cmd_reg_t cbrush_cmds[]={
 {"brush.create.cube",C_brush_create_cube,{"Brush/Create/Cube"   },{},"Create a cube."},
 {"brush.create.room",C_brush_create_room,{"Brush/Create/Room..."},{},"Create a room."},
+
+{"brush.create.prism"  ,C_prism  ,{"Brush/Create/Prism..."       },{},"Create a prism."        },
+{"brush.create.pyramid",C_pyramid,{"Brush/Create/Pyramid..."     },{},"Create a pyramid."      },
+{"brush.create.dodec"  ,C_dodec  ,{"Brush/Create/Dodecahedron..."},{},"Create a dodecahedron." },
+{"brush.create.icos"   ,C_icos   ,{"Brush/Create/Icosahedron..." },{},"Create an icosahedron." },
+{"brush.create.bucky"  ,C_bucky  ,{"Brush/Create/Buckyball..."   },{},"Create a buckyball."    },
+{"brush.create.torus"  ,C_torus  ,{"Brush/Create/Torus..."       },{},"Create a torus."        },
 };
 
 static void Init(void)
