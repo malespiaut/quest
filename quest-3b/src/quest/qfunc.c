@@ -8,6 +8,7 @@
 #include "qfunc.h"
 
 #include "error.h"
+#include "err_catch.h"
 #include "qatom.h"
 #include "ql.h"
 #include "qsymbol.h"
@@ -169,25 +170,31 @@ struct qatom_s Func_Call(func_t *f,struct qatom_s arglist)
 
 /* TODO: check hook */
 
-	switch (f->type)
+	ERR_TRY
 	{
-	case FUNC_VOID:
-		f->f.fvd(arglist,f->data);
-		ret=qa_T;
-		break;
-	case FUNC_INT:
-		switch (f->f.fid(arglist,f->data))
+		switch (f->type)
 		{
-		case -1: ret=qa_undef; break;
-		default:
-		case  0: ret=qa_nil; break;
-		case  1: ret=qa_T; break;
+		case FUNC_VOID:
+			f->f.fvd(arglist,f->data);
+			ret=qa_T;
+			break;
+		case FUNC_INT:
+			switch (f->f.fid(arglist,f->data))
+			{
+			case -1: ret=qa_undef; break;
+			default:
+			case  0: ret=qa_nil; break;
+			case  1: ret=qa_T; break;
+			}
+			break;
+		case FUNC_ATOM:
+			f->f.fad(&ret,arglist,f->data);
+			break;
 		}
-		break;
-	case FUNC_ATOM:
-		f->f.fad(&ret,arglist,f->data);
-		break;
 	}
+	ERR_CATCH
+		Error("while in '%s':",QL_SymbolName(f->symbol));
+	ERR_END
 	return ret;
 }
 
