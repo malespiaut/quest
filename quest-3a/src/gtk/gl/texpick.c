@@ -8,8 +8,6 @@
 
 #include <gtk/gtk.h>
 #include <gtkgl/gtkglarea.h>
-#undef TRUE
-#undef FALSE
 
 #include "defines.h"
 #include "types.h"
@@ -47,21 +45,41 @@ static int num_pt;
 
 static ptex_t *sel;
 
+static int cache_only,add_mode;
+
+
+static void FreeTexList(void)
+{
+   Q_free(pt);
+   pt=NULL;
+   num_pt=0;
+   sel=NULL;
+}
 
 static void GetTexList(void)
 {
    gl_texture_t **tex;
    int num_tex;
    int i;
-   /* TODO */
+
+   if (pt) FreeTexList();
+
    S_GL_GetTexs(&tex,&num_tex);
+
+   for (i=0;i<num_tex;i++)
+      S_GL_WantLoad(tex[i],1);
 
    pt=Q_malloc(sizeof(ptex_t)*num_tex);
    memset(pt,0,sizeof(ptex_t)*num_tex);
-   num_pt=num_tex;
 
-   for (i=0;i<num_pt;i++)
-      pt[i].t=tex[i];
+   num_pt=0;
+   for (i=0;i<num_tex;i++)
+   {
+      if (cache_only && !tex[i]->tex.cached)
+         continue;
+      pt[num_pt].t=tex[i];
+      num_pt++;
+   }
 }
 
 
@@ -316,6 +334,15 @@ static void reflow(void)
 }
 
 
+static void fix_position(void)
+{
+   if (scroll_x+t_x>smax_x) scroll_x=smax_x-t_x;
+   if (scroll_x<0) scroll_x=0;
+   if (scroll_y+t_y>smax_y) scroll_y=smax_y-t_y;
+   if (scroll_y<0) scroll_y=0;
+}
+
+
 static void draw(void)
 {
    int i;
@@ -340,8 +367,9 @@ static void draw(void)
           p->x2<sx || p->y2<sy)
          continue;
 
-      /* TODO */
-      if (p->t->load<2) S_GL_LoadTexture(p->t->tex.name);
+      if (p->t->load<2)
+         if (!S_GL_WantLoad(p->t,2))
+            continue;
 
       glBindTexture(GL_TEXTURE_2D,p->t->num);
       glBegin(GL_QUADS);
@@ -357,9 +385,31 @@ static void draw(void)
    }
    glBindTexture(GL_TEXTURE_2D,0);
    glDisable(GL_TEXTURE_2D);
+   
+   if (S_tex_use_cache && !cache_only)
+   {
+      glColor4f(1,1,0,1);
+      for (i=num_pt,p=pt;i;i--,p++)
+      {
+         if (!p->t->tex.cached)
+            continue;
+      
+         if (p->x1>ex || p->y1>ey ||
+             p->x2<sx || p->y2<sy)
+            continue;
 
+         glBegin(GL_LINE_LOOP);
+         glVertex2f(p->x1-sx-1,p->y1-sy-1);
+         glVertex2f(p->x2-sx+1,p->y1-sy-1);
+         glVertex2f(p->x2-sx+1,p->y2-sy+1);
+         glVertex2f(p->x1-sx-1,p->y2-sy+1);
+         glEnd();
+      }
+   }
+   
    if (sel)
    {
+      glColor4f(1,1,1,1);
       glBegin(GL_LINE_LOOP);
       glVertex2f(sel->x1-sx,sel->y1-sy);
       glVertex2f(sel->x2-sx,sel->y1-sy);
@@ -379,12 +429,9 @@ static gint t_configure(GtkWidget *w,ARG_UNUSED(GdkEventConfigure *e),ARG_UNUSED
    t_x=w->allocation.width;
    t_y=w->allocation.height;
    reflow();
-   
-   if (scroll_x+t_x>smax_x) scroll_x=smax_x-t_x;
-   if (scroll_x<0) scroll_x=0;
-   if (scroll_y+t_y>smax_y) scroll_y=smax_y-t_y;
-   if (scroll_y<0) scroll_y=0;
-      
+
+   fix_position();
+
    if (!gtk_gl_area_make_current(t_gla))
       return TRUE;
    
@@ -469,21 +516,57 @@ static gint t_mouse(ARG_UNUSED(GtkWidget *w),GdkEventButton *e,ARG_UNUSED(gpoint
    int x,y;
    GdkModifierType s;
 
-   if (e->button!=1) return FALSE;
-
    gdk_window_get_pointer(e->window,&x,&y,&s);
    p=FindPT(x+scroll_x,y+scroll_y);
-   
-   if (p)
+
+   if (!p) return TRUE;
+
+   switch (e->button)
    {
-      sel=p;
-      draw();
-      gtk_entry_set_text(tn,p->t->tex.name);
-      if (e->type==GDK_2BUTTON_PRESS)
+   case 1:
+      if (add_mode)
       {
-         status=0;
-         gtk_main_quit();
+         if (p->t->tex.cached)
+         {
+            S_T_Uncache(p->t->tex.name);
+            if (cache_only)
+            {
+               GetTexList();
+               reflow();
+            }
+         }
+         else
+            S_T_Cache(p->t->tex.name);
       }
+      else
+      {
+         sel=p;
+         gtk_entry_set_text(tn,p->t->tex.name);
+         if (e->type==GDK_2BUTTON_PRESS)
+         {
+            status=0;
+            gtk_main_quit();
+         }
+      }
+      draw();
+      break;
+   case 2:
+      if (S_tex_use_cache)
+      {
+         if (p->t->tex.cached)
+         {
+            S_T_Uncache(p->t->tex.name);
+            if (cache_only)
+            {
+               GetTexList();
+               reflow();
+            }
+         }
+         else
+            S_T_Cache(p->t->tex.name);
+      }
+      draw();
+      break;
    }
 
    return TRUE;
@@ -512,6 +595,27 @@ static void t_click_cancel(ARG_UNUSED(GtkButton *b),ARG_UNUSED(gpointer data))
 }
 
 
+static void t_cache_toggle(GtkToggleButton *b)
+{
+   int t;
+
+   t=gtk_toggle_button_get_active(b);
+   if (t!=cache_only)
+   {
+      cache_only=t;
+      GetTexList();
+      reflow();
+      fix_position();
+      draw();
+   }
+}
+
+static void t_add_toggle(GtkToggleButton *b)
+{
+   add_mode=gtk_toggle_button_get_active(b);
+}
+
+
 int S_TexturePicker(char *dest,const char *begin)
 {
    GtkWindow *win;
@@ -519,10 +623,6 @@ int S_TexturePicker(char *dest,const char *begin)
    GtkGLArea *gla;
    GtkWidget *w;
    GtkBox *bb;
-
-   GetTexList();
-   scroll_x=scroll_y=0;
-   t_x=t_y=-1;
 
    win=GTK_WINDOW(gtk_window_new(GTK_WINDOW_TOPLEVEL));
    gtk_window_set_title(win,"Texture picker");
@@ -610,6 +710,32 @@ GDK_GL_NONE
    gtk_box_pack_start(bb,w,0,0,2);
    gtk_widget_show(w);
 
+   if (S_tex_use_cache)
+   {
+      w=gtk_check_button_new_with_label("Cache only");
+      gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(w),1);
+      gtk_signal_connect(GTK_OBJECT(w),"toggled",GTK_SIGNAL_FUNC(t_cache_toggle),NULL);
+      gtk_box_pack_start(bb,w,0,0,2);
+      gtk_widget_show(w);
+      
+      w=gtk_check_button_new_with_label("Add mode");
+      gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(w),0);
+      gtk_signal_connect(GTK_OBJECT(w),"toggled",GTK_SIGNAL_FUNC(t_add_toggle),NULL);
+      gtk_box_pack_start(bb,w,0,0,2);
+      gtk_widget_show(w);
+      
+      cache_only=1;
+   }
+   else
+      cache_only=0;
+   
+   add_mode=0;
+
+   GetTexList();
+   scroll_x=scroll_y=0;
+   t_x=t_y=-1;
+   reflow();
+
    gtk_widget_show(GTK_WIDGET(bb));
    
    gtk_widget_show(GTK_WIDGET(gla));
@@ -627,23 +753,25 @@ GDK_GL_NONE
          if (scroll_x<0) scroll_x=0;
          if (scroll_y+t_y>smax_y) scroll_y=smax_y-t_y;
          if (scroll_y<0) scroll_y=0;
-         draw();
       }
    }
    else
       sel=NULL;
       
+   draw();
+         
    status=0;
    gtk_main();
 
    if (!status)
+   {
       strcpy(dest,gtk_entry_get_text(tn));
+      S_T_Cache(dest);
+   }
    
    gtk_widget_destroy(GTK_WIDGET(win));
 
-   Q_free(pt);
-   pt=NULL;
-   num_pt=0;
+   FreeTexList();
    
    return !status;
 }

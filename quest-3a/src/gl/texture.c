@@ -23,16 +23,11 @@ static void (*demand_func)(void *,texture_t *);
 static gl_texture_t **tex;
 static int num_tex;
 
+int S_tex_use_cache;
 
-/* TODO */
-static int WantLoad(gl_texture_t *t,int level);
+
 void S_GL_GetTexs(gl_texture_t ***ptex,int *pnum_tex)
 {
-   int i;
-
-   for (i=0;i<num_tex;i++)
-      WantLoad(tex[i],1);
-
    *ptex=tex;
    *pnum_tex=num_tex;
 }
@@ -42,7 +37,7 @@ void S_GL_GetTexs(gl_texture_t ***ptex,int *pnum_tex)
 static unsigned char palette[768];
 
 
-static int WantLoad(gl_texture_t *t,int level)
+int S_GL_WantLoad(gl_texture_t *t,int level)
 {
    if (level<=t->load) return 1;
 
@@ -83,7 +78,7 @@ gl_texture_t *S_GL_LoadTexture(const char *name)
    t=FindTexture(name);
    if (!t) return NULL;
    if (t->load>=2) return t;
-   if (WantLoad(t,2))
+   if (S_GL_WantLoad(t,2))
       return t;
    return NULL;
 }
@@ -133,7 +128,8 @@ texture_t *S_T_Load(const char *name)
    t=FindTexture(name);
    if (!t)
       return NULL;
-   if (!WantLoad(t,2))
+   t->tex.cached=1;
+   if (!S_GL_WantLoad(t,2))
       return NULL;
    return &t->tex;
 }
@@ -145,14 +141,39 @@ texture_t *S_T_LoadSize(const char *name)
    t=FindTexture(name);
    if (!t)
       return NULL;
-   if (!WantLoad(t,1))
+   t->tex.cached=1;
+   if (!S_GL_WantLoad(t,1))
       return NULL;
    return &t->tex;
 }
 
 
+int S_T_Cache(const char *name)
+{
+   gl_texture_t *t;
+   if (!S_tex_use_cache) return 1;
+   t=FindTexture(name);
+   if (!t)
+      return 0;
+   t->tex.cached=1;
+   return 1;
+}
+
+int S_T_Uncache(const char *name)
+{
+   gl_texture_t *t;
+   if (!S_tex_use_cache) return 1;
+   t=FindTexture(name);
+   if (!t)
+      return 0;
+   t->tex.cached=0;
+   return 1;
+}
+
+
 void S_T_Init(int cache,void (*df)(void *,texture_t *))
 {
+   S_tex_use_cache=cache;
    S_T_Clear();
    memset(palette,0,sizeof(palette));
    demand_func=df;
@@ -177,6 +198,15 @@ void S_T_Clear(void)
 void S_GL_Texture_Done(void)
 {
    S_T_Clear();
+}
+
+
+void S_T_ClearCache(void)
+{
+   int i;
+   if (!S_tex_use_cache) return;
+   for (i=0;i<num_tex;i++)
+      tex[i]->tex.cached=0;
 }
 
 
@@ -217,6 +247,9 @@ int S_T_AddTexture(const char *name,int width,int height,void *g)
    t->tex.width=width;
    t->tex.height=height;
    t->tex.g=g;
+
+   if (!S_tex_use_cache)
+      t->tex.cached=1;
 
    if (width==-1)
       t->load=0;

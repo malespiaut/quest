@@ -19,5 +19,8 @@ gl_texture_t *S_GL_LoadTexture(const char *name);
 
 void S_GL_Texture_Done(void);
 
+void S_GL_GetTexs(gl_texture_t ***ptex,int *pnum_tex);
+int S_GL_WantLoad(gl_texture_t *t,int level);
+
 #endif
 

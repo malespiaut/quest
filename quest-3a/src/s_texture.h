@@ -6,16 +6,25 @@ typedef struct
 {
    char name[MAX_TEXTURE_NAME];
    int width,height;
+   int cached;
    void *g; /* When freeing textures, this is Q_free:d if it's not NULL */
 } texture_t;
+
+
+extern int S_tex_use_cache;
 
 
 texture_t *S_T_Load(const char *name);
 texture_t *S_T_LoadSize(const char *name);
 
+int S_T_Cache(const char *name);
+int S_T_Uncache(const char *name);
+
 
 void S_T_Init(int cache,void (*df)(void *tex,texture_t *t));
 void S_T_Clear(void);
+
+void S_T_ClearCache(void);
 
 void S_T_SetPalette(unsigned char *pal);
 
