@@ -3,5 +3,8 @@
 
 #include "s_gui.h"
 
+void S_LoadWinPosition(GtkWindow *win,const char *name);
+void S_SaveWinPosition(GtkWindow *win,const char *name);
+
 #endif
 

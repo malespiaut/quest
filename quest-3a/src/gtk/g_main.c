@@ -66,6 +66,9 @@ local file   ./quest.cfg
    DoneQuest();
 
    S_DoneViewports();
+   S_DoneToolbar();
+   S_DoneMessages();
+   S_DoneMenu();
    S_DoneInput();
 
    Config_Save("quest.cfg");

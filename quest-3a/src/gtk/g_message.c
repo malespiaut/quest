@@ -7,6 +7,7 @@
 
 #include "g_message.h"
 
+#include "g_gui.h"
 #include "g_input.h"
 #include "g_menu.h"
 
@@ -61,6 +62,12 @@ void S_InitMessages(void)
    gtk_widget_show(GTK_WIDGET(mtext));
    gtk_widget_show(tb);
    gtk_widget_show(GTK_WIDGET(mwin));
+   S_LoadWinPosition(mwin,"messages");
+}
+
+void S_DoneMessages(void)
+{
+   S_SaveWinPosition(mwin,"messages");
 }
 
 

@@ -7,6 +7,7 @@
 
 #include "g_toolbar.h"
 
+#include "g_gui.h"
 #include "g_input.h"
 #include "g_menu.h"
 
@@ -90,5 +91,11 @@ void S_InitToolbar(void)
    gtk_widget_show(tb);
 
    gtk_widget_show(GTK_WIDGET(toolbar));
+   S_LoadWinPosition(toolbar,"toolbar");
+}
+
+void S_DoneToolbar(void)
+{
+   S_SaveWinPosition(toolbar,"toolbar");
 }
 

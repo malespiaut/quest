@@ -20,6 +20,8 @@
 
 #include "gtk/gl/g_3d_all.h"
 
+#include "gtk/g_gui.h"
+
 #include "config.h"
 #include "memory.h"
 #include "s_error.h"
@@ -741,6 +743,7 @@ GDK_GL_NONE
    gtk_widget_show(GTK_WIDGET(gla));
    gtk_widget_show(GTK_WIDGET(tb));
    gtk_widget_show(GTK_WIDGET(win));
+   S_LoadWinPosition(win,"texpick");
 
    if (begin)
    {
@@ -768,7 +771,8 @@ GDK_GL_NONE
       strcpy(dest,gtk_entry_get_text(tn));
       S_T_Cache(dest);
    }
-   
+
+   S_SaveWinPosition(win,"texpick");
    gtk_widget_destroy(GTK_WIDGET(win));
 
    FreeTexList();

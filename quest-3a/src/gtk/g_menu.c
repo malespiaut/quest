@@ -7,6 +7,7 @@
 
 #include "g_menu.h"
 
+#include "g_gui.h"
 #include "g_input.h"
 
 #include "cmds.h"
@@ -218,5 +219,11 @@ void S_InitMenu(void)
    }
    
    gtk_widget_show(GTK_WIDGET(S_menu_window));
+   S_LoadWinPosition(S_menu_window,"menu");
+}
+
+void S_DoneMenu(void)
+{
+   S_SaveWinPosition(S_menu_window,"menu");
 }
 

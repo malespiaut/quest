@@ -162,7 +162,7 @@ the necessary contexts and stuff.
 
 Returns number of new viewport or -1 on error.
 */
-static int NewViewport(int x,int y,int first)
+static int NewViewport(int px,int py,int x,int y,int first)
 {
    g_viewport_t *vp;
    int num;
@@ -270,6 +270,11 @@ GDK_GL_NONE
    gtk_widget_show(GTK_WIDGET(vp->gla));
    gtk_widget_show(GTK_WIDGET(vp->win));
 
+   if (px!=-1 && py!=-1)
+   { /* TODO: do without using 'internal' function */
+      gtk_window_reposition(vp->win,px,py);
+   }
+
    num_vports++;
    
    init(vp);
@@ -278,17 +283,43 @@ GDK_GL_NONE
 }
 
 
+#include "config.h"
 #include "plugin.h"
+
 static int G_3D_Plugin_Init(void);
 static plugin_t g_3d_plugin=
 {{G_3D_Plugin_Init},{"basic/gtk_3d","Fundamental viewport commands (GTK)."}};
 
+static config_var_t *cv_gtk_win_viewports;
+
 void S_InitViewports(void)
 {
+   const char *str;
+   const char *c;
+   int first;
+   int x,y,sx,sy;
+   
+   cv_gtk_win_viewports=Cfg_DefVar("gtk.win.viewports","(-1 -1 320 240)",NULL);
+
    cur_vport=-1;
-   S_SetCurViewport(NewViewport(320,240,1));
-   NewViewport(320,240,0);
-   NewViewport(320,240,0);
+   first=1;
+   str=cv_gtk_win_viewports->s;
+   for (c=strchr(str,'(');c;c=strchr(c,'('))
+   {
+      c++;
+      if (sscanf(c,"%i %i %i %i",&x,&y,&sx,&sy)!=4) break;
+      if (first)
+      {
+         S_SetCurViewport(NewViewport(x,y,sx,sy,1));
+         first=0;
+      }
+      else
+         NewViewport(x,y,sx,sy,0);
+   }
+   if (first)
+   {
+      S_SetCurViewport(NewViewport(-1,-1,320,240,1));
+   }
    
    Plugin_Register(&g_3d_plugin);
 }
@@ -296,13 +327,23 @@ void S_InitViewports(void)
 void S_DoneViewports(void)
 {
    int i;
+   char buf[256];
+   int x,y,sx,sy;
+   
    S_GL_Texture_Done();
+   buf[0]=0;
    for (i=0;i<num_vports;i++)
    {
       if (!vports[i]) continue;
+
+      gdk_window_get_root_origin(GTK_WIDGET(vports[i]->win)->window,&x,&y);
+      gdk_window_get_size(GTK_WIDGET(vports[i]->win)->window,&sx,&sy);
+      sprintf(&buf[strlen(buf)]," (%i %i %i %i)",x,y,sx,sy);
+      
       gtk_widget_destroy(GTK_WIDGET(vports[i]->gla));
       gtk_widget_destroy(GTK_WIDGET(vports[i]->win));
    }
+   Cfg_SetStr(cv_gtk_win_viewports,buf);
 }
 
 
@@ -326,7 +367,7 @@ int S_R_GetMousePos(vec3_t *spos)
 static void C_gtk_new_viewport(void)
 {
    int i;
-   if ((i=NewViewport(320,240,0)))
+   if ((i=NewViewport(-1,-1,320,240,0)))
    {
       InitViewport(&vports[i]->v.vp);
       draw(vports[i]);

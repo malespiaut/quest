@@ -6,6 +6,7 @@
 extern GtkWindow *S_menu_window;
 
 void S_InitMenu(void);
+void S_DoneMenu(void);
 
 #endif
 

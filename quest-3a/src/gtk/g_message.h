@@ -4,6 +4,7 @@
 #include "s_message.h"
 
 void S_InitMessages(void);
+void S_DoneMessages(void);
 
 #endif
 
