@@ -1,0 +1,32 @@
+/* XPM */
+static const char *b_brush[] = {
+/* width height num_colors chars_per_pixel */
+"    22    19        6            1",
+/* colors */
+". c #303030",
+"# c None",
+"a c #949494",
+"b c #a8a8a8",
+"c c #c8c8c8",
+"d c #646464",
+/* pixels */
+"######################",
+"######################",
+"#######............###",
+"######.dbbbbbbbbd..###",
+"#####.dbbbbbbbbd.d.###",
+"####............da.###",
+"####.cccccccccc.aa.###",
+"####.cccccccccc.aa.###",
+"####.cccccccccc.aa.###",
+"####.cccccccccc.aa.###",
+"####.cccccccccc.aa.###",
+"####.cccccccccc.aa.###",
+"####.cccccccccc.aa.###",
+"####.cccccccccc.aa.###",
+"####.cccccccccc.ad.###",
+"####.cccccccccc.d.####",
+"####.............#####",
+"######################",
+"######################"
+};

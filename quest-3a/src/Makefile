@@ -1,0 +1,67 @@
+all:: ../quest-gtk
+
+CFLAGS = -g -Wall -O2 `gtk-config --cflags` -I./ -D_UNIX
+
+ALL_OBJECTS= \
+	brush.o \
+	camera.o \
+	cmds.o \
+	edbrush.o \
+	edit.o \
+	edprim.o \
+	entity.o \
+	game.o \
+	geom.o \
+	map.o \
+	memory.o \
+	group.o \
+	plugin.o \
+	quest.o \
+	s_input.o \
+	status.o \
+	uid.o \
+	edsel.o \
+	undo.o \
+	config.o \
+	token.o \
+	texalign.o \
+	texdef.o \
+	trace.o \
+	\
+	cmd/basic.o \
+	cmd/cam.o \
+	cmd/cbrush.o \
+	cmd/rflags.o \
+	cmd/modes.o \
+	\
+	cmd/edit/clipboard.o \
+	cmd/edit/misc.o \
+	cmd/edit/select.o \
+	cmd/edit/move.o \
+	\
+	cmd/games/qengine/q_tex.o \
+	cmd/games/qengine/qmap.o \
+	\
+	gtk/g_error.o \
+	gtk/g_gui.o \
+	gtk/g_input.o \
+	gtk/g_main.o \
+	gtk/g_menu.o \
+	gtk/g_message.o \
+	gtk/g_signals.o \
+	gtk/g_sys.o \
+	gtk/g_toolbar.o \
+	gtk/g_popup.o \
+	\
+	gtk/gl/g_int.o \
+	gtk/gl/g_3d.o \
+	\
+	gl/render.o \
+	gl/texture.o
+
+
+../quest-gtk: $(ALL_OBJECTS)
+	$(CC) $(ALL_OBJECTS) -o ../quest-gtk `gtk-config --cflags --libs` -lgtkgl -lGL -lGLU -lm
+
+clean:: Makefile
+	rm -f $(ALL_OBJECTS) ../quest-gtk
