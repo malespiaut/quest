@@ -19,6 +19,10 @@ typedef struct plugin_s
 } plugin_t;
 
 
+extern plugin_t **plugins;
+extern int num_plugins;
+
+
 void Plugin_Register(plugin_t *p);
 
 plugin_t *Plugin_Lookup(const char *name);

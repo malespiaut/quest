@@ -18,12 +18,35 @@ int num_plugins;
 
 void Plugin_Register(plugin_t *p)
 {
-/*   printf("Plugin_Register: %p (%p '%s' '%s')\n",
-      p,p->init,p->name,p->desc);*/
+   int i;
+   int l,h,m;
+
+   p->active=0;
+   
+   if (num_plugins)
+   {
+      for (l=0,h=num_plugins-1;l<h;)
+      {
+         m=(l+h)/2;
+         if (!(i=strcmp(p->s.name,plugins[m]->s.name)))
+            return;
+
+         if (i<0) h=m-1; else l=m+1;
+      }
+      i=strcmp(p->s.name,plugins[l]->s.name);
+      if (!i)
+         return;
+      if (i>0) l++;
+   }
+   else
+      l=0;
 
    plugins=realloc(plugins,sizeof(plugin_t *)*(num_plugins+1));
-   plugins[num_plugins]=p;
-   p->active=0;
+   if (!plugins)
+      S_Abort("Plugin_Register","Out of memory!");
+   for (h=num_plugins;h>l;h--)
+      plugins[h]=plugins[h-1];
+   plugins[h]=p;
    num_plugins++;
 }
 
@@ -31,10 +54,22 @@ void Plugin_Register(plugin_t *p)
 plugin_t *Plugin_Lookup(const char *name)
 {
    int i;
-   plugin_t **p;
+   int l,h,m;
 
-   for (i=0,p=plugins;i<num_plugins;i++,p++)
-      if (!strcmp(name,(*p)->s.name)) return *p;
+   if (!num_plugins)
+      return NULL;
+      
+   for (l=0,h=num_plugins-1;l<h;)
+   {
+      m=(l+h)/2;
+      if (!(i=strcmp(name,plugins[m]->s.name)))
+         return plugins[m];
+
+      if (i<0) h=m-1; else l=m+1;
+   }
+   i=strcmp(name,plugins[l]->s.name);
+   if (!i)
+      return plugins[l];
    return NULL;
 }
 
@@ -79,6 +114,6 @@ void Plugin_Init(void)
 {
 /* TODO  use configuration settings to do this */
    Plugin_ActivateBasic();
-   Plugin_Activate(Plugin_Lookup("games/quake"));
+   Plugin_Activate(Plugin_Lookup("games/quake3"));
 }
 
