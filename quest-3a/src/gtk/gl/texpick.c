@@ -25,6 +25,7 @@
 #include "config.h"
 #include "memory.h"
 #include "s_error.h"
+#include "texcat.h"
 
 
 static config_var_t
@@ -36,6 +37,7 @@ static config_var_t
 
 typedef struct
 {
+   const char *name;
    gl_texture_t *t;
    int x1,y1,x2,y2;
    int used;
@@ -46,6 +48,9 @@ static ptex_t *pt;
 static int num_pt;
 
 static ptex_t *sel;
+
+static unsigned char *sel_groups;
+static int sel_num_groups;
 
 static int cache_only,add_mode;
 
@@ -72,6 +77,13 @@ static void GetTexList(void)
       S_GL_WantLoad(tex[i],1);
 
    pt=Q_malloc(sizeof(ptex_t)*num_tex);
+   if (!pt)
+   {
+      S_Error("Texture picker","Out of memory!");
+      pt=NULL;
+      num_pt=0;
+      return;
+   }
    memset(pt,0,sizeof(ptex_t)*num_tex);
 
    num_pt=0;
@@ -80,7 +92,36 @@ static void GetTexList(void)
       if (cache_only && !tex[i]->tex.cached)
          continue;
       pt[num_pt].t=tex[i];
+      pt[num_pt].name=pt[num_pt].t->tex.name;
       num_pt++;
+   }
+
+   {
+      unsigned char *keep;
+      int delta;
+      
+      keep=Q_malloc(num_pt);
+      if (!keep)
+      {
+         S_Error("Texture picker","Out of memory!");
+         return;
+      }
+      memset(keep,1,num_pt);
+
+      for (i=0;i<sel_num_groups;i++)
+         if (sel_groups[i] && i!=0)
+            TC_Filter(i-1,num_pt,&pt[0].name,sizeof(ptex_t)/sizeof(char *),keep);
+   
+      for (delta=i=0;i<num_pt;i++)
+      {
+         if (!keep[i])
+            delta++;
+         else
+         if (delta)
+            pt[i-delta]=pt[i];
+      }
+      num_pt-=delta;
+      Q_free(keep);
    }
 }
 
@@ -618,6 +659,76 @@ static void t_add_toggle(GtkToggleButton *b)
 }
 
 
+static GtkWindow *gwin;
+static GtkList *glist;
+
+static void tg_change(GtkList *list)
+{
+   GList *g;
+   GtkWidget *w;
+
+   memset(sel_groups,0,sel_num_groups);
+   for (g=list->selection;g;g=g->next)
+   {
+      w=GTK_WIDGET(g->data);
+      sel_groups[gtk_list_child_position(list,w)]=1;
+   }
+   GetTexList();
+   reflow();
+   fix_position();
+   draw();
+}
+
+static gint tg_delete(ARG_UNUSED(GtkWidget *w),ARG_UNUSED(GdkEvent *e),ARG_UNUSED(gpointer data))
+{
+   S_SaveWinPosition(gwin,"texpick_groups");
+   gtk_signal_disconnect_by_func(GTK_OBJECT(glist),GTK_SIGNAL_FUNC(tg_change),NULL);
+   return FALSE;
+}
+
+static void t_click_groups(ARG_UNUSED(GtkButton *b),ARG_UNUSED(gpointer data))
+{
+   GtkWidget *li;
+   GtkScrolledWindow *sw;
+   int i;
+
+   gwin=GTK_WINDOW(gtk_window_new(GTK_WINDOW_DIALOG));
+   gtk_window_set_title(gwin,"Groups");
+   gtk_container_set_border_width(GTK_CONTAINER(gwin),4);
+   gtk_signal_connect(GTK_OBJECT(gwin),"delete_event",GTK_SIGNAL_FUNC(tg_delete),NULL);
+   gtk_window_set_modal(gwin,TRUE);
+
+   sw=GTK_SCROLLED_WINDOW(gtk_scrolled_window_new(NULL,NULL));
+   gtk_container_add(GTK_CONTAINER(gwin),GTK_WIDGET(sw));
+
+   glist=GTK_LIST(gtk_list_new());
+   gtk_list_set_selection_mode(glist,GTK_SELECTION_MULTIPLE);
+   gtk_scrolled_window_add_with_viewport(sw,GTK_WIDGET(glist));
+
+   li=gtk_list_item_new_with_label("[All]");
+   gtk_container_add(GTK_CONTAINER(glist),li);
+   gtk_widget_show(li);
+
+   for (i=0;i<num_tex_category;i++)
+   {
+      li=gtk_list_item_new_with_label(tex_category[i]->name);
+      gtk_container_add(GTK_CONTAINER(glist),li);
+      gtk_widget_show(li);
+   }
+
+   for (i=0;i<sel_num_groups;i++)
+      if (sel_groups[i])
+         gtk_list_select_item(glist,i);
+      
+   gtk_signal_connect(GTK_OBJECT(glist),"selection-changed",GTK_SIGNAL_FUNC(tg_change),NULL);
+
+   gtk_widget_show(GTK_WIDGET(glist));
+   gtk_widget_show(GTK_WIDGET(sw));
+   gtk_widget_show(GTK_WIDGET(gwin));
+   S_LoadWinPosition(gwin,"texpick_groups");
+}
+
+
 int S_TexturePicker(char *dest,const char *begin)
 {
    GtkWindow *win;
@@ -712,6 +823,11 @@ GDK_GL_NONE
    gtk_box_pack_start(bb,w,0,0,2);
    gtk_widget_show(w);
 
+   w=gtk_button_new_with_label("Groups");
+   gtk_signal_connect(GTK_OBJECT(w),"clicked",GTK_SIGNAL_FUNC(t_click_groups),NULL);
+   gtk_box_pack_start(bb,w,0,0,2);
+   gtk_widget_show(w);
+
    if (S_tex_use_cache)
    {
       w=gtk_check_button_new_with_label("Cache only");
@@ -733,6 +849,15 @@ GDK_GL_NONE
    
    add_mode=0;
 
+   if (sel_num_groups!=num_tex_category+1)
+   {
+      sel_num_groups=num_tex_category+1;
+      sel_groups=Q_realloc(sel_groups,sel_num_groups);
+      if (!sel_groups)
+         S_Abort("Texture picker","Out of memory!");
+      memset(sel_groups,0,sel_num_groups);
+   }
+   
    GetTexList();
    scroll_x=scroll_y=0;
    t_x=t_y=-1;
@@ -760,7 +885,7 @@ GDK_GL_NONE
    }
    else
       sel=NULL;
-      
+
    draw();
          
    status=0;
