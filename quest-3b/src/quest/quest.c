@@ -139,7 +139,7 @@ static arg_t args[]=
 {
 {"help"     ,"h" ,"Get help on arguments" ,P_0   ,ACT_CALL  ,{f:ARG_Help}},
 
-{0          ,   0,                       0,     0,         0,{0}}
+{0}
 };
 #define NUM_ARGS ((int)(sizeof(args)/sizeof(args[0])-1))
 

@@ -98,7 +98,7 @@ void *Q_malloc(int size)
 }
 
 void *Q_realloc(void *temp, int size)
-{
+{ /* TODO: check for NULL and free returning NULL to catch errors */
 #ifdef TRACK_MEM_USED
    int oldsize=0;
 
@@ -124,7 +124,7 @@ void *Q_realloc(void *temp, int size)
    }
 #endif
 
-   temp = (void *)realloc(temp,size);
+	temp = (void *)realloc(temp,size);
 #endif
 
 #ifdef TRACK_MEM_USED

@@ -119,7 +119,7 @@ static void fill_list(void)
 			cm_list,
 			gtk_clist_append(cm_list,strs),
 			c);
-	}
+	} /* TODO */
 	gtk_clist_sort(cm_list);
 	gtk_clist_select_row(cm_list,0,0);
 }
