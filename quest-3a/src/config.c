@@ -44,12 +44,12 @@ config_var_t *Cfg_DefVar(const char *name,const char *value,const char *desc)
    config_var_t *c;
 
    c=Cfg_GetVar(name);
-   if (!c->desc)
+   if (!c->desc && desc)
    {
       c->desc=strdup(desc);
       if (!c->desc) S_Abort("Cfg_DefVar","Out of memory!");
    }
-   if (!c->s)
+   if (!c->s && value)
       Cfg_SetStr(c,value);
    return c;
 }
@@ -106,13 +106,22 @@ void Cfg_SetStr(config_var_t *c,const char *str)
    char *e;
 
    if (c->s) free(c->s);
-   c->s=strdup(str);
-   if (!c->s) S_Abort("Cfg_SetFloat","Out of memory!");
+   if (str)
+   {
+      c->s=strdup(str);
+      if (!c->s) S_Abort("Cfg_SetStr","Out of memory!");
    
-   c->f=strtod(str,&e);
-   if (*e) c->f=0;
-   c->i=strtol(str,&e,0);
-   if (*e) c->i=0;
+      c->f=strtod(str,&e);
+      if (*e) c->f=0;
+      c->i=strtol(str,&e,0);
+      if (*e) c->i=0;
+   }
+   else
+   {
+      c->s=NULL;
+      c->f=0;
+      c->i=0;
+   }
 }
 
 
@@ -188,7 +197,7 @@ void Config_Save(const char *fname)
       if ((*c)->desc)
          fprintf(f,"/* %s */\n",(*c)->desc);
       fprintf(f,"%s = \"%s\";\n",
-         (*c)->name,(*c)->s);
+         (*c)->name,(*c)->s?(*c)->s:"");
    }
 
    fclose(f);
