@@ -26,6 +26,7 @@ static void C_pick(void)
    Cfg_SetStr(cv_texture_current,buf);
 
    SetTextureSel(&M.sel,buf);
+   Cmd_SetRedraw(2);
    S_NewMessage("Applied texture '%s' to selection.",buf);
 }
 
@@ -33,6 +34,7 @@ static void C_pick(void)
 static void C_apply(void)
 {
    SetTextureSel(&M.sel,cv_texture_current->s);
+   Cmd_SetRedraw(2);
    S_NewMessage("Applied texture '%s' to selection.",cv_texture_current->s);
 }
 
