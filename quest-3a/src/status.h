@@ -22,6 +22,9 @@ extern struct config_var_s
    
    ;
 
+extern int
+   c_texture_locking;
+
 void Status_Init(void);
    
 #endif

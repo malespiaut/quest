@@ -33,6 +33,10 @@ config_var_t
    ;
 
 
+int
+   c_texture_locking;
+   
+
 void Status_Init(void)
 {
    cv_debug=Cfg_DefVar("debug","0","Activate debug mode.");
@@ -52,5 +56,7 @@ void Status_Init(void)
    cv_texture_align_shifty=Cfg_DefVar("texture.align.shifty","0","Default alignment properties.");
    cv_texture_align_scalex=Cfg_DefVar("texture.align.scalex","1","Default alignment properties.");
    cv_texture_align_scaley=Cfg_DefVar("texture.align.scaley","1","Default alignment properties.");
+
+   c_texture_locking=0;
 }
 
