@@ -15,7 +15,9 @@
 #include "entclass.h"
 #include "game.h"
 #include "geom.h"
+#include "hook.h"
 #include "quest.h"
+#include "s_texture.h"
 #include "status.h"
 
 
@@ -201,8 +203,11 @@ void Map_Unload(void)
    entity_t *e,*en;
    group_t  *g,*gn;
 
+   Hook_Call(hk_map_unload,NULL);
+
+   Undo_SetClear();
+
    ClearSelAll();
-   if (M.undo) Undo_Clear();
 
    S_R_Map_Free();
 
@@ -240,11 +245,15 @@ void Map_Unload(void)
    M.mapfilename[0]=0;
    S_SetMapName(NULL);
 
+   S_T_ClearCache();
+
    M.valid=0;
 }
 
 void Map_New(void)
 {
+   Undo_SetClear();
+   
    Map_Unload();
 
    M.mapfilename[0]=0;
@@ -258,11 +267,13 @@ void Map_New(void)
    M.WorldSpawn=M.EntityHead->uid=GetEntityUID();
    M.EntityHead->real = 1;
 
-   Undo_Clear();
    M.modified=0;
    S_SetMapName(NULL);
    M.valid=1;
    InitViewports();
+   
+   Hook_Call(hk_map_new,NULL);
+   
    Map_Update();
 }
 
@@ -293,14 +304,34 @@ void Map_SetName(const char *name)
 }
 
 
+static void map_backup(const char *name)
+{ /* TODO: write plugin that uses rcs to keep backups of a map */
+   char *b,*c;
+   char backupname[MAX_PATH];
+
+   strcpy(backupname,name);
+   c=NULL;
+   for (b=backupname;*b;b++)
+   {
+      if (*b=='.') c=b;
+      if (*b=='/' || *b=='\\') c=NULL;
+   }
+   if (c) *c=0;
+   strcat(backupname,".bak");
+   rename(name,backupname);
+}
+
 int Map_Save(void)
 {
    char name[MAX_PATH];
    
    if (M.mapfilename[0])
    {
+      Hook_Call(hk_map_save,M.mapfilename);
+      map_backup(M.mapfilename);
       if (!G_SaveMap(M.mapfilename))
             return 0;
+      Hook_Call(hk_map_saved,M.mapfilename);
       M.modified=0;
       return 1;
    }
@@ -313,8 +344,11 @@ int Map_Save(void)
          return 0;
 
    Map_SetName(name);
+   Hook_Call(hk_map_save,M.mapfilename);
+   map_backup(M.mapfilename);
    if (!G_SaveMap(M.mapfilename))
       return 0;
+   Hook_Call(hk_map_saved,M.mapfilename);
    M.modified=0;
    return 1;
 }
@@ -332,6 +366,7 @@ int Map_Load(const char *fname)
    M.valid=1;
    Map_SetName(fname);
    Grp_Update();
+   Hook_Call(hk_map_load,NULL);
    Map_Update();
    M.modified=0;
    return 1;

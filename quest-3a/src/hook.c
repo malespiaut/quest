@@ -196,7 +196,12 @@ static void RemoveHooks(struct plugin_s *p)
 hook_t
    *hk_plugin_remove,
    *hk_cmd_start,
-   *hk_cmd_end;
+   *hk_cmd_end,
+   *hk_map_new,
+   *hk_map_unload,
+   *hk_map_load,
+   *hk_map_save,
+   *hk_map_saved;
 
 
 void Hook_Init(void)
@@ -208,6 +213,12 @@ void Hook_Init(void)
    hk_cmd_start=Hook_Define("cmd.start",HOOK_CALL_HANDLE);
    hk_cmd_end=Hook_Define("cmd.end",HOOK_CALL_ALL);
 
+   hk_map_new=Hook_Define("map.new",HOOK_CALL_ALL);
+   hk_map_unload=Hook_Define("map.unload",HOOK_CALL_ALL);
+   hk_map_load=Hook_Define("map.load",HOOK_CALL_ALL);
+   hk_map_save=Hook_Define("map.save",HOOK_CALL_ALL);
+   hk_map_saved=Hook_Define("map.saved",HOOK_CALL_ALL);
+   
    Hook_AddFunc(hk_plugin_remove,
       HOOK_FUNC_VOID,(hook_func_void_t)RemoveHooks,NULL,
       NULL);
