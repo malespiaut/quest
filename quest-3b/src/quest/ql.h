@@ -4,7 +4,8 @@
 #include "qatom.h"
 
 struct config_s;
-struct config_s *config_quest,*config_fe;
+extern struct config_s *config_quest,*config_fe;
+
 
 struct qatom_s QL_Eval(struct qatom_s a);
 

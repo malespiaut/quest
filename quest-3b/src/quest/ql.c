@@ -75,28 +75,13 @@ static qatom_t QL_LoadList(int gf)
 }
 
 
-typedef struct
-{
-	int symbol;
-	qatom_t value;
-} cvar_save_t;
+#include "ql_config.h"
 
-typedef struct config_s
-{
-	const char *name;
-	qatom_t attributes;
-	qatom_t init;
-	int active;
-	cvar_save_t *cvs;
-	int num_cvs;
-	int did_load;
-} config_t;
-
-static config_t **configs;
-static int num_configs;
+config_t **configs;
+int num_configs;
 
 config_t *config_quest,*config_fe;
-static config_t *config_fe_ui;
+config_t *config_fe_ui;
 
 
 static config_t *FindConfig(const char *name)
