@@ -17,7 +17,7 @@
 #include <jpeglib.h>
 
 
-void quake3_load_jpg(const char *name,void *tex,texture_t *t)
+void quake3_load_jpg(const char *name,void *tex,const texture_t *t)
 {
    struct jpeg_decompress_struct cinfo;
    struct jpeg_error_mgr jerr;
@@ -32,8 +32,6 @@ void quake3_load_jpg(const char *name,void *tex,texture_t *t)
    int asx,dsx,dsy;
    int scale;
 
-
-//   printf("Q3_LoadJPG: '%s'  '%s'\n",real->filename,tn->name);
 
    f=fopen(name,"rb");
    if (!f)
@@ -102,6 +100,30 @@ void quake3_load_jpg(const char *name,void *tex,texture_t *t)
 
    Q_free(data);
 
+   fclose(f);
+}
+
+
+void quake3_load_jpg_size(const char *name,void *tex,const texture_t *t)
+{
+   struct jpeg_decompress_struct cinfo;
+   struct jpeg_error_mgr jerr;
+   
+   FILE *f;
+
+   f=fopen(name,"rb");
+   if (!f)
+      return;
+
+   cinfo.err=jpeg_std_error(&jerr);
+   jpeg_create_decompress(&cinfo);
+
+   jpeg_stdio_src(&cinfo,f);
+   jpeg_read_header(&cinfo,TRUE);
+
+   S_T_AddSize(tex,cinfo.image_width,cinfo.image_height);
+
+   jpeg_destroy_decompress(&cinfo);
    fclose(f);
 }
 

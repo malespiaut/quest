@@ -20,6 +20,7 @@
 #include "s_error.h"
 #include "s_message.h"
 #include "s_types.h"
+#include "status.h"
 #include "texcat.h"
 #include "token.h"
 
@@ -147,6 +148,23 @@ static game_reg_t G_Quake3=
 };
 
 
+typedef struct
+{
+   int real; /* 0 if not a shader */
+   int disp_file;
+   int light; /* 0 if no light */
+   int flags;
+#define SHADER_SKY         1
+#define SHADER_LAVA        2
+#define SHADER_WATER       4
+#define SHADER_SLIME       8
+#define SHADER_TRANS      16
+#define SHADER_NODRAW     32
+#define SHADER_NOTSOLID   64
+#define SHADER_FOG       128
+} shader_t;
+
+
 #if TODO
 static void Q3_ModifyFlags(void)
 {
@@ -205,27 +223,20 @@ static int Q3_TexBSPFlags(texdef_t *t)
 
    return i;
 }
+#endif
 
-static void Q3_TextureDesc(char *dest,const texture_t *t)
+static void tex_description(char *dest,const texture_t *t)
 {
    int i;
-   tex_name_t *tn;
-   q3_tn_int_t *sh;
-   
-   for (i=n_tnames,tn=tnames;i;i--,tn++)
-      if (!stricmp(t->name,tn->name))
-         break;
-   if (!tn)
+   shader_t *sh;
+
+   sh=t->g;
+
+   if (!sh->real)
    {
-      sprintf(dest,"unknown");
+      strcpy(dest,"raw image");
       return;
    }
-   if (!tn->x)
-   {
-      sprintf(dest,"raw image");
-      return;
-   }
-   sh=(q3_tn_int_t *)tn->x;
 
    i=sprintf(dest,"shader ");
    
@@ -251,7 +262,6 @@ static void Q3_TextureDesc(char *dest,const texture_t *t)
    if (dest[0])
       dest[strlen(dest)-1]=0;
 }
-#endif
 
 
 typedef struct
@@ -273,7 +283,7 @@ typedef struct
    s_u8 flags  __attribute__ ((packed));
 } tga_header_t __attribute__ ((packed));
 
-static void load_tex_tga(const char *name,void *tex,texture_t *t)
+static void load_tga(const char *name,void *tex,const texture_t *t)
 { /* TODO: scaling could be optimized */
    FILE *f;
    int baseofs;
@@ -453,6 +463,22 @@ static void load_tex_tga(const char *name,void *tex,texture_t *t)
 }
 
 
+static void load_tga_size(const char *name,void *tex,const texture_t *t)
+{
+   FILE *f;
+   tga_header_t h;
+
+   f=fopen(name,"rb");
+   if (!f)
+      return;
+   fread(&h,1,sizeof(tga_header_t),f);
+
+   S_T_AddSize(tex,h.width,h.height);
+
+   fclose(f);
+}
+
+
 static char base_tex_dir[MAX_PATH];
 
 typedef struct
@@ -466,24 +492,7 @@ static tex_file_t *tex_files;
 static int num_tex_files;
 
 
-typedef struct
-{
-   int real; /* 0 if not a shader */
-   int disp_file;
-   int light; /* 0 if no light */
-   int flags;
-#define SHADER_SKY         1
-#define SHADER_LAVA        2
-#define SHADER_WATER       4
-#define SHADER_SLIME       8
-#define SHADER_TRANS      16
-#define SHADER_NODRAW     32
-#define SHADER_NOTSOLID   64
-#define SHADER_FOG       128
-} shader_t;
-
-
-static void load_tex(void *tex,texture_t *t)
+static void load_tex(void *tex,const texture_t *t)
 {
    shader_t *s;
    tex_file_t *tf;
@@ -497,7 +506,7 @@ static void load_tex(void *tex,texture_t *t)
    {
    case 0:
       strcat(name,".tga");
-      load_tex_tga(name,tex,t);
+      load_tga(name,tex,t);
       break;
    case 1:
       strcat(name,".jpg");
@@ -505,6 +514,30 @@ static void load_tex(void *tex,texture_t *t)
       break;
    default:
       S_NewMessage("Can't load '%s'!",t->name);
+      break;
+   }
+}
+
+
+static void load_tex_size(void *tex,const texture_t *t)
+{
+   shader_t *s;
+   tex_file_t *tf;
+   char name[MAX_PATH];
+   
+   s=t->g;
+   tf=&tex_files[s->disp_file];
+   strcpy(name,base_tex_dir);
+   strcat(name,tf->name);
+   switch (tf->type)
+   {
+   case 0:
+      strcat(name,".tga");
+      load_tga_size(name,tex,t);
+      break;
+   case 1:
+      strcat(name,".jpg");
+      quake3_load_jpg_size(name,tex,t);
       break;
    }
 }
@@ -614,6 +647,9 @@ static int LookupFile(char *name)
 }
 
 
+static tex_category_t *tc_shaders,*tc_nshaders;
+
+
 static void LoadShaderFile(const char *fname)
 {
    char name[256];
@@ -625,6 +661,8 @@ static void LoadShaderFile(const char *fname)
 
    shader_t sh;
    shader_t *shader;
+
+   texture_t *tex;
    
 
    if (!TokenFile(fname,TOKEN_C|TOKEN_ALLNAME,NULL))
@@ -720,9 +758,9 @@ static void LoadShaderFile(const char *fname)
          {
             TokenGet(1,-1);
             if (token[0]!='$')
-            {
+            { /* TODO: discard shaders with missing textures? */
                i=LookupFile(token);
-               if (i!=-1 && disp_i<0)
+               if (i!=-1 && disp_i<=0)
                {
                   disp_i=0;
                   disp_file=i;
@@ -756,9 +794,10 @@ static void LoadShaderFile(const char *fname)
       *shader=sh;
 
       if (!strnicmp(name,"textures/",9))
-         S_T_AddTexture(&name[9],-1,-1,shader);
-      else
-         S_T_AddTexture(name,-1,-1,shader);
+         strcpy(name,&name[9]);
+      tex=S_T_GetTexture(S_T_AddTexture(name,-1,-1,shader));
+      if (tex)
+         TC_AddName(tc_shaders,tex->name);
    }
 
    TokenDone();
@@ -800,6 +839,9 @@ void count_texel(int x,int y)
 #endif
 
 
+static tex_funcs_t quake3_tex={load_tex,load_tex_size,tex_description};
+
+
 #include "plugin.h"
 
 PLUGIN_HEAD
@@ -811,8 +853,6 @@ static plugin_t plugin=
 
 static int Init(void)
 {
-   printf("quake3.Init()\n");
-   
    cv_texture_path=Cfg_DefVar("quake3.texture_path","/mnt/msdos_c/quake3/quest/textures/","Texture path.");
    cv_shader_path=Cfg_DefVar("quake3.shader_path","/mnt/msdos_c/quake3/quest/scripts/*.shader","Texture path.");
    cv_entity_path=Cfg_DefVar("quake3.entity_path","games/quake3/es/*","Path to the entity set.");
@@ -843,27 +883,38 @@ static int Init(void)
    qmap_loadtexinfo=Q3_LoadTexInfo;
    qmap_savetexinfo=Q3_SaveTexInfo;
 
-   printf("Find textures\n");
+   S_NewMessage("quake3: Finding textures.");
    strcpy(base_tex_dir,cv_texture_path->s);
    AddDir_r(base_tex_dir);
    qsort(tex_files,num_tex_files,sizeof(tex_file_t),tex_file_cmp);
 
-   S_T_Init(1,load_tex);
+   S_T_Init(1,&quake3_tex);
 
-   printf("Load shaders\n");
+   TC_Init();
+   TC_Load("games/quake3/texcat.txt");
+   tc_shaders=TC_New("| Shaders",TC_DONT_FREE_NAMES);
+   tc_nshaders=TC_New("| Raw images",TC_DONT_FREE_NAMES);
+   /* TODO: create categories based on directories */
+   
+   S_NewMessage("quake3: Loading shaders");
    LoadShaders();
 
-   printf("Creating shaders\n");
+   S_NewMessage("quake3: Creating shaders");
    {
       int i;
       shader_t *sh;
-      
+      texture_t *tex;
+
       for (i=0;i<num_tex_files;i++)
       {
       /* TODO: filter away uninteresting raw images here someway */
          if (S_T_LoadCheck(tex_files[i].name))
             continue;
-         if (!strncmp(&tex_files[i].name[strlen(tex_files[i].name)-5],"blend",5))
+         if (strlen(tex_files[i].name)>5 &&
+             !strncmp(&tex_files[i].name[strlen(tex_files[i].name)-5],"blend",5))
+            continue;
+         if (strlen(tex_files[i].name)>4 &&
+             !strncmp(&tex_files[i].name[strlen(tex_files[i].name)-4],"glow",4))
             continue;
 
          sh=Q_malloc(sizeof(shader_t));
@@ -871,13 +922,17 @@ static int Init(void)
          memset(sh,0,sizeof(shader_t));
          sh->real=0;
          sh->disp_file=i;
-         S_T_AddTexture(tex_files[i].name,-1,-1,sh);
+         tex=S_T_GetTexture(S_T_AddTexture(tex_files[i].name,-1,-1,sh));
+
+         if (tex)
+         {
+            if (tex_files[i].used)
+               TC_AddName(tc_nshaders,tex->name);
+            else
+               TC_AddName(tc_shaders,tex->name);
+         }
       }
    }
-
-   TC_Init();
-   TC_Load("games/quake3/texcat.txt");
-   /* TODO: create categories based on directories */
 
    return 1;
 }
@@ -888,8 +943,8 @@ static int Done(void)
       return 0;
    Map_Unload();
    G_Unload();
-   S_T_Clear();
    TC_Done();
+   S_T_Clear();
    Map_New();
    return 1;
 }
