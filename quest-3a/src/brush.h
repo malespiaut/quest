@@ -163,5 +163,11 @@ int B_Size(const brush_t *b);
 
 void B_Update(brush_t *b);
 
+
+/* Duplicates everything */
+face_t *F_Copy(face_t *dst,const face_t *src);
+/* Everything except vertices */
+face_t *F_CopyP(face_t *dst,const face_t *src);
+
 #endif
 

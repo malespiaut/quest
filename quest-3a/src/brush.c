@@ -342,3 +342,51 @@ void B_Update(brush_t *b)
    S_R_BrushUpdate(b);
 }
 
+
+face_t *F_Copy(face_t *dst,const face_t *src)
+{
+   if (!dst)
+   {
+      dst=Q_malloc(sizeof(face_t));
+      if (!dst) return NULL;
+   }
+
+   *dst=*src;
+   
+   dst->verts=Q_malloc(sizeof(int)*src->num_verts);
+   if (!dst->verts) return NULL;
+   memcpy(dst->verts,src->verts,sizeof(int)*src->num_verts);
+
+   dst->tex.g=NULL;
+   if (!G_Texdef_Copy(&dst->tex,&src->tex))
+      return NULL;
+
+   dst->texv=NULL;
+   dst->r=NULL;
+   
+   return dst;
+}
+
+face_t *F_CopyP(face_t *dst,const face_t *src)
+{
+   if (!dst)
+   {
+      dst=Q_malloc(sizeof(face_t));
+      if (!dst) return NULL;
+   }
+
+   *dst=*src;
+
+   dst->verts=NULL;
+   dst->num_verts=0;
+
+   dst->tex.g=NULL;
+   if (!G_Texdef_Copy(&dst->tex,&src->tex))
+      return NULL;
+
+   dst->texv=NULL;
+   dst->r=NULL;
+   
+   return dst;
+}
+
