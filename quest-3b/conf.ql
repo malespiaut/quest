@@ -118,7 +118,7 @@ Interfaces with Quest v3.0:
 	(plugin.load basic camera brush.create edit.misc edit.select edit.move
 		edit.clipboard render.flags.cmds edit.trans edit.texture.set
 		entity.basic csg.intersect csg.join csg.rmhl csg.subtract
-		csg.weld)
+		csg.weld texture.move)
 
 	(set menu_file (menu.add nil "_File"))
 	(set menu_edit (menu.add nil "_Edit"))
@@ -273,6 +273,15 @@ Interfaces with Quest v3.0:
 	(bind (lambda () (edit.move DIR_RIGHT)) "shift+right")
 	(bind (lambda () (edit.move DIR_FORWARD)) "shift+page-up")
 	(bind (lambda () (edit.move DIR_BACKWARD)) "shift+page-down")
+	
+	(bind (lambda () (texture.move DIR_LEFT)) "control+left")
+	(bind (lambda () (texture.move DIR_RIGHT)) "control+right")
+	(bind (lambda () (texture.move DIR_UP)) "control+up")
+	(bind (lambda () (texture.move DIR_DOWN)) "control+down")
+	(bind (lambda () (texture.scale DIR_LEFT)) "control+shift+left")
+	(bind (lambda () (texture.scale DIR_RIGHT)) "control+shift+right")
+	(bind (lambda () (texture.scale DIR_UP)) "control+shift+up")
+	(bind (lambda () (texture.scale DIR_DOWN)) "control+shift+down")
 
 	(menu nil)
 
