@@ -21,6 +21,8 @@
 #include "quest/fe/input.h"
 #include "quest/fe/message.h"
 
+#include "quest/error.h"
+
 
 /* TODO: think of some better way to do this */
 #define ARG_UNUSED(x) x __attribute__ ((unused))
@@ -195,7 +197,7 @@ void S_I_Setup(s_event_t *e,int pflags,const char *msg)
    if (flags&S_I_MOTION)
       gtk_signal_connect(GTK_OBJECT(S_cur_gvport->win),"motion_notify_event",GTK_SIGNAL_FUNC(si_event),NULL);
    if (flags&S_I_KEY)
-      abort(); /* TODO */
+      ASSERT(1); /* TODO */
    
    gdk_pointer_grab(GTK_WIDGET(S_cur_gvport->win)->window,TRUE,
       GDK_BUTTON_RELEASE_MASK|GDK_BUTTON_PRESS_MASK|
