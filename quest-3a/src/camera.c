@@ -272,7 +272,8 @@ static void FindStartPos(void)
    s_ang.x=90;
    s_ang.y=0;
    s_ang.z=90;
-   for (e=M.VEntityHead;e;e=e->VNext)
+   s_pos.x=s_pos.y=s_pos.z=0;
+   for (e=M.EntityHead;e;e=e->Next)
    {
       if (!(c=GetKeyValue(e,"classname"))) continue;
       if (strcmp(c,"info_player_start")) continue;
@@ -281,7 +282,6 @@ static void FindStartPos(void)
       if ((c=GetKeyValue(e,"angle")))
       {
          sscanf(c,"%f",&ang);
-         printf("ang=%g\n",ang);
          s_ang.x=90;
          s_ang.y=0;
          s_ang.z=90-ang;
