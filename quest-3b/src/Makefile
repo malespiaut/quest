@@ -1,6 +1,9 @@
+TARGETS = quest-gtk
+# quest-text
 
-all: all_targets
+all: $(TARGETS)
 .PHONY: all
+
 
 include Config.mk
 
@@ -14,8 +17,7 @@ QUEST_SOURCES := \
 	texcat.c texdef.c texlock.c token.c trace.c transform.c uid.c undo.c
 
 CMD_SOURCES := \
-	basic.c cam.c cbrush.c
-#edit/misc.c
+	basic.c cam.c cbrush.c edit/misc.c edit/select.c
 
 QUEST_B := $(addprefix quest/,$(basename $(QUEST_SOURCES)))
 QUEST_OBJECTS := $(addsuffix $(Q_O_SUFFIX), $(QUEST_B))
@@ -105,12 +107,6 @@ $(FE_GTK_OBJECTS): %.o : %.c
 
 quest-gtk: $(QUEST_LIB) $(CMD_LIB) $(FE_GTK_OBJECTS) $(FE_COMMON_OBJECTS)
 	$(CC) -o $@ $^ -lgtkgl -lGL -lGLU `gtk-config --libs` -lm
-
-
-TARGETS = quest-text quest-gtk
-
-all_targets: $(TARGETS)
-.PHONY: all_targest
 
 
 DEP_DIRS := $(sort $(dir $(DEPS)))

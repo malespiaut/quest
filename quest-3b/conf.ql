@@ -114,7 +114,7 @@ Interfaces with Quest v3.0:
 		(provides ui)
 	)
 
-	(plugin.load basic camera brush.create)
+	(plugin.load basic camera brush.create edit.misc edit.select)
 
 	(set menu_file (menu.add nil "_File"))
 	(set menu_edit (menu.add nil "_Edit"))
@@ -226,6 +226,23 @@ Interfaces with Quest v3.0:
 	(bind camera.reset "control+alt+c" (menu "_Reset"))
 	(menu.set nil)
 	
+	(menu.set menu_edit)
+	(bind edit.delete "delete" (menu "_Delete"))
+	(bind edit.grid_inc "plus")
+	(bind edit.grid_dec "minus")
+	(menu nil)
+	(bind edit.toggle_texlock (menu "Toggle texture-_locking"))
+	
+	(bind edit.select.all "control+a")
+	(bind edit.select.control "control+mouse-left")
+	(bind edit.select.shift "shift+mouse-left")
+	(bind edit.select.clear "q" (menu "_Clear selection"))
+	(bind edit.select.face_next "control+plus")
+	(bind edit.select.face_prev "control+minus")
+	
+	(menu.set nil)
+	
+/* for testing error handling */
 	(bind (lambda () (camera.move 7)) "alt+e")
 )
 
