@@ -21,7 +21,11 @@
 #include "s_message.h"
 
 
-static int selection_window_event(GtkWidget *w,GdkEventButton *e,gpointer data)
+/* TODO: think of some better way to do this */
+#define ARG_UNUSED(x) x __attribute__ ((unused))
+
+
+static int selection_window_event(ARG_UNUSED(GtkWidget *w),ARG_UNUSED(GdkEventButton *e),ARG_UNUSED(gpointer data))
 {
    gtk_main_quit();
    return 1;
@@ -32,7 +36,7 @@ static int cur_sx,cur_sy,cur_ex,cur_ey;
 
 void S_SelectionWindow_DrawBox(int x0,int y0,int x1,int y1);
 
-static int selection_window_mevent(GtkWidget *w,GdkEventMotion *e,gpointer data)
+static int selection_window_mevent(ARG_UNUSED(GtkWidget *w),GdkEventMotion *e,ARG_UNUSED(gpointer data))
 {
    int x,y;
    GdkModifierType s;
@@ -120,7 +124,7 @@ static int oldx,oldy;
 static int flags;
 static s_event_t *se;
 
-static int si_event(GtkWidget *w,GdkEvent *event,gpointer data)
+static int si_event(ARG_UNUSED(GtkWidget *w),GdkEvent *event,ARG_UNUSED(gpointer data))
 {
    GdkModifierType s;
    int x,y;
