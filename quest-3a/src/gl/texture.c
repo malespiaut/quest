@@ -17,7 +17,7 @@
 #include "s_error.h"
 
 
-static void (*demand_func)(void *,texture_t *);
+static tex_funcs_t *tf;
 
 
 static gl_texture_t **tex;
@@ -44,10 +44,20 @@ int S_GL_WantLoad(gl_texture_t *t,int level)
    if (t->load==-1)
       return 0;
 
-   if (!demand_func)
+   if (!tf)
       return 0;
 
-   demand_func(t,&t->tex);
+   if (level==1 && tf->load_size)
+   {
+      tf->load_size(t,&t->tex);
+      if (t->load==1)
+         return 1;
+   }
+
+   if (!tf->load)
+      return 0;
+
+   tf->load(t,&t->tex);
    if (t->load<level)
    {
       t->load=-1;
@@ -161,6 +171,17 @@ int S_T_LoadCheck(const char *name)
 }
 
 
+void S_T_GetDescription(char *dst,const texture_t *t)
+{
+   if (!tf->tex_desc)
+   {
+      *dst=0;
+      return;
+   }
+   tf->tex_desc(dst,t);
+}
+
+
 int S_T_Cache(const char *name)
 {
    gl_texture_t *t;
@@ -184,17 +205,18 @@ int S_T_Uncache(const char *name)
 }
 
 
-void S_T_Init(int cache,void (*df)(void *,texture_t *))
+void S_T_Init(int cache,tex_funcs_t *ptf)
 {
    S_tex_use_cache=cache;
    S_T_Clear();
    memset(palette,0,sizeof(palette));
-   demand_func=df;
+   tf=ptf;
 }
 
 void S_T_Clear(void)
 {
    int i;
+   tf=NULL;
    for (i=0;i<num_tex;i++)
    {
       if (tex[i]->load==2)
@@ -245,6 +267,13 @@ void S_T_SetPalette(unsigned char *pal)
 }
 
 
+texture_t *S_T_GetTexture(void *tex)
+{
+   gl_texture_t *t=tex;
+   return &t->tex;
+}
+
+
 void *S_T_AddTexture(const char *name,int width,int height,void *g)
 {
    gl_texture_t *t;
@@ -272,6 +301,18 @@ void *S_T_AddTexture(const char *name,int width,int height,void *g)
    return InsertTexture(name,t);
 }
 
+
+int S_T_AddSize(void *tex,int width,int height)
+{
+   gl_texture_t *t=tex;
+
+   if (t->load>=1) return 0;
+   if (width==-1) return 0;
+   t->tex.width=width;
+   t->tex.height=height;
+   t->load=1;
+   return 1;
+}
 
 int S_T_AddData8(void *tex,int width,int height,int data_x,int data_y,unsigned char *data,unsigned char *ppal)
 {
