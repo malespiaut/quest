@@ -17,7 +17,8 @@ QUEST_SOURCES := \
 	texcat.c texdef.c texlock.c token.c trace.c transform.c uid.c undo.c
 
 CMD_SOURCES := \
-	basic.c cam.c cbrush.c edit/misc.c edit/select.c
+	basic.c cam.c cbrush.c edit/misc.c edit/select.c edit/move.c \
+	edit/clipboard.c rflags.c trans.c
 
 QUEST_B := $(addprefix quest/,$(basename $(QUEST_SOURCES)))
 QUEST_OBJECTS := $(addsuffix $(Q_O_SUFFIX), $(QUEST_B))

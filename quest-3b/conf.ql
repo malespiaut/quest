@@ -114,18 +114,19 @@ Interfaces with Quest v3.0:
 		(provides ui)
 	)
 
-	(plugin.load basic camera brush.create edit.misc edit.select)
+	(plugin.load basic camera brush.create edit.misc edit.select edit.move 
+		edit.clipboard render.flags.cmds edit.trans)
 
 	(set menu_file (menu.add nil "_File"))
 	(set menu_edit (menu.add nil "_Edit"))
-	(set menu_camera (menu.add nil "_Camera"))
 	(set menu_brush (menu.add nil "_Brush"))
 	(set menu_csg (menu.add menu_brush "_CSG"))
 	(set menu_face (menu.add nil "_Face"))
 	(set menu_entity (menu.add nil "E_ntity"))
 	(set menu_group (menu.add nil "_Group"))
-	(set menu_misc (menu.add nil "_Misc"))
+	(set menu_camera (menu.add nil "_Camera"))
 	(set menu_view (menu.add nil "_View"))
+	(set menu_misc (menu.add nil "_Misc"))
 	(set menu_plugins (menu.add nil "_Plugins"))
 	(set menu_help (menu.add nil "_Help"))
 
@@ -209,7 +210,7 @@ Interfaces with Quest v3.0:
 	(bind (lambda () (camera.move DIR_DOWN)) "down")
 	(bind (lambda () (camera.move DIR_FORWARD)) "a")
 	(bind (lambda () (camera.move DIR_BACKWARD)) "z")
-	
+
 	(bind (lambda () (camera.rotate DIR_LEFT)) "alt+left")
 	(bind (lambda () (camera.rotate DIR_RIGHT)) "alt+right")
 	(bind (lambda () (camera.rotate DIR_UP)) "alt+up")
@@ -225,23 +226,44 @@ Interfaces with Quest v3.0:
 	(bind camera.zoom_to "f2" (menu "Zoom _to"))
 	(bind camera.reset "control+alt+c" (menu "_Reset"))
 	(menu.set nil)
-	
+
 	(menu.set menu_edit)
-	(bind edit.delete "delete" (menu "_Delete"))
-	(bind edit.grid_inc "plus")
-	(bind edit.grid_dec "minus")
-	(menu nil)
-	(bind edit.toggle_texlock (menu "Toggle texture-_locking"))
-	
+
 	(bind edit.select.all "control+a")
 	(bind edit.select.control "control+mouse-left")
 	(bind edit.select.shift "shift+mouse-left")
-	(bind edit.select.clear "q" (menu "_Clear selection"))
 	(bind edit.select.face_next "control+plus")
 	(bind edit.select.face_prev "control+minus")
-	
+
+	(bind edit.delete "delete" (menu "_Delete"))
+	(bind edit.copy "control+c" (menu "_Copy"))
+	(bind edit.paste "control+v" (menu "_Paste"))
+	(menu nil)
+	(bind edit.select.clear "q" (menu "_Clear selection"))
+
+	(bind edit.toggle_texlock (menu "Toggle texture-_locking"))
+	(bind edit.grid_inc "plus" (menu "_Inc grid size"))
+	(bind edit.grid_dec "minus" (menu "_Dec grid size"))
+
+	(bind (lambda () (edit.move DIR_UP)) "shift+up")
+	(bind (lambda () (edit.move DIR_DOWN)) "shift+down")
+	(bind (lambda () (edit.move DIR_LEFT)) "shift+left")
+	(bind (lambda () (edit.move DIR_RIGHT)) "shift+right")
+	(bind (lambda () (edit.move DIR_FORWARD)) "shift+page-up")
+	(bind (lambda () (edit.move DIR_BACKWARD)) "shift+page-down")
+
+	(menu nil)
+
+	(bind edit.trans.scale "control+g" (menu "_Scale"))
+	(bind edit.trans.rotate "control+r" (menu "_Rotate"))
+	(bind edit.trans.mirror "control+m" (menu "_Mirror"))
+
 	(menu.set nil)
-	
+
+	(menu.set menu_view)
+	(bind render.flags.change "control+alt+r" (menu "_Display"))
+	(menu.set nil)
+
 /* for testing error handling */
 	(bind (lambda () (camera.move 7)) "alt+e")
 )
