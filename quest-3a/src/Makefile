@@ -1,38 +1,42 @@
-all:: ../quest-gtk
+all:: ../quest
 
-CFLAGS = -g -Wall -O2 `gtk-config --cflags` -I./ -D_UNIX
+CFLAGS = -g -Wall -O2 `gtk-config --cflags` -I`pwd` -D_UNIX
 
 ALL_OBJECTS= \
 	brush.o \
 	camera.o \
 	cmds.o \
+	config.o \
 	edbrush.o \
 	edit.o \
 	edprim.o \
+	edsel.o \
 	entity.o \
 	game.o \
 	geom.o \
 	map.o \
+	matrix.o \
 	memory.o \
 	group.o \
 	plugin.o \
 	quest.o \
 	s_input.o \
+	sel.o \
 	status.o \
-	uid.o \
-	edsel.o \
-	undo.o \
-	config.o \
-	token.o \
 	texalign.o \
 	texdef.o \
+	token.o \
 	trace.o \
+	transform.o \
+	uid.o \
+	undo.o \
 	\
 	cmd/basic.o \
 	cmd/cam.o \
 	cmd/cbrush.o \
 	cmd/rflags.o \
 	cmd/modes.o \
+	cmd/trans.o \
 	\
 	cmd/edit/clipboard.o \
 	cmd/edit/misc.o \
@@ -52,6 +56,7 @@ ALL_OBJECTS= \
 	gtk/g_sys.o \
 	gtk/g_toolbar.o \
 	gtk/g_popup.o \
+	gtk/unixext.o \
 	\
 	gtk/gl/g_int.o \
 	gtk/gl/g_3d.o \
@@ -60,8 +65,8 @@ ALL_OBJECTS= \
 	gl/texture.o
 
 
-../quest-gtk: $(ALL_OBJECTS)
-	$(CC) $(ALL_OBJECTS) -o ../quest-gtk `gtk-config --cflags --libs` -lgtkgl -lGL -lGLU -lm
+../quest: $(ALL_OBJECTS)
+	$(CC) $(ALL_OBJECTS) -o ../quest `gtk-config --cflags --libs` -lgtkgl -lGL -lGLU -lm
 
 clean:: Makefile
-	rm -f $(ALL_OBJECTS) ../quest-gtk
+	rm -f $(ALL_OBJECTS) ../quest *.o */*.o */*/*.o
