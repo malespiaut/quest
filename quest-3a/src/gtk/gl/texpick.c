@@ -497,7 +497,12 @@ static gint t_expose(ARG_UNUSED(GtkWidget *w),ARG_UNUSED(GdkEventExpose *e),ARG_
 }
 
 
-static int t_motion(ARG_UNUSED(GtkWidget *w),GdkEventMotion *e,GtkLabel *l)
+static GtkEntry *tn;
+static int status;
+static GtkLabel *label_name,*label_desc;
+
+
+static int t_motion(ARG_UNUSED(GtkWidget *w),GdkEventMotion *e)
 {
    GdkModifierType s;
    int x,y;
@@ -528,24 +533,23 @@ static int oldx,oldy;
       p=FindPT(x+scroll_x,y+scroll_y);
       if (p)
       {
-         char buf[256]; /* TODO: texture descriptions */
+         char buf[256];
          snprintf(buf,sizeof(buf),"%3ix%3i  %s",
             p->t->tex.width,p->t->tex.height,
             p->t->tex.name);
-         gtk_label_set_text(l,buf);
+         gtk_label_set_text(label_name,buf);
+         S_T_GetDescription(buf,&p->t->tex);
+         gtk_label_set_text(label_desc,buf);
       }
       else
       {
-         gtk_label_set_text(l,NULL);
+         gtk_label_set_text(label_name,NULL);
+         gtk_label_set_text(label_desc,NULL);
       }
    }
    
    return 0;
 }
-
-
-static GtkEntry *tn;
-static int status;
 
 static gint t_delete(ARG_UNUSED(GtkWidget *w),ARG_UNUSED(GdkEvent *e),ARG_UNUSED(gpointer data))
 {
@@ -744,7 +748,7 @@ int S_TexturePicker(char *dest,const char *begin)
    gtk_container_set_border_width(GTK_CONTAINER(win),4);
    gtk_signal_connect(GTK_OBJECT(win),"delete_event",GTK_SIGNAL_FUNC(t_delete),NULL);
 
-   tb=GTK_TABLE(gtk_table_new(6,1,FALSE));
+   tb=GTK_TABLE(gtk_table_new(7,1,FALSE));
    gtk_container_add(GTK_CONTAINER(win),GTK_WIDGET(tb));
 
    {
@@ -773,11 +777,14 @@ GDK_GL_NONE
       GDK_EXPOSURE_MASK|
       GDK_POINTER_MOTION_MASK|GDK_POINTER_MOTION_HINT_MASK);
       
-   w=gtk_label_new(NULL);
-   gtk_misc_set_alignment(GTK_MISC(w),0.0,0.5);
+   label_name=GTK_LABEL(gtk_label_new(NULL));
+   gtk_misc_set_alignment(GTK_MISC(label_name),0.0,0.5);
+   
+   label_desc=GTK_LABEL(gtk_label_new(NULL));
+   gtk_misc_set_alignment(GTK_MISC(label_desc),0.0,0.5);
    
    gtk_signal_connect(GTK_OBJECT(gla),"button_press_event",GTK_SIGNAL_FUNC(t_mouse),NULL);
-   gtk_signal_connect(GTK_OBJECT(gla),"motion_notify_event",GTK_SIGNAL_FUNC(t_motion),w);
+   gtk_signal_connect(GTK_OBJECT(gla),"motion_notify_event",GTK_SIGNAL_FUNC(t_motion),NULL);
 
    gtk_signal_connect(GTK_OBJECT(gla),"configure_event",GTK_SIGNAL_FUNC(t_configure),NULL);
    gtk_signal_connect(GTK_OBJECT(gla),"expose_event",GTK_SIGNAL_FUNC(t_expose),NULL);
@@ -788,31 +795,34 @@ GDK_GL_NONE
       2,2);
 
 
-   gtk_table_attach(tb,w,0,1,1,2,GTK_FILL|GTK_SHRINK|GTK_EXPAND,0,2,2);
-   gtk_widget_show(w);
+   gtk_table_attach(tb,GTK_WIDGET(label_name),0,1,1,2,GTK_FILL|GTK_SHRINK|GTK_EXPAND,0,2,2);
+   gtk_widget_show(GTK_WIDGET(label_name));
+   
+   gtk_table_attach(tb,GTK_WIDGET(label_desc),0,1,2,3,GTK_FILL|GTK_SHRINK|GTK_EXPAND,0,2,2);
+   gtk_widget_show(GTK_WIDGET(label_desc));
 
    w=gtk_hseparator_new();
-   gtk_table_attach(tb,w,0,1,2,3,GTK_FILL|GTK_SHRINK|GTK_EXPAND,0,2,2);
+   gtk_table_attach(tb,w,0,1,3,4,GTK_FILL|GTK_SHRINK|GTK_EXPAND,0,2,2);
    gtk_widget_show(w);
 
    w=gtk_label_new("Texture name:");
    gtk_misc_set_alignment(GTK_MISC(w),0.0,0.5);
-   gtk_table_attach(tb,w,0,1,3,4,GTK_FILL|GTK_SHRINK|GTK_EXPAND,0,2,2);
+   gtk_table_attach(tb,w,0,1,4,5,GTK_FILL|GTK_SHRINK|GTK_EXPAND,0,2,2);
    gtk_widget_show(w);
    
    tn=GTK_ENTRY(gtk_entry_new());
    gtk_entry_set_text(tn,begin?begin:"");
    gtk_signal_connect(GTK_OBJECT(tn),"activate",GTK_SIGNAL_FUNC(tn_act),tb);
    gtk_signal_connect(GTK_OBJECT(tn),"changed",GTK_SIGNAL_FUNC(tn_ch),NULL);
-   gtk_table_attach(tb,GTK_WIDGET(tn),0,1,4,5,GTK_FILL|GTK_SHRINK|GTK_EXPAND,0,2,2);
+   gtk_table_attach(tb,GTK_WIDGET(tn),0,1,5,6,GTK_FILL|GTK_SHRINK|GTK_EXPAND,0,2,2);
    gtk_widget_show(GTK_WIDGET(tn));
 
    w=gtk_hseparator_new();
-   gtk_table_attach(tb,w,0,1,5,6,GTK_FILL|GTK_SHRINK|GTK_EXPAND,0,2,2);
+   gtk_table_attach(tb,w,0,1,6,7,GTK_FILL|GTK_SHRINK|GTK_EXPAND,0,2,2);
    gtk_widget_show(w);
 
    bb=GTK_BOX(gtk_hbox_new(FALSE,4));
-   gtk_table_attach(tb,GTK_WIDGET(bb),0,1,6,7,GTK_FILL|GTK_SHRINK|GTK_EXPAND,0,2,2);
+   gtk_table_attach(tb,GTK_WIDGET(bb),0,1,7,8,GTK_FILL|GTK_SHRINK|GTK_EXPAND,0,2,2);
 
    w=gtk_button_new_with_label("OK");
    gtk_signal_connect(GTK_OBJECT(w),"clicked",GTK_SIGNAL_FUNC(t_click_ok),NULL);
