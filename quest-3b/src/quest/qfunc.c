@@ -214,6 +214,12 @@ void Func_Register(struct plugin_s *p,func_t **f,int size)
 		Func_RegisterOne(p,f[i]);
 }
 
+void Func_RegisterP(struct plugin_s *p,func_t **f)
+{
+	for (;*f;f++)
+		Func_RegisterOne(p,*f);
+}
+
 
 #include "err_catch.h"
 #include "undo.h"

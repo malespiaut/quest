@@ -39,6 +39,7 @@ typedef struct func_s
 		void (*fv)(void);
 	} f;
 	void *data;
+
 	const char *args;
 
 	int flags;
@@ -61,6 +62,7 @@ void Func_RunCmd(func_t *f);
 
 void Func_RegisterOne(struct plugin_s *p,func_t *f);
 void Func_Register(struct plugin_s *p,func_t **f,int size);
+void Func_RegisterP(struct plugin_s *p,func_t **f);
 
 #endif
 

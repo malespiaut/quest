@@ -8,6 +8,13 @@ This program is distributed under the GNU General Public License.
 See legal.txt for more information.
 */
 
+/*
+TODO:
+clean up
+change to entityset.[ch] (or entset.[ch]?)
+free things properly (currently leaks memory)
+*/
+
 #ifndef ENTCLASS_H
 #define ENTCLASS_H
 
@@ -87,12 +94,11 @@ extern int num_eclasses;
 
 extern eclass_t eclass_dummy;
 
-int InitEClass(const char *path);
-void DoneEClass(void);
-
 eclass_t *FindClass(const char *classname);
 
 void SetEntityDefaults(entity_t *e);
+
+void EClass_Reset(void);
 
 #endif
 

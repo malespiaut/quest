@@ -16,7 +16,6 @@ See legal.txt for more information.
 #include "defines.h"
 #include "types.h"
 
-
 #include "qmap.h"
 
 #include "game_reg.h"
@@ -39,8 +38,8 @@ See legal.txt for more information.
 
 
 static config_var_t
-   *cv_wad_path,
-   *cv_entity_path;
+	*cv_default_wad,
+	*cv_override_map;
 
 
 typedef struct
@@ -56,20 +55,20 @@ typedef struct
 
 typedef struct
 {
-   char magic[4];       /* "WAD2", Name of the new WAD format */
-   s_u32 numentries;    /* Number of entries */
-   s_u32 diroffset;     /* Position of WAD directory in file */
+	char magic[4];       /* "WAD2", Name of the new WAD format */
+	s_u32 numentries;    /* Number of entries */
+	s_u32 diroffset;     /* Position of WAD directory in file */
 } wadhead_t;
 
 typedef struct
 {
-   s_u32 offset;        /* Position of the entry in WAD */
-   s_u32 dsize;         /* Size of the entry in WAD file */
-   s_u32 size;          /* Size of the entry in memory */
-   s_u8  type;          /* type of entry */
-   s_u8  cmprs;         /* Compression. 0 if none. */
-   s_u16 dummy;         /* Not used */
-   char  name[16];      /* 1 to 16 characters, '\0'-padded */
+	s_u32 offset;        /* Position of the entry in WAD */
+	s_u32 dsize;         /* Size of the entry in WAD file */
+	s_u32 size;          /* Size of the entry in memory */
+	s_u8  type;          /* type of entry */
+	s_u8  cmprs;         /* Compression. 0 if none. */
+	s_u16 dummy;         /* Not used */
+	char  name[16];      /* 1 to 16 characters, '\0'-padded */
 } wadentry_t;
 
 /*
@@ -83,7 +82,7 @@ Types:
 
 typedef struct
 {
-   int ofs;
+	int ofs;
 } g_t;
 
 static FILE *wad;
@@ -352,43 +351,45 @@ static void Q_SaveTexInfo(texdef_t *t,FILE *fp)
 #include "fe/gui.h"
 #include "fe/message.h"
 
-static void C_game_quake1_select_wad(void)
+/* TODO: set default? */
+static void C_game_sys_quake1_select_wad(void)
 {
-   char filename[MAX_PATH];
+	char filename[MAX_PATH];
 
-   filename[0]=0;
-   if (!S_GUI_FileDialog("Select .wad","Load","*.wad",filename))
-      return;
+	filename[0]=0;
+	if (!S_GUI_FileDialog("Select .wad","Load","*.wad",filename))
+		return;
 
-   SetKeyValue(UID_Entity(M.WorldSpawn),"wad",filename);
-   LoadWad(filename,1);
-   Map_Update();
-   S_NewMessage("Wadfile set to: %s",filename);
+	SetKeyValue(UID_Entity(M.WorldSpawn),"wad",filename);
+	LoadWad(filename,1);
+	Map_Update();
+	S_NewMessage("Wadfile set to: %s",filename);
 }
-static func_t F_game_quake1_select_wad=
-{"game.quake1.select_wad",FUNC_VOID,{fv:C_game_quake1_select_wad},NULL,NULL,0,
+static func_t F_game_sys_quake1_select_wad=
+{"game.sys.quake1.select_wad",FUNC_VOID,{fv:C_game_sys_quake1_select_wad},NULL,NULL,0,
 {"Select a .wad file to use for textures."}
 };
 
-static func_t *funcs[]={&F_game_quake1_select_wad};
+static func_t *funcs[]={&F_game_sys_quake1_select_wad};
 
 
 static void q1_map_new(void)
 {
-   entity_t *e=UID_Entity(M.WorldSpawn);
-   if (e)
-      SetKeyValue(e,"wad",cv_wad_path->s);
-   LoadWad(cv_wad_path->s,1);
+	entity_t *e=UID_Entity(M.WorldSpawn);
+	if (e)
+		SetKeyValue(e,"wad",cv_default_wad->s);
+	LoadWad(cv_default_wad->s,1);
 }
 
 static void q1_map_load(void)
 {
-   entity_t *e=UID_Entity(M.WorldSpawn);
-   const char *c;
-   if (!e) return;
-   c=GetKeyValue(e,"wad");
-   if (!c || !Sys_Exists(c)) return;
-   LoadWad(c,1);
+	entity_t *e=UID_Entity(M.WorldSpawn);
+	const char *c;
+	if (!e) return;
+	if (cv_override_map->i) return;
+	c=GetKeyValue(e,"wad");
+	if (!c || !Sys_Exists(c)) return;
+	LoadWad(c,1);
 }
 
 
@@ -401,61 +402,60 @@ static plugin_t plugin=
 {{Init,Done},{"game.sys.quake1","Game plugin for Quake I and games/mods based on it (e.g. Hexen 2)."}};
 
 static int Init(void)
-{ /* TODO */
-	cv_wad_path=Cfg_DefVar(plugin.cfg,
-	   "game.sys.quake1.wad_path",
+{
+	cv_default_wad=Cfg_DefVar(plugin.cfg,
+		"game.sys.quake1.default_wad",
 		NULL,
-//	   "/mnt/msdos_d/quake/id1/tex.wad",
-	   "Path to the default .wad file to load textures from.");
-	cv_entity_path=Cfg_DefVar(plugin.cfg,
-	   "game.sys.quake1.entity_path",
-	   "games/quake/es/*",
-	   "Path to the entity set to use for Quake 1.");
+		"Path to the default .wad file to load textures from.");
+
+	cv_override_map=Cfg_DefVar(plugin.cfg,
+		"game.sys.quake1.override_map",
+		"0",
+		"If 1, Quest will always load textures from the default .wad file even "
+		"if the map specifies its own .wad file.");
+
 
 /* TODO: check for other game before unloading map */
-   if (!Map_Close("Change game"))
-      return 0;
-   Map_Unload();
+	if (!Map_Close("Change game"))
+		return 0;
+	Map_Unload();
       
-   if (!G_Load(&G_Quake))
-   {
-      Warning("game.quake1: Can't load, another game is already loaded!");
-      return 0;
-   }
+	if (!G_Load(&G_Quake))
+	{
+		Warning("game.quake1: Can't load, another game is already loaded!");
+		return 0;
+	}
 
-   QMap_Init(plugin.cfg);
+	QMap_Init(plugin.cfg);
    
-   qmap_loadtexinfo=Q_LoadTexInfo;
-   qmap_savetexinfo=Q_SaveTexInfo;
+	qmap_loadtexinfo=Q_LoadTexInfo;
+	qmap_savetexinfo=Q_SaveTexInfo;
    
-   Func_Register(&plugin,funcs,sizeof(funcs));
+	Func_Register(&plugin,funcs,sizeof(funcs));
 /* TODO
-   Hook_AddFunc(hk_map_new,HOOK_FUNC_VOID,(hook_func_void_t)q1_map_new,NULL,&plugin);
-   Hook_AddFunc(hk_map_load,HOOK_FUNC_VOID,(hook_func_void_t)q1_map_load,NULL,&plugin);
+	Hook_AddFunc(hk_map_new,HOOK_FUNC_VOID,(hook_func_void_t)q1_map_new,NULL,&plugin);
+	Hook_AddFunc(hk_map_load,HOOK_FUNC_VOID,(hook_func_void_t)q1_map_load,NULL,&plugin);
 */
 
-	/* TODO */
-   InitEClass(cv_entity_path->s);
-
-	/* TODO */
-   TC_Init();
-   TC_Load("games/quake/texcat.txt");
+	EClass_Reset(); /* TODO */
+	TC_Reset();
    
-   Map_New();
+	Map_New();
 	q1_map_new(); /* TODO */
-   return 1;
+	return 1;
 }
 
 static int Done(void)
 {
-   if (!Map_Close("Unload Quake 1"))
-      return 0;
-   Map_Unload();
-   G_Unload();
-   S_T_Clear();
-   TC_Done();
-   Map_New();
-   return 1;
+	if (!Map_Close("Unload Quake 1"))
+		return 0;
+	Map_Unload();
+	G_Unload();
+	S_T_Clear();
+	EClass_Reset();
+	TC_Reset();
+	Map_New();
+	return 1;
 }
 
 PLUGIN_FOOT

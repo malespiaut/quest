@@ -536,6 +536,37 @@ static int ParseFile(char *name)
 }
 
 
+eclass_t *FindClass(const char *classname)
+{
+   int i;
+
+   if (!classname)
+      return NULL;
+   for (i=0;i<num_eclasses;i++)
+      if (!strcmp(classname,eclasses[i]->name))
+         return eclasses[i];
+   return NULL;
+}
+
+
+void SetEntityDefaults(entity_t *e)
+{
+   eclass_t *cl;
+   const char *c;
+   int i;
+
+   if (!(c=GetKeyValue(e,"classname")))
+      return;
+
+   cl=FindClass(c);
+   if (!cl)
+      return;
+
+   for (i=0;i<cl->num_defs;i++)
+      SetKeyValue(e,cl->defs[i].key,cl->defs[i].value);
+}
+
+
 static int class_sort(const void *e1, const void *e2)
 {
    const eclass_t *c1,*c2;
@@ -545,98 +576,35 @@ static int class_sort(const void *e1, const void *e2)
    return strcmp(c1->name,c2->name);
 }
 
-int InitEClass(const char *path)
+
+#include "qfunc.h"
+
+
+static void C_entity_set_load(qatom_t l)
 {
-   struct S_directory_s *d;
-   S_filedir_t f;
-//   eclass_t *c;
+static const char *errors[]={
+"Out of memory!",
+"Parse error!"
+};
 
-   char file[1024];
-   char filebase[1024];
+	char *filename=QSTRING(QLIST(&l,0));
 
-   int error;
-   
+	int error;
 
-/*   num_eclasses=1;
-   eclasses=Q_malloc(sizeof(eclass_t *));
-   if (!eclasses)
-   {
-      S_Error("InitEClass","Out of memory!");
-      DoneEClass();
-      return 1;
-   }
+	error=ParseFile(filename);
+	if (error)
+	{
+		if (error>=0 && error<=2)
+			Error_Add("entity_set.load: %s",errors[error]);
+		else
+			Error_Add("entity_set.load: %s","Error loading entity classes!");
+		Error_Display("entity_set.load: while loading '%s'",filename);
+	}
 
-   c=eclasses[0]=Q_malloc(sizeof(eclass_t));
-   if (!(eclasses[0]))
-   {
-      S_Error("InitEClass","Out of memory!");
-      DoneEClass();
-      return 1;
-   }
-   memset(c,0,sizeof(eclass_t));
-   
-   c->name=Q_strdup("???");
-   if (!c->name)
-   {
-      S_Error("InitEClass","Out of memory!");
-      DoneEClass();
-      return 1;
-   }
-   c->color[0]=c->color[1]=c->color[2]=1;
-   c->type=ECLASS_POINT;
-   c->min.x=c->min.y=c->min.z=-8;
-   c->max.x=c->max.y=c->max.z=8;*/
-
-   strcpy(filebase,path);
-
-   if (strrchr(filebase,'/'))
-   {
-      *(strrchr(filebase,'/')+1)=0;
-   }
-   else
-   {
-      filebase[0]=0;
-   }
-
-   d=S_Dir_Open(path,FILE_NORMAL);
-   if (!d)
-   {
-      Error_Add("InitEntityClass: Invalid path to entity class files!");
-      DoneEClass();
-      return 1;
-   }
-   while (S_Dir_Read(d,&f))
-   {
-      strcpy(file,filebase);
-      strcat(file,f.name);
-
-      error=ParseFile(file);
-      if (error) /* TODO: should we report them here? */
-      {
-         switch (error)
-         {
-         case 1:
-            Error_Add("InitEntityClass: Out of memory!");
-            break;
-         case 2:
-            Error_Add("InitEntityClass: Parse error!");
-            break;
-         case 3:
-            break;
-         default:
-            Error_Add("InitEntityClass: Error loading entity classes!");
-            break;
-         }
-         DoneEClass();
-         return 1;
-      }
-   }
-   S_Dir_Close(d);
-
-   qsort(eclasses,num_eclasses,sizeof(eclass_t *),class_sort);
-
-   return 0;
+	qsort(eclasses,num_eclasses,sizeof(eclass_t *),class_sort);
 }
+static func_t F_entity_set_load=
+{"entity_set.load",FUNC_VOID,{fva:C_entity_set_load},NULL,"c",0};
 
 
 static void FreeClass(eclass_t *c)
@@ -679,7 +647,7 @@ static void FreeClass(eclass_t *c)
    Q_free(c);
 }
 
-void DoneEClass(void)
+void EClass_Reset(void)
 {
    int i;
    eclass_t **e;
@@ -704,33 +672,7 @@ void DoneEClass(void)
 }
 
 
-eclass_t *FindClass(const char *classname)
-{
-   int i;
+#include "funcs.h"
 
-   if (!classname)
-      return NULL;
-   for (i=0;i<num_eclasses;i++)
-      if (!strcmp(classname,eclasses[i]->name))
-         return eclasses[i];
-   return NULL;
-}
-
-
-void SetEntityDefaults(entity_t *e)
-{
-   eclass_t *cl;
-   const char *c;
-   int i;
-
-   if (!(c=GetKeyValue(e,"classname")))
-      return;
-
-   cl=FindClass(c);
-   if (!cl)
-      return;
-
-   for (i=0;i<cl->num_defs;i++)
-      SetKeyValue(e,cl->defs[i].key,cl->defs[i].value);
-}
+func_t *funcs_eclass[]={&F_entity_set_load,NULL};
 

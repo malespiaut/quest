@@ -10,6 +10,7 @@
 
 #include "error.h"
 #include "memory.h"
+#include "qfunc.h"
 #include "token.h"
 #include "fe/message.h"
 
@@ -17,305 +18,296 @@
 int num_tex_category;
 tex_category_t **tex_category;
 
-void TC_Init(void)
-{
-   TC_Done();
-}
 
 static void TC_FreeCategory(tex_category_t *t)
 {
-   int i;
-   if (!(t->flags&TC_DONT_FREE_NAMES))
-      for (i=0;i<t->num_names;i++)
-         Q_free(t->names[i]);
-   Q_free(t->name);
-   Q_free(t);
+	int i;
+	if (!(t->flags&TC_DONT_FREE_NAMES))
+		for (i=0;i<t->num_names;i++)
+			Q_free(t->names[i]);
+	Q_free(t->name);
+	Q_free(t);
 }
 
-void TC_Done(void)
+void TC_Reset(void)
 {
-   int i;
-   if (tex_category)
-   {
-      for (i=0;i<num_tex_category;i++)
-         TC_FreeCategory(tex_category[i]);
-      Q_free(tex_category);
-   }
-   tex_category=NULL;
-   num_tex_category=0;
+	int i;
+	if (tex_category)
+	{
+		for (i=0;i<num_tex_category;i++)
+			TC_FreeCategory(tex_category[i]);
+		Q_free(tex_category);
+	}
+	tex_category=NULL;
+	num_tex_category=0;
 }
 
 
 static void InsertCategory(tex_category_t *t)
 {
-   int i,j;
-   for (i=0;i<num_tex_category;i++)
-   {
-      if (strcmp(t->name,tex_category[i]->name)<0)
-         break;
-   }
-   tex_category=Q_realloc(tex_category,sizeof(tex_category_t *)*(num_tex_category+1));
-   if (!tex_category)
-      ABORT("InsertCategory: Out of memory!");
-   num_tex_category++;
-   for (j=num_tex_category-1;j>i;j--)
-      tex_category[j]=tex_category[j-1];
-   tex_category[j]=t;
+	int i,j;
+	for (i=0;i<num_tex_category;i++)
+	{
+		if (strcmp(t->name,tex_category[i]->name)<0)
+			break;
+	}
+	tex_category=Q_realloc(tex_category,sizeof(tex_category_t *)*(num_tex_category+1));
+	if (!tex_category)
+		ABORT("InsertCategory: Out of memory!");
+	num_tex_category++;
+	for (j=num_tex_category-1;j>i;j--)
+		tex_category[j]=tex_category[j-1];
+	tex_category[j]=t;
 }
 
 
 static int t_cmp(const void *v1,const void *v2)
 {
-   char * const *c1=v1;
-   char * const *c2=v2;
-   return stricmp(*c1,*c2);
+	char * const *c1=v1;
+	char * const *c2=v2;
+	return stricmp(*c1,*c2);
 }
 
-void TC_Load(const char *filename)
+
+static void C_texcat_load(qatom_t l)
 {
-   tex_category_t *t;
-   char **names;
+	tex_category_t *t;
+	char **names;
+	char *filename=QSTRING(QLIST(&l,0));
 
-   if (!TokenFile(filename,TOKEN_C|TOKEN_STRING|TOKEN_ALLNAME,NULL))
-   {
-      S_NewMessage("Warning: Can't open texture category file '%s'!",
-         filename);
-      return;
-   }
+	if (!TokenFile(filename,TOKEN_C|TOKEN_STRING|TOKEN_ALLNAME,NULL))
+	{
+		S_NewMessage("Warning: Can't open texture category file '%s'!",
+			filename);
+		return;
+	}
 
-   while (TokenGet(1,-1))
-   {
-      t=Q_malloc(sizeof(tex_category_t));
-      if (!t)
-      {
-         ERROR("TC_Load: Out of memory!");
-         break;
-      }
-      memset(t,0,sizeof(tex_category_t));
-      if (token[0]=='"')
-      {
-         token[strlen(token)-1]=0;
-         t->name=Q_strdup(&token[1]);
-      }
-      else
-         t->name=Q_strdup(token);
-      if (!t->name)
-      {
-         ERROR("TC_Load: Out of memory!");
-         break;
-      }
+	while (TokenGet(1,-1))
+	{
+		t=Q_malloc(sizeof(tex_category_t));
+		if (!t)
+			ERROR("Out of memory!");
+		memset(t,0,sizeof(tex_category_t));
+		if (token[0]=='"')
+		{
+			token[strlen(token)-1]=0;
+			t->name=Q_strdup(&token[1]);
+		}
+		else
+			t->name=Q_strdup(token);
+		if (!t->name)
+			ERROR("TC_Load: Out of memory!");
 
-      if (!TokenGet(1,-1) || strcmp(token,"{"))
-      {
-         ERROR("TC_Load: Parse error in '%s', line %i!",filename,token_linenum);
-         break;
-      }
-      if (!TokenGet(1,-1))
-      {
-         ERROR("TC_Load: Parse error in '%s', line %i!",filename,token_linenum);
-         break;
-      }
-      while (strcmp(token,"}"))
-      {
-         names=Q_realloc(t->names,sizeof(char *)*(t->num_names+1));
-         if (!names)
-         {
-            ERROR("TC_Load: Out of memory!");
-            break;
-         }
-         t->names=names;
-         if (token[0]=='"')
-         {
-            token[strlen(token)-1]=0;
-            t->names[t->num_names]=Q_strdup(&token[1]);
-         }
-         else
-            t->names[t->num_names]=Q_strdup(token);
-         if (!t->names[t->num_names])
-         {
-            ERROR("TC_Load: Out of memory!");
-            return;
-         }
-         t->num_names++;
-         if (!TokenGet(1,-1))
-         {
-            ERROR("TC_Load: Parse error in '%s', line %i!",filename,token_linenum);
-            break;
-         }
-      }
+		if (!TokenGet(1,-1) || strcmp(token,"{"))
+			ERROR("TC_Load: Parse error in '%s', line %i!",filename,token_linenum);
+		if (!TokenGet(1,-1))
+			ERROR("TC_Load: Parse error in '%s', line %i!",filename,token_linenum);
+		while (strcmp(token,"}"))
+		{
+			names=Q_realloc(t->names,sizeof(char *)*(t->num_names+1));
+			if (!names)
+				ERROR("TC_Load: Out of memory!");
+			t->names=names;
+			if (token[0]=='"')
+			{
+				token[strlen(token)-1]=0;
+				t->names[t->num_names]=Q_strdup(&token[1]);
+			}
+			else
+				t->names[t->num_names]=Q_strdup(token);
+			if (!t->names[t->num_names])
+			{
+				ERROR("TC_Load: Out of memory!");
+				return;
+			}
+			t->num_names++;
+			if (!TokenGet(1,-1))
+			{
+				ERROR("TC_Load: Parse error in '%s', line %i!",filename,token_linenum);
+				break;
+			}
+		}
 
-      InsertCategory(t);
-      qsort(t->names,t->num_names,sizeof(char *),t_cmp);
-   }
+		InsertCategory(t);
+		qsort(t->names,t->num_names,sizeof(char *),t_cmp);
+	}
 
-   TokenDone();
+	TokenDone();
 }
+static func_t F_texcat_load=
+{"texcat.load",FUNC_VOID,{fva:C_texcat_load},NULL,"c",0};
+
 
 void TC_Filter(int cat_num,int numt,const char **names,int size,unsigned char *keep)
 {
 /*
 This assumes that both lists are sorted alphabetically without duplicates
 */
-   int i,j,k;
-   tex_category_t *t;
-   
-   if (cat_num<0 || cat_num>=num_tex_category)
-   {
-      S_NewMessage("Warning: TC_Filter called with invalid category number!");
-      return;
-   }
+	int i,j,k;
+	tex_category_t *t;
 
-   t=tex_category[cat_num];
-   i=j=k=0;
-   do
-   {
-      while (!keep[i] && i<numt)
-      {
-         i++;
-         names+=size;
-      }
-      if (i==numt) break;
-      while (j<t->num_names && (k=stricmp(t->names[j],*names))<0)
-         j++;
-      if (j==t->num_names)
-      {
-         for (;i<numt;i++)
-            keep[i]=0;
-         break;
-      }
-      if (k!=0)
-         keep[i]=0;
-      else
-         j++;
-      names+=size;
-      i++;
-      if (i==numt) break;
-      if (j==t->num_names)
-      {
-         for (;i<numt;i++)
-            keep[i]=0;
-         break;
-      }
-   } while (1);
+	if (cat_num<0 || cat_num>=num_tex_category)
+	{
+		S_NewMessage("Warning: TC_Filter called with invalid category number!");
+		return;
+	}
+
+	t=tex_category[cat_num];
+	i=j=k=0;
+	do
+	{
+		while (!keep[i] && i<numt)
+		{
+			i++;
+			names+=size;
+		}
+		if (i==numt) break;
+		while (j<t->num_names && (k=stricmp(t->names[j],*names))<0)
+			j++;
+		if (j==t->num_names)
+		{
+			for (;i<numt;i++)
+				keep[i]=0;
+			break;
+		}
+		if (k!=0)
+			keep[i]=0;
+		else
+			j++;
+		names+=size;
+		i++;
+		if (i==numt) break;
+		if (j==t->num_names)
+		{
+			for (;i<numt;i++)
+				keep[i]=0;
+			break;
+		}
+	} while (1);
 #if 0
 /* Reverse filter, useful when creating groups.
 TODO: make this optional
 */
-   do
-   {
-      while (!keep[i] && i<numt)
-      {
-         i++;
-         names+=size;
-      }
-      if (i==numt) break;
-      while (j<t->num_names && (k=stricmp(t->names[j],*names))<0)
-         j++;
-      if (j==t->num_names)
-         break;
-      if (k==0)
-      {
-         keep[i]=0;
-         j++;
-      }
-      names+=size;
-      i++;
-      if (i==numt) break;
-      if (j==t->num_names)
-         break;
-   } while (1);
+	do
+	{
+		while (!keep[i] && i<numt)
+		{
+			i++;
+			names+=size;
+		}
+		if (i==numt) break;
+		while (j<t->num_names && (k=stricmp(t->names[j],*names))<0)
+			j++;
+		if (j==t->num_names)
+			break;
+		if (k==0)
+		{
+			keep[i]=0;
+			j++;
+		}
+		names+=size;
+		i++;
+		if (i==numt) break;
+		if (j==t->num_names)
+			break;
+	} while (1);
 #endif
 }
 
 
 tex_category_t *TC_New(const char *name,int flags)
 {
-   tex_category_t *t;
+	tex_category_t *t;
 
-   int l,h,m;
-   int i;
+	int l,h,m;
+	int i;
 
-   if (num_tex_category)
-   {
-      for (l=0,h=num_tex_category-1;l<h;)
-      {
-         m=(l+h)/2;
-         if (!(i=strcmp(name,tex_category[m]->name)))
-         {
-            if (flags!=tex_category[m]->flags)
-               S_NewMessage("Warning: "
-                  "Category '%s' with flags %i recreated with flags %i",
-                  name,tex_category[m]->flags,flags);
-                  
-            return tex_category[m];
-         }
+	if (num_tex_category)
+	{
+		for (l=0,h=num_tex_category-1;l<h;)
+		{
+			m=(l+h)/2;
+			if (!(i=strcmp(name,tex_category[m]->name)))
+			{
+				if (flags!=tex_category[m]->flags)
+					S_NewMessage("Warning: "
+						"Category '%s' with flags %i recreated with flags %i",
+						name,tex_category[m]->flags,flags);
+						
+				return tex_category[m];
+			}
 
-         if (i<0) h=m-1; else l=m+1;
-      }
-      i=strcmp(name,tex_category[l]->name);
-      if (!i)
-      {
-         if (flags!=tex_category[l]->flags)
-            S_NewMessage("Warning: "
-               "Category '%s' with flags %i recreated with flags %i",
-               name,tex_category[l]->flags,flags);
-                  
-         return tex_category[l];
-      }
-      if (i>0) l++;
-   }
-   else
-      l=0;
+			if (i<0) h=m-1; else l=m+1;
+		}
+		i=strcmp(name,tex_category[l]->name);
+		if (!i)
+		{
+			if (flags!=tex_category[l]->flags)
+				S_NewMessage("Warning: "
+					"Category '%s' with flags %i recreated with flags %i",
+					name,tex_category[l]->flags,flags);
+						
+			return tex_category[l];
+		}
+		if (i>0) l++;
+	}
+	else
+		l=0;
 
-   t=Q_malloc(sizeof(tex_category_t));
-   if (!t) ABORT("TC_New: Out of memory!");
-   memset(t,0,sizeof(tex_category_t));
-   t->flags=flags;
-   t->name=Q_strdup(name);
-   if (!t->name) ABORT("TC_New: Out of memory!");
+	t=Q_malloc(sizeof(tex_category_t));
+	if (!t) ABORT("TC_New: Out of memory!");
+	memset(t,0,sizeof(tex_category_t));
+	t->flags=flags;
+	t->name=Q_strdup(name);
+	if (!t->name) ABORT("TC_New: Out of memory!");
 
-   tex_category=Q_realloc(tex_category,
-      sizeof(tex_category_t *)*(num_tex_category+1));
-   if (!tex_category)
-      ABORT("TC_New: Out of memory!");
+	tex_category=Q_realloc(tex_category,
+		sizeof(tex_category_t *)*(num_tex_category+1));
+	if (!tex_category)
+		ABORT("TC_New: Out of memory!");
 
-   for (h=num_tex_category;h>l;h--)
-      tex_category[h]=tex_category[h-1];
-   tex_category[h]=t;
-   num_tex_category++;
+	for (h=num_tex_category;h>l;h--)
+		tex_category[h]=tex_category[h-1];
+	tex_category[h]=t;
+	num_tex_category++;
 
-   return t;
+	return t;
 }
 
 void TC_AddName(tex_category_t *tc,char *name)
 {
-   int i;
-   int l,h,m;
+	int i;
+	int l,h,m;
 
-   if (tc->num_names)
-   {
-      for (l=0,h=tc->num_names-1;l<h;)
-      {
-         m=(l+h)/2;
-         if (!(i=stricmp(name,tc->names[m])))
-            return;
+	if (tc->num_names)
+	{
+		for (l=0,h=tc->num_names-1;l<h;)
+		{
+			m=(l+h)/2;
+			if (!(i=stricmp(name,tc->names[m])))
+				return;
 
-         if (i<0) h=m-1; else l=m+1;
-      }
-      i=stricmp(name,tc->names[l]);
-      if (!i)
-         return;
-      if (i>0) l++;
-   }
-   else
-      l=0;
+			if (i<0) h=m-1; else l=m+1;
+		}
+		i=stricmp(name,tc->names[l]);
+		if (!i)
+			return;
+		if (i>0) l++;
+	}
+	else
+		l=0;
 
-   tc->names=Q_realloc(tc->names,sizeof(char *)*(tc->num_names+1));
-   if (!tc->names) ABORT("TC_AddName: Out of memory!");
+	tc->names=Q_realloc(tc->names,sizeof(char *)*(tc->num_names+1));
+	if (!tc->names) ABORT("TC_AddName: Out of memory!");
 
-   for (h=tc->num_names;h>l;h--)
-      tc->names[h]=tc->names[h-1];
-   tc->names[h]=name;
-   tc->num_names++;
+	for (h=tc->num_names;h>l;h--)
+		tc->names[h]=tc->names[h-1];
+	tc->names[h]=name;
+	tc->num_names++;
 }
+
+
+#include "funcs.h"
+
+func_t *funcs_texcat[]={&F_texcat_load,NULL};
 

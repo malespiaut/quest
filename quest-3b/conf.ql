@@ -24,13 +24,13 @@ Interfaces with Quest v3.0:
 	)
 
 	(default game.sys.quake1.pal "game/quake1/quake.pal")
-	(default game.sys.quake1.wad_path "quake.wad")
+	(default game.sys.quake1.default_wad "quake.wad")
 	(default texture.current "quake_todo")
 	
 	(plugin.load game.sys.quake1)
-
-/*	(entity.load_entity_set "game/quake1/*.es")
-	(texture.load_categories "game/quake1/quake1.cat")*/
+	
+	(entity_set.load "game/quake1/quake.es")
+	(texcat.load "game/quake1/quake1.tc")
 )
 
 (config game.hexen
@@ -45,8 +45,7 @@ Interfaces with Quest v3.0:
 
 	(plugin.load game.sys.quake1)
 
-/*	(entity.load_entity_set "game/hexen/*.es")
-	(texture.load_categories "game/hexen/hexen.cat")*/
+	(entity_set.load "game/hexen2/hexen2.es")
 )
 
 
@@ -279,7 +278,7 @@ Interfaces with Quest v3.0:
 	(menu.set nil)
 
 /* for testing error handling */
-	(bind (lambda () (undo.stats)) "alt+e")
+	(bind (lambda () (undo.stats)) "control+alt+e")
 )
 
 (config Quest

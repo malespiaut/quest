@@ -33,6 +33,7 @@ Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
 
 #include "camera.h"
 #include "config.h"
+#include "entclass.h"
 #include "hook.h"
 #include "map.h"
 #include "plugin.h"
@@ -51,6 +52,8 @@ Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
 #include "err_catch.h"
 #include "ql.h"
 
+#include "funcs.h"
+#include "qfunc.h"
 
 /* set to zero to see timings */
 
@@ -314,6 +317,9 @@ void InitQuest(int pargc, char **pargv)
 	Time(Mem_InitHeap(&mem_group,sizeof(group_t)));
 
    Time(ParseArgs(P_0));
+
+	Func_RegisterP(NULL,funcs_texcat);
+	Func_RegisterP(NULL,funcs_eclass);
 
    Time(Undo_Init());
 
