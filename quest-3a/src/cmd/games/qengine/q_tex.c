@@ -106,7 +106,7 @@ static void LoadTex(void *tex,texture_t *t)
    if (!buf)
       return;
    fread(buf,miptex.width*miptex.height,1,f);
-   S_T_AddData8(tex,miptex.width,miptex.height,buf,NULL);
+   S_T_AddData8(tex,miptex.width,miptex.height,0,0,buf,NULL);
    Q_free(buf);
 }
 
@@ -398,6 +398,7 @@ static int Init(void)
       "games/quake/es/*",
       "Path to the entity set to use for Quake 1.");
 
+/* TODO: check for other game before unloading map */
    if (!Map_Close("Change game"))
       return 0;
    Map_Unload();
