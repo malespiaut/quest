@@ -361,7 +361,7 @@ static void Wire_Draw(void)
       esel_t *es;
 
       for (e=M.VEntityHead;e;e=e->VNext)
-         if (e->drawn==1)
+         if (e->drawn==1 && e->uid!=M.WorldSpawn)
          {
             glColor4f(
                e->eclass->color[0],
@@ -569,7 +569,7 @@ static void Tex_Draw(void)
       if (cv_render_flags->i&RENDER_ENTITY)
       {
          for (e=M.VEntityHead;e;e=e->VNext)
-            if (e->drawn==1)
+            if (e->drawn==1 && e->uid!=M.WorldSpawn)
                Tex_Ent(e);
          FOR_EACH_SEL
          {
