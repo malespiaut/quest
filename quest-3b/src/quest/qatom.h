@@ -1,0 +1,47 @@
+#ifndef QATOM_H
+#define QATOM_H
+
+typedef struct qatom_s
+{
+	int type;
+
+/* If type is <QA_BASE, it's a list and type is the number of elements in
+the list. */
+#define QAT_BASE      0x10000
+#define QAT_ISLIST(t) ((t)<QAT_BASE)
+#define QAT_UNDEF     (0+QAT_BASE)
+#define QAT_SYMBOL    (1+QAT_BASE)
+#define QAT_STRING    (2+QAT_BASE)
+#define QAT_INT       (3+QAT_BASE)
+#define QAT_FLOAT     (4+QAT_BASE)
+#define QAT_FUNC      (5+QAT_BASE)
+#define QAT_MENU      (6+QAT_BASE)
+	union
+	{
+		struct qatom_s *l;
+		int symbol;
+		char *string;
+		int i;
+		float f;
+		struct func_s *func;
+		void *ptr;
+	} x;
+} qatom_t;
+
+
+extern qatom_t qa_undef,qa_nil,qa_T;
+
+
+void QA_Free(qatom_t a);
+qatom_t QA_Copy(qatom_t a);
+
+qatom_t QA_List(void);
+void QA_List_Add(qatom_t *l,qatom_t a);
+
+void QA_Describe(qatom_t *a,int ind);
+void QA_Print(qatom_t *a,FILE *f);
+
+int QA_Equal(qatom_t *a,qatom_t *b);
+
+#endif
+

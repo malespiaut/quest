@@ -1,0 +1,30 @@
+/* XPM */
+static const char *b_copy[] = {
+/* width height num_colors chars_per_pixel */
+"    22    19        4            1",
+/* colors */
+". c #303030",
+"# c None",
+"a c #848484",
+"b c #d8d8d8",
+/* pixels */
+"######################",
+"######################",
+"##.............#######",
+"##.bbbbbbbbbbb.#######",
+"##.bbbbbbbbbbb.#######",
+"##.bbbbbbbbbbb.....###",
+"##.bbbbbbbbbbb.aaa.###",
+"##.bbbbbbbbbbb.aaa.###",
+"##.bbbbbbbbbbb.aaa.###",
+"##.bbbbbbbbbbb.aaa.###",
+"##.bbbbbbbbbbb.aaa.###",
+"##.bbbbbbbbbbb.aaa.###",
+"##.bbbbbbbbbbb.aaa.###",
+"##.............aaa.###",
+"######.aaaaaaaaaaa.###",
+"######.aaaaaaaaaaa.###",
+"######.............###",
+"######################",
+"######################"
+};

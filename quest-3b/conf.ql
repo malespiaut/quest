@@ -1,0 +1,230 @@
+/*
+types of variables:
+
+	internal, never seen by user (menu_file)
+	should be remembered (if not default), never seen by user (configurations)
+	set by user, should be remembered (path to wad, e.g. separate for Quake I and Hexen)
+
+
+Interfaces with Quest v3.0:
+
+	quest-classic: like Quest v2.*
+	quest-default: start with Quest v2.*, enhanced, updated with new stuff
+	quest-hardcore: (better name?) really powerful, optimized for effective editing for people who know what they're doing
+	               and have the time to learn the interface properly
+
+	maybe radient: (qe|gtk)radient-clone?
+
+*/
+
+(config game.quake
+	(
+		(description "Configuration for Quake I")
+		(provides game)
+	)
+
+	(define game.quake1.paths.pal "game/quake1/quake.pal")
+/*	(plugin.load game.quake1)
+	
+	(entity.load_entity_set "game/quake1/*.es")
+	(texture.load_categories "game/quake1/quake1.cat")*/
+)
+/*
+(config game.hexen
+	(
+		(description "Configuration for Hexen")
+		(provides game)
+	)
+
+	(define game.quake1.paths.pal "game/hexen/hexen.pal")
+	(plugin.load game.quake1)
+
+	(entity.load_entity_set "game/hexen/*.es")
+	(texture.load_categories "game/hexen/hexen.cat")
+)
+
+
+(config checker.curves
+	(
+		(description "Checks for errors in bezier patch arrays")
+		(requires checker)
+	)
+	(plugin.load checker.curves)
+	(checker.add checker.curves)
+)
+
+(config checker.quake3
+	(
+		(description "Checks for Quake 3-specific errors")
+		(requires game.quake3 checker)
+	)
+	(plugin.load checker.quake3)
+	(checker.add checker.quake3)
+)
+
+(defun game.quake3.load_checkers () ()
+	(if (config.have checker)
+		(
+			(config.load checker.curves)
+			(config.load checker.quake3)
+		)
+	)
+)
+
+(config game.quake3
+	(
+		(description "Configuration for Quake 3")
+		(provides game)
+		(recommends checker)
+	)
+
+	(plugin.load game.quake3)
+
+	(entity.load_entity_set "game/quake3/quake3.es")
+	(texture.load_categories "game/quake3/quake3.cat")
+	(game.quake3.load_checkers)
+)
+
+(config game.ra3
+	(
+		(description "Configuration for the Quake 3 mod Rocket Arena 3")
+		(provides game)
+		(recommends checker)
+	)
+	(plugin.load game.quake3)
+	(entity.load_entity_set "game/quake3/ra3.es")
+	(texture.load_categories "game/quake3/quake3.cat")
+	(game.quake3.load_checkers)
+)
+
+
+(config csg.intersect
+	(
+		(description "CSG intersection command")
+		(requires ui)
+	)
+	(plugin.load csg.intersect)
+	(bind ("alt+i" (menu menu_csg "_Intersect"))	(csg.intersect))
+)
+*/
+
+(config ui.quest-classic
+	(
+		(description "Classic Quest UI (v1.*, v2.*)")
+		(provides ui)
+	)
+
+	(plugin.load basic camera brush.create)
+
+	(set menu_file (menu.add nil "_File"))
+	(set menu_edit (menu.add nil "_Edit"))
+	(set menu_camera (menu.add nil "_Camera"))
+	(set menu_brush (menu.add nil "_Brush"))
+	(set menu_csg (menu.add menu_brush "_CSG"))
+	(set menu_face (menu.add nil "_Face"))
+	(set menu_entity (menu.add nil "E_ntity"))
+	(set menu_group (menu.add nil "_Group"))
+	(set menu_misc (menu.add nil "_Misc"))
+	(set menu_view (menu.add nil "_View"))
+	(set menu_plugins (menu.add nil "_Plugins"))
+	(set menu_help (menu.add nil "_Help"))
+
+	(menu.set menu_file)
+	(bind basic.map_new (menu "_New"))
+	(bind basic.map_load (menu "_Load..."))
+	(bind basic.map_save "control+s" (menu "_Save"))
+	(bind basic.map_save_as (menu "S_ave as..."))
+	(menu nil) /* add a seperator */
+	(bind basic.exit "escape" (menu "E_xit"))
+	(menu.set nil)
+
+	(menu.set (menu.add menu_brush "C_reate"))
+	(bind brush.create.cube (menu "_Cube") "alt+c")
+	(bind brush.create.prism (menu "_Prism"))
+	(bind brush.create.room (menu "_Room"))
+	(bind brush.create.pyramid (menu "_Pyramid"))
+	(bind brush.create.dodec (menu "_Dodecahedron"))
+	(bind brush.create.icos (menu "_Icosahedron"))
+	(bind brush.create.bucky (menu "_Buckyball"))
+	(bind brush.create.torus (menu "_Torus"))
+	(menu.set nil)
+
+	(bind (lambda () (camera.move DIR_LEFT)) "left")
+	(bind (lambda () (camera.move DIR_RIGHT)) "right")
+	(bind (lambda () (camera.move DIR_UP)) "up")
+	(bind (lambda () (camera.move DIR_DOWN)) "down")
+	(bind (lambda () (camera.move DIR_FORWARD)) "a")
+	(bind (lambda () (camera.move DIR_BACKWARD)) "z")
+
+/*
+ @@"Modify..."
+  @@@"Rotate"=brush_rotate
+  @@@"Scale"=brush_scale
+  @@@"Snap brush"=brush_snap
+  @@@"Snap vertices"=brush_snap_verts
+ @@"Delete"=brush_delete
+ @@"CSG..."
+  @@@"Subtract"=csg_subtract
+  @@@"Intersect"=csg_intersect
+  @@@"Make hollow"=csg_hollow
+  @@@"Make room"=csg_room
+ @@"Join"=csg_join
+ @@"Weld"=csg_weld
+
+@"Curve..."
+ @@"Create"=curve_create
+
+@"Entity..."
+ @@"Create"=entity_create
+ @@"Edit"=entity_edit
+ @@"Rotate"=entity_rotate
+ @@"Delete"=entity_delete
+
+@"Model..."
+ @@"Create"=model_create
+ @@"Add to"=model_add
+ @@"Edit"=entity_edit
+ @@"Delete"=entity_delete
+ @@"List"=model_list
+
+
+@"Misc..."
+ @@"Create Link"=model_link
+ @@"Check Map"=check_map
+ @@"Map Information"=mapinfo
+ @@"Build Level"=build_map
+ @@"Find leak"=find_leak
+ @@"Group"=group_popup
+ @@"Screen Capture"=screenshot
+
+@"Textures..."
+ @@"Select texture"=texture_pick
+ @@"Select .wad file"=texture_select_wad
+ @@"Reread cache"=texture_cache_reread
+ @@"Fix duplicates"=texture_fix_duplicates
+
+@"Settings..."
+ @@"ReInit Camera"=camera_reinit
+ @@"Preferences"=set_prefs
+
+@"Undo Last"=undo
+*/
+)
+
+(config Quest
+	(
+		(description "Default main configuration")
+	)
+
+	/* TODO: these should be defined in Quest (ql.c?) and not here */
+	(set DIR_UP 1)
+	(set DIR_DOWN 2)
+	(set DIR_LEFT 3)
+	(set DIR_RIGHT 4)
+	(set DIR_FORWARD 5)
+	(set DIR_BACKWARD 6)
+
+	(define configurations (ui.quest-classic) "List of default configurations to load on startup.")
+	(config.load configurations)
+)
+
