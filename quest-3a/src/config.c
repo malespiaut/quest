@@ -187,9 +187,8 @@ void Config_Save(const char *fname)
       fprintf(f,"\n");
       if ((*c)->desc)
          fprintf(f,"/* %s */\n",(*c)->desc);
-      fprintf(f,"%s = \"%s\"; /* %s %i %f */\n",
-         (*c)->name,(*c)->s,
-         (*c)->s,(*c)->i,(*c)->f);
+      fprintf(f,"%s = \"%s\";\n",
+         (*c)->name,(*c)->s);
    }
 
    fclose(f);
