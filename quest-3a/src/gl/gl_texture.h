@@ -3,7 +3,7 @@
 
 
 typedef struct
-{ /* TODO: how do we free tex.g? */
+{
    texture_t tex;
    int num;
    

@@ -165,6 +165,8 @@ void S_T_Clear(void)
    {
       if (tex[i]->load==2)
          glDeleteTextures(1,&(tex[i]->num));
+      if (tex[i]->tex.g)
+         Q_free(tex[i]->tex.g);
       Q_free(tex[i]);
    }
    Q_free(tex);

@@ -6,7 +6,7 @@ typedef struct
 {
    char name[MAX_TEXTURE_NAME];
    int width,height;
-   void *g;
+   void *g; /* When freeing textures, this is Q_free:d if it's not NULL */
 } texture_t;
 
 
