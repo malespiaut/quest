@@ -90,6 +90,9 @@ static char **argv;
 static int argc;
 
 
+static char loadfilename[MAX_PATH];
+
+
 /* Argument parsing */
 /* TODO: clean this up. dangerous to use exit() here? should use system-specific thing? */
 typedef struct
@@ -229,9 +232,7 @@ static void ParseArgs(int pass)
       else
       {
          if (pass==P_0)
-         {
-            strcpy(M.mapfilename,argv[curarg]);
-         }
+            strcpy(loadfilename,argv[curarg]);
       }
    }
 }
@@ -286,13 +287,13 @@ void InitQuest(int pargc, char **pargv)
 
    Time(Plugin_Init());
 
-   if (M.mapfilename[0])
+   if (loadfilename[0])
    {
       char *d;
       int ext;
-   
+
       ext=1;
-      for (d=M.mapfilename;*d;d++)
+      for (d=loadfilename;*d;d++)
       {
          if (*d=='.')
             ext=0;
@@ -301,10 +302,10 @@ void InitQuest(int pargc, char **pargv)
       }
    
       if (ext)
-         strcat(M.mapfilename,".map");
+         strcat(loadfilename,".map");
 
-      if (TimeR(Map_Load(M.mapfilename)))
-         S_Abort("InitQuest", "Unable to load %s.",M.mapfilename);
+      if (!TimeR(Map_Load(loadfilename)))
+         S_Abort("InitQuest", "Unable to load %s.",loadfilename);
    }
    else
       Time(Map_New());
