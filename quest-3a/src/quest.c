@@ -305,7 +305,10 @@ void InitQuest(int pargc, char **pargv)
          strcat(loadfilename,".map");
 
       if (!TimeR(Map_Load(loadfilename)))
-         S_Abort("InitQuest", "Unable to load %s.",loadfilename);
+      {
+         S_Error("InitQuest", "Unable to load %s.",loadfilename);
+         Map_New();
+      }
    }
    else
       Time(Map_New());
