@@ -398,6 +398,12 @@ static int Init(void)
       "games/quake/es/*",
       "Path to the entity set to use for Quake 1.");
 
+   Cfg_SetInt(cv_texture_align_rotate,0);
+   Cfg_SetInt(cv_texture_align_shiftx,0);
+   Cfg_SetInt(cv_texture_align_shifty,0);
+   Cfg_SetFloat(cv_texture_align_scalex,1);
+   Cfg_SetFloat(cv_texture_align_scaley,1);
+
 /* TODO: check for other game before unloading map */
    if (!Map_Close("Change game"))
       return 0;
