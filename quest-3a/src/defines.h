@@ -11,8 +11,12 @@ See legal.txt for more information.
 #ifndef DEFINES_H
 #define DEFINES_H
 
+#ifndef TRUE
 #define TRUE  1
+#endif
+#ifndef FALSE
 #define FALSE 0
+#endif
 
 
 #ifndef MAX_PATH
