@@ -61,10 +61,13 @@ are to be visible. */
 void Undo_Update(void);
 
 /* Restores everything to the way it was after the last Undo_Done (i.e.
-restores what's in CurUndo and frees it). Used by Cmd_Abort, and commands
-can use it if they change stuff and then want to cancel the changes (e.g.
-user cancelled). */
+restores what's in CurUndo and frees it). Commands can use it if they change
+stuff and then want to cancel the changes (e.g. user cancelled). */
 void Undo_Restore(void);
+
+/* Like Undo_Restore, but try to recover even if map data can't be
+restored. */
+void Undo_Abort(void);
 
 void Undo_Clear(void);
 

@@ -630,6 +630,25 @@ void Undo_Restore(void)
    Undo();
 }
 
+void Undo_Abort(void)
+{
+   if (cur_flags==0)
+   {
+      CurUndo=NULL;
+      Undo();
+      return;
+   }
+   S_Error("Undo_Abort",
+      "Unable to restore map data! Map data might be corrupted!");
+   if (CurUndo)
+   {
+      Undo_Free(CurUndo);
+      CurUndo=NULL;
+   }
+   cur_flags=0;
+   Map_Update();
+}
+
 
 #include "cmds.h"
 

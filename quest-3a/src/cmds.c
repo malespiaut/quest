@@ -12,6 +12,7 @@
 #include "hook.h"
 #include "s_3d.h"
 #include "s_error.h"
+#include "s_gui.h"
 #include "s_input.h"
 #include "s_menu.h"
 #include "undo.h"
@@ -41,6 +42,7 @@ cmd_reg_t *Cmd_Lookup(const char *name)
 
 static int in_command;
 static int cur_filter;
+static jmp_buf cmd_jmp_buf;
 
 void Cmd_Run(const char *name)
 {
@@ -55,6 +57,14 @@ void Cmd_Run(const char *name)
 
    if (!in_command)
    {
+      if (setjmp(cmd_jmp_buf))
+      {
+         Undo_Abort();
+         S_UpdateAllViewports();
+         in_command=0;
+         return;
+      }
+
       if (Hook_Call(hk_cmd_start,c))
          return;
          
@@ -179,7 +189,6 @@ void Cmd_HandleRedraw(void)
 }
 
 
-/* TODO: handle better */
 void Cmd_Abort(const char *proc,const char *format, ...)
 {
    char buf[256];
@@ -189,6 +198,10 @@ void Cmd_Abort(const char *proc,const char *format, ...)
    vsnprintf(buf,sizeof(buf)-1,format,args);
    va_end(args);
 
-   S_Abort("Cmd_Abort","%s: %s",proc,buf);
+   if (!in_command)
+      S_Abort("Cmd_Abort","%s: %s",proc,buf);
+
+   S_GUI_DialogOK("Cmd_Abort","%s: %s",proc,buf);
+   longjmp(cmd_jmp_buf,1);
 }
 
