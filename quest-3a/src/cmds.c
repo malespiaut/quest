@@ -76,12 +76,7 @@ void Cmd_Run(const char *name)
    {
       Undo_Start(NULL,0,1);
    }
-   {
-   double t=Sys_Time();
    c->func();
-   t=Sys_Time()-t;
-   printf(" '%s' %g\n",c->name,t);
-   }
    Undo_Done();
    Cmd_HandleRedraw();
 }
