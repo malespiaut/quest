@@ -143,13 +143,12 @@ typedef struct group_s
    struct group_s *Next;
    struct group_s *Last;
    map_uid_t uid;
+   int misc;
    unsigned char real;
 
-   int misc;
-
-   char groupname[64];
    unsigned char color;
    unsigned char flags;
+   char groupname[64];
 
    map_uid_t parent,child,cnext,clast;
 
