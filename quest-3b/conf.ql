@@ -239,6 +239,7 @@ Interfaces with Quest v3.0:
 	(bind (lambda () (camera.rotate DIR_FORWARD)) "c")
 	(bind (lambda () (camera.rotate DIR_BACKWARD)) "d")
 */
+	(bind edit.move_drag "mouse-left")
 
 	(menu.set menu_camera)
 	(bind camera.zoom_in "s" "mouse-wheel-up")
@@ -254,7 +255,7 @@ Interfaces with Quest v3.0:
 	(bind edit.select.shift "shift+mouse-left")
 	(bind edit.select.face_next "control+plus")
 	(bind edit.select.face_prev "control+minus")
-	
+
 	(bind undo "control+z" (menu "_Undo"))
 	(menu nil)
 	(bind edit.copy "control+c" (menu "_Copy"))

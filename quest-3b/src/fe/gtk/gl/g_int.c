@@ -174,6 +174,28 @@ static int si_event(ARG_UNUSED(GtkWidget *w),GdkEvent *event,ARG_UNUSED(gpointer
       }
       break;
       
+   case GDK_BUTTON_RELEASE:
+      {
+         GdkEventButton *e=(GdkEventButton *)event;
+
+         gdk_window_get_pointer(e->window,&x,&y,&s);
+         se->mp.x=  x/(double)S_GL_vport->sx*2-1;
+         se->mp.y=-(y/(double)S_GL_vport->sy*2-1);
+         
+         se->dx=se->dy=0;
+         se->key=S_Input_ConvState(e->state);
+         switch (e->button)
+         {
+         case 1: se->key|=KEY_BUTTON1; break;
+         case 3: se->key|=KEY_BUTTON2; break;
+         case 2: se->key|=KEY_BUTTON3; break;
+         default: break;
+         }
+         se->type=S_I_RELEASE;
+         gtk_main_quit();
+      }
+      break;
+      
    default:
       break;
    }
@@ -189,7 +211,7 @@ void S_I_Setup(s_event_t *e,int pflags,const char *msg)
    
    S_process_key=S_process_mouse=0;
 
-   if (flags&S_I_CLICK)
+   if (flags&(S_I_CLICK|S_I_RELEASE))
    {
       gtk_signal_connect(GTK_OBJECT(S_cur_gvport->win),"button_press_event",GTK_SIGNAL_FUNC(si_event),NULL);
       gtk_signal_connect(GTK_OBJECT(S_cur_gvport->win),"button_release_event",GTK_SIGNAL_FUNC(si_event),NULL);
