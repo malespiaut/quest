@@ -14,5 +14,8 @@ int InitFace(struct face_s *f);
 
 void SetTextureSel(sel_t *s,const char *tname);
 
+void Texdef_MoveSel(sel_t *s,int dir);
+void Texdef_ScaleSel(sel_t *s,int dir);
+
 #endif
 
