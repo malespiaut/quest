@@ -20,6 +20,7 @@
 #include "camera.h"
 #include "config.h"
 #include "entclass.h"
+#include "entity.h"
 #include "geom.h"
 #include "matrix.h"
 #include "memory.h"
@@ -114,6 +115,15 @@ static float colors[][4]=
 #define C_SELECTION_BOX       (colors[19])
 {0.0, 0.0, 1.0, 1.0},
 
+#define C_LINK_TARGET_TARGETNAME (colors[20])
+{0.0, 1.0, 1.0, 1.0},
+
+#define C_LINK_PATHTARGET_TARGETNAME (colors[21])
+{1.0, 0.5, 0.5, 1.0},
+
+#define C_LINK_KILLTARGET_TARGETNAME (colors[22])
+{1.0, 0.8, 0.0, 1.0},
+
 };
 
 
@@ -132,6 +142,95 @@ stuff again.
 */
 static int tex_list,wire_list;
 static int tex_valid,wire_valid;
+static int last_render_flags;
+
+
+static void DrawLink(entity_t *e,const char *key,const char *dst_name)
+{
+   entity_t *e2;
+   vec3_t delta,vr,vu,t,t2;
+   const char *d;
+
+   for (e2=M.VEntityHead;e2;e2=e2->VNext)
+   {
+      d=GetKeyValue(e2,dst_name);
+      if (!d) continue;
+      if (strcmp(d,key)) continue;
+      glBegin(GL_LINES);
+      glVertex3fv((float *)&e->center);
+      glVertex3fv((float *)&e2->center);
+      glEnd();
+
+      VEC_Sub(delta,e2->center,e->center);
+      Normalize(&delta);
+
+      vr.x=vr.y=vr.z=0;
+      if (fabs(delta.x)>fabs(delta.y))
+         vr.y=1;
+      else
+         vr.x=1;
+      CrossProd(vr,delta,&vu);
+      Normalize(&vu);
+      CrossProd(vu,delta,&vr);
+      vr.x*=8; vr.y*=8; vr.z*=8;
+      vu.x*=8; vu.y*=8; vu.z*=8;
+      delta.x*=32; delta.y*=32; delta.z*=32;
+
+      glBegin(GL_TRIANGLE_FAN);
+      glVertex3fv((float *)&e2->center);
+
+      VEC_Sub(t2,e2->center,delta);
+      VEC_Sub(t2,t2,vr);
+      VEC_Sub(t2,t2,vu);
+      glVertex3fv((float *)&t2);
+      
+      VEC_Sub(t,e2->center,delta);
+      VEC_Sub(t,t,vr);
+      VEC_Add(t,t,vu);
+      glVertex3fv((float *)&t);
+      
+      VEC_Sub(t,e2->center,delta);
+      VEC_Add(t,t,vr);
+      VEC_Add(t,t,vu);
+      glVertex3fv((float *)&t);
+      
+      VEC_Sub(t,e2->center,delta);
+      VEC_Add(t,t,vr);
+      VEC_Sub(t,t,vu);
+      glVertex3fv((float *)&t);
+      
+      glVertex3fv((float *)&t2);
+      
+      glEnd();
+   }
+}
+
+static void DrawLinks(void)
+{
+   entity_t *e;
+   const char *c;
+
+   glPolygonMode(GL_FRONT_AND_BACK,GL_LINE);
+   for (e=M.VEntityHead;e;e=e->VNext)
+   {
+      if ((c=GetKeyValue(e,"target")))
+      {
+         glColor4fv(C_LINK_TARGET_TARGETNAME);
+         DrawLink(e,c,"targetname");
+      }
+      if ((c=GetKeyValue(e,"pathtarget")))
+      {
+         glColor4fv(C_LINK_PATHTARGET_TARGETNAME);
+         DrawLink(e,c,"targetname");
+      }
+      if ((c=GetKeyValue(e,"killtarget")))
+      {
+         glColor4fv(C_LINK_KILLTARGET_TARGETNAME);
+         DrawLink(e,c,"targetname");
+      }
+   }
+   glPolygonMode(GL_FRONT_AND_BACK,GL_FILL);
+}
 
 
 static void Wire_Brush(brush_t *b)
@@ -407,6 +506,9 @@ static void Wire_Draw(void)
             Wire_Ent(es->Entity);
       }
    }
+
+   if (cv_render_flags->i&RENDER_ENTITY_LINK)
+      DrawLinks();
 }
 
 
@@ -579,6 +681,11 @@ static void Tex_Draw(void)
          }
       }
 
+      glDisable(GL_CULL_FACE);
+      if (cv_render_flags->i&RENDER_ENTITY_LINK)
+         DrawLinks();
+      glEnable(GL_CULL_FACE);
+      
       glDepthFunc(GL_LEQUAL);
       glEnable(GL_BLEND);
 
@@ -739,7 +846,7 @@ static void CalcMatrix(gl_viewport_t *v)
       y=ang*(v->sy/(double)v->sx);
       glFrustum(-ang,ang,-y,y,Z_NEAR,Z_FAR);
    }
-      
+
    glMatrixMode(GL_MODELVIEW);
    glLoadIdentity();
 
@@ -830,6 +937,12 @@ void S_GL_Render(gl_viewport_t *v)
       glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT);
 
    if (!M.valid) return;
+
+   if (last_render_flags!=cv_render_flags->i)
+   {
+      tex_valid=wire_valid=0;
+      last_render_flags=cv_render_flags->i;
+   }
 
    {
       if (v->mode&M_2D && v->vp.axis_aligned && v->grid_type==GRID_NORMAL)
