@@ -22,28 +22,33 @@ config_var_t *Cfg_DefVar(struct config_s *cfg,const char *name,const char *value
 	int sn=QL_SymbolDef(name);
 	ql_symbol_t *s=QL_Symbol(sn);
 
-	i=strtol(value,&c,0);
-	if (!*c)
+	QL_SymbolCVar_Define(cfg,sn,desc);
+
+	if (value)
 	{
-		a.type=QAT_INT;
-		a.x.i=i;
-	}
-	else
-	{
-		f=strtod(value,&c);
+		i=strtol(value,&c,0);
 		if (!*c)
 		{
-			a.type=QAT_FLOAT;
-			a.x.f=f;
+			a.type=QAT_INT;
+			a.x.i=i;
 		}
 		else
 		{
-			a.type=QAT_STRING;
-			a.x.string=value; /* This is OK, since it will be duplicated anyway */
+			f=strtod(value,&c);
+			if (!*c)
+			{
+				a.type=QAT_FLOAT;
+				a.x.f=f;
+			}
+			else
+			{
+				a.type=QAT_STRING;
+				a.x.string=value; /* This is OK, since it will be duplicated anyway */
+			}
 		}
+		QL_SymbolCVar_Default(cfg,sn,a);
 	}
 
-	QL_SymbolCVar(cfg,sn,a,desc);
 	return s->cv;
 }
 

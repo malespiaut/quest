@@ -91,25 +91,41 @@ void QL_SymbolSetFunc(int sn,func_t *f)
 static void update_cvar(ql_symbol_t *s)
 {
 	config_var_t *c=s->cv;
+	char buf[64];
+	if (s->cv->s)
+	{
+		Q_free(s->cv->s);
+		s->cv->s=NULL;
+	}
+	if (!s->a)
+	{
+		c->s=Q_strdup("");
+		c->f=c->i=0;
+		return;
+	}
 	switch (s->a->type)
 	{
 	case QAT_INT:
 		c->f=c->i=s->a->x.i; /* TODO: set string? */
-		c->s=NULL;
+		snprintf(buf,sizeof(buf),"%i",c->i);
+		c->s=Q_strdup(buf);
+		ABORT_MEM(c->s);
 		break;
 	case QAT_FLOAT:
-		c->i=0;
-		c->s=NULL;
-		c->f=s->a->x.f;
+		c->i=c->f=s->a->x.f;
+		if (c->i!=c->f)
+			c->i=0;
+		snprintf(buf,sizeof(buf),"%g",c->f);
+		c->s=Q_strdup(buf);
+		ABORT_MEM(c->s);
 		break;
 	case QAT_STRING:
 		c->f=c->i=0;
-		/* This should work, since the copy we make can only be
-		free:d in QL_SymbolSet(). TODO: check */
-		c->s=s->a->x.string;
+		c->s=Q_strdup(s->a->x.string);
+		ABORT_MEM(c->s);
 		break;
 	default:
-		c->s=NULL;
+		c->s=Q_strdup("");
 		c->f=c->i=0;
 		break;
 	}
@@ -135,36 +151,146 @@ void QL_SymbolSet(int sn,qatom_t a)
 }
 
 
-void QL_SymbolCVar(struct config_s *cfg,int symbol,qatom_t vdefault,const char *desc)
+void QL_SymbolCVar_Define(struct config_s *cfg,int symbol,const char *desc)
 {
 	ql_symbol_t *s=QL_Symbol(symbol);
-	if (s->cv)
-		ERROR("'%s' cvar-redefined",s->name);
-	s->cv=Q_malloc(sizeof(config_var_t));
-	ERR_MEM(s->cv);
-	memset(s->cv,0,sizeof(config_var_t));
-	s->cv->cfg=cfg;
-	s->cv->vdefault=QA_Copy(vdefault);
-	s->cv->symbol=symbol;
-	s->cv->description=desc;
-	if (s->a)
-	{ /* We shouldn't set s->a, but the cvar fields need to be set */
+	if (!s->cv)
+	{
+		s->cv=Q_malloc(sizeof(config_var_t));
+		ERR_MEM(s->cv);
+		memset(s->cv,0,sizeof(config_var_t));
+		s->cv->cfg=cfg;
+		s->cv->symbol=symbol;
+		s->cv->description=desc;
+		s->cv->state=1;
 		update_cvar(s);
+		return;
 	}
+	if (s->cv->cfg!=cfg)
+		ERROR("cvar '%s' redefined",s->name);
+
+	if (s->cv->state==0 || s->cv->state==1 || s->cv->state==4)
+		ERROR("cvar '%s' in state %i",s->name,s->cv->state);
+
+	s->cv->description=desc;
+	if (s->cv->state==2)
+		s->cv->state=4;
 	else
-		QL_SymbolSet(symbol,vdefault);
+		s->cv->state=0;
 }
 
-void QL_SymbolCVarUndef(int sn)
+void QL_SymbolCVar_Default(struct config_s *cfg,int symbol,qatom_t vdefault)
 {
-	ql_symbol_t *s=QL_Symbol(sn);
+	ql_symbol_t *s=QL_Symbol(symbol);
+	if (!s->cv)
+	{
+		s->cv=Q_malloc(sizeof(config_var_t));
+		ERR_MEM(s->cv);
+		memset(s->cv,0,sizeof(config_var_t));
+		s->cv->cfg=cfg;
+		s->cv->symbol=symbol;
+		s->cv->vdefault=QA_Copy(vdefault);
+		s->cv->state=3;
+		if (!s->a)
+			QL_SymbolSet(symbol,vdefault);
+		else
+			update_cvar(s);
+		return;
+	}
+
+	if (s->cv->cfg!=cfg && !s->cv->cfg && s->cv->state==0)
+	{
+		s->cv->state=5;
+		s->cv->g_vdefault=s->cv->vdefault;
+		s->cv->g_value=*s->a;
+		Q_free(s->a);
+		s->a=NULL;
+		s->cv->vdefault=QA_Copy(vdefault);
+		QL_SymbolSet(symbol,vdefault);
+		return;
+	}
+
+	if (s->cv->cfg!=cfg || s->cv->state==0 || s->cv->state==3 || s->cv->state==5)
+		ERROR("cvar '%s' in state %i",s->name,s->cv->state);
+
+	s->cv->vdefault=QA_Copy(vdefault);
+
+	if (s->cv->state==6)
+		s->cv->state=5;
+	else
+	if (s->cv->state==1 && !s->a)
+	{
+		QL_SymbolSet(symbol,vdefault);
+		s->cv->state=0;
+	}
+	else
+	if (s->cv->state==2)
+		s->cv->state=3;
+	else
+		s->cv->state=0;
+}
+
+void QL_SymbolCVar_Set(struct config_s *cfg,int symbol,qatom_t value)
+{
+	ql_symbol_t *s=QL_Symbol(symbol);
+	if (!s->cv)
+	{
+		s->cv=Q_malloc(sizeof(config_var_t));
+		ERR_MEM(s->cv);
+		memset(s->cv,0,sizeof(config_var_t));
+		s->cv->cfg=cfg;
+		s->cv->symbol=symbol;
+		s->cv->state=2;
+		QL_SymbolSet(symbol,value);
+		return;
+	}
+	if (cfg!=s->cv->cfg)
+	{
+		if (s->cv->cfg)
+			ERROR("cvar '%s' in redefined",s->name);
+		s->cv->cfg=cfg;
+		s->cv->state=6;
+		s->cv->g_vdefault=s->cv->vdefault;
+		s->cv->g_value=*s->a;
+		Q_free(s->a);
+		s->a=NULL;
+		QL_SymbolSet(symbol,value);
+		return;
+	}
+	QL_SymbolSet(symbol,value);
+	if (s->cv->state==1)
+		s->cv->state=4;
+}
+
+void QL_SymbolCVar_Undef(int symbol)
+{
+	ql_symbol_t *s=QL_Symbol(symbol);
 	ASSERT(s->cv);
-	QA_Free(s->cv->vdefault);
-	Q_free(s->cv);
-	s->cv=NULL;
-	QA_Free(*s->a);
-	Q_free(s->a);
-	s->a=NULL;
+	if (s->cv->state<=4)
+	{
+		if (s->cv->state==0 || s->cv->state==3)
+			QA_Free(s->cv->vdefault);
+		if (s->cv->s)
+			Q_free(s->cv->s);
+		Q_free(s->cv);
+		s->cv=NULL;
+		if (s->a)
+		{
+			QA_Free(*s->a);
+			Q_free(s->a);
+			s->a=NULL;
+		}
+	}
+	else
+	{
+		QA_Free(*s->a);
+		if (s->cv->state==5) QA_Free(s->cv->vdefault);
+		s->cv->vdefault=s->cv->g_vdefault;
+		s->cv->cfg=NULL;
+		s->cv->state=0;
+		(*s->a)=s->cv->g_value;
+		update_cvar(s);
+	}
 }
 
 

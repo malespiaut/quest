@@ -131,7 +131,7 @@ static char cur_wad[MAX_PATH];
    wadentry_t *entry;
 
    unsigned char tex_pal[768];
-   
+
 
    if (!strcmp(cur_wad,wadname))
       return 1;
@@ -204,7 +204,7 @@ static char cur_wad[MAX_PATH];
    {
       FILE *f2;
 
-      f2=Sys_OpenFile("quake/quake.pal","rb");
+      f2=Sys_OpenFile("quake/quake.pal","rb"); /* TODO */
       if (!f2)
       {
          Warning("LoadWad: No palette in .wad file, and couldn't open quake.pal, reverting to grey palette");
@@ -398,25 +398,19 @@ PLUGIN_HEAD
 static int Done(void);
 
 static plugin_t plugin=
-{{Init,Done},{"game.quake1","Game plugin for Quake I and games/mods based on it (e.g. Hexen 2)."}};
+{{Init,Done},{"game.sys.quake1","Game plugin for Quake I and games/mods based on it (e.g. Hexen 2)."}};
 
 static int Init(void)
 { /* TODO */
 	cv_wad_path=Cfg_DefVar(plugin.cfg,
-	   "quake1.wad_path",
-	   "/mnt/msdos_d/quake/id1/tex.wad",
+	   "game.sys.quake1.wad_path",
+		NULL,
+//	   "/mnt/msdos_d/quake/id1/tex.wad",
 	   "Path to the default .wad file to load textures from.");
 	cv_entity_path=Cfg_DefVar(plugin.cfg,
-	   "quake1.entity_path",
+	   "game.sys.quake1.entity_path",
 	   "games/quake/es/*",
 	   "Path to the entity set to use for Quake 1.");
-
-	/* TODO: shouldn't be done here */
-   Cfg_SetInt(cv_texture_align_rotate,0);
-   Cfg_SetInt(cv_texture_align_shiftx,0);
-   Cfg_SetInt(cv_texture_align_shifty,0);
-   Cfg_SetFloat(cv_texture_align_scalex,1);
-   Cfg_SetFloat(cv_texture_align_scaley,1);
 
 /* TODO: check for other game before unloading map */
    if (!Map_Close("Change game"))
@@ -439,9 +433,11 @@ static int Init(void)
    Hook_AddFunc(hk_map_new,HOOK_FUNC_VOID,(hook_func_void_t)q1_map_new,NULL,&plugin);
    Hook_AddFunc(hk_map_load,HOOK_FUNC_VOID,(hook_func_void_t)q1_map_load,NULL,&plugin);
 */
-   
+
+	/* TODO */
    InitEClass(cv_entity_path->s);
 
+	/* TODO */
    TC_Init();
    TC_Load("games/quake/texcat.txt");
    

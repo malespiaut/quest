@@ -161,6 +161,7 @@ void QL_Load(const char *filename)
 			cvar_save_t *cv;
 			if (l.type<2) A("config_saved: must have at least 2 arguments");
 			c=AddConfig(QL_SymbolName(l.x.l[1].x.symbol));
+			c->did_load=1;
 			for (i=2;i<l.type;i++)
 			{
 				if (l.x.l[i].type!=2 || l.x.l[i].x.l[0].type!=QAT_SYMBOL)
@@ -357,11 +358,25 @@ static void qf_define(qatom_t l)
 {
 	if (!loadconfig_current)
 		ERROR("define: Can only define variables inside configurations");
-	QL_SymbolCVar(loadconfig_current,l.x.l[0].x.symbol,l.x.l[1],l.type==3?l.x.l[2].x.string:NULL);
+	if (QLIST(&l,3)->type==3)
+		QL_SymbolCVar_Define(loadconfig_current,QSYMBOL(QLIST(&l,0)),QSTRING(QLIST(&l,2)));
+	QL_SymbolCVar_Default(loadconfig_current,QSYMBOL(QLIST(&l,0)),*QLIST(&l,1));
 }
 static func_t F_define=
 {"define",FUNC_VOID,{fva:qf_define},NULL,"s.c?",
 FUNC_NOT_EVAL_ARGS|FUNC_NOT_USER};
+
+
+static void qf_default(qatom_t l)
+{
+	if (!loadconfig_current)
+		ERROR("default: Can only set default values inside configurations");
+	QL_SymbolCVar_Default(loadconfig_current,QSYMBOL(QLIST(&l,0)),*QLIST(&l,1));
+}
+static func_t F_default=
+{"default",FUNC_VOID,{fva:qf_default},NULL,"s.",
+FUNC_NOT_EVAL_ARGS|FUNC_NOT_USER};
+
 
 
 #include "err_catch.h"
@@ -387,7 +402,7 @@ void QL_LoadConfig(const char *name)
 
 		loadconfig_current=c;
 		for (i=0,cv=c->cvs;i<c->num_cvs;i++,cv++)
-			QL_SymbolSet(cv->symbol,cv->value);
+			QL_SymbolCVar_Set(c,cv->symbol,cv->value);
 		QL_Run(&c->init);
 	}
 	ERR_CATCH
@@ -419,6 +434,7 @@ Should:
 	ASSERT(cfg->active);
 
 	Plugin_Deactivate(cfg);
+	/* TODO: don't we need to free old cfg->cvs? */
 	cfg->num_cvs=0;
 	cfg->cvs=NULL;
 	for (;sn<ql_symbols_size;sn=s->next)
@@ -433,7 +449,10 @@ Should:
 		{
 			if (cfg!=config_quest) continue;
 		}
-		if (!QA_Equal(&s->cv->vdefault,s->a))
+		if (s->a &&
+		    (s->cv->state==1 || s->cv->state==2 ||
+		     s->cv->state==4 || s->cv->state==6 ||
+		     !QA_Equal(&s->cv->vdefault,s->a)))
 		{
 			cfg->cvs=Q_realloc(cfg->cvs,sizeof(cvar_save_t)*(cfg->num_cvs+1));
 			ABORT_MEM(cfg->cvs);
@@ -441,7 +460,7 @@ Should:
 			cv->symbol=sn;
 			cv->value=QA_Copy(*s->a);
 		}
-		QL_SymbolCVarUndef(sn);
+		QL_SymbolCVar_Undef(sn);
 	}
 
 	cfg->active=0;
@@ -450,7 +469,7 @@ Should:
 
 static func_t *funcs[]=
 {&F_quote,&F_set,&F_plugin_load,&F_config_load,&F_lambda,
-&F_define
+&F_define,&F_default
 };
 
 void QL_Init(void)
