@@ -11,8 +11,6 @@ See legal.txt for more information.
 #ifndef POPUPWIN_H
 #define POPUPWIN_H
  
-void EntityPicker(char *EndWithThis, int fixsize);
-
 void AutoBuildPopup(void);
 
 #endif
