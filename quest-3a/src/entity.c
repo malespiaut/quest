@@ -22,6 +22,7 @@ See legal.txt for more information.
 #include "memory.h"
 #include "quest.h"
 #include "s_error.h"
+#include "s_gui.h"
 #include "s_render.h"
 #include "uid.h"
 #include "undo.h"
@@ -297,5 +298,97 @@ int Target_GetLastNum(const char *key)
    }
 
    return last;
+}
+
+
+void E_Edit(int nents,entity_t **ents)
+{
+	int i,j;
+   entity_t *Ent;
+   entity_t *a;
+
+   Ent=Q_malloc(sizeof(entity_t));
+   memset(Ent,0,sizeof(entity_t));
+   Ent->num_keys=0;
+
+   for (i=0;i<nents;i++)
+   {
+/*      printf("entity %i:\n",i);
+      DumpEntity(ents[i]);*/
+
+      a=ents[i];
+      for (j=0;j<a->num_keys;j++)
+      {
+         if (!GetKeyValue(Ent,a->key[j]))
+         {
+            if (i)
+               SetKeyValue(Ent,a->key[j],"?");
+            else
+               SetKeyValue(Ent,a->key[j],a->value[j]);
+         }
+         else
+         {
+            if (strcmp(a->value[j],GetKeyValue(Ent,a->key[j])))
+            {
+               SetKeyValue(Ent,a->key[j],"?");
+            }
+         }
+      }
+      for (j=0;j<Ent->num_keys;j++)
+      {
+         if (!GetKeyValue(a,Ent->key[j]))
+            SetKeyValue(Ent,Ent->key[j],"?");
+      }
+   }
+/*   printf("total: %i\n",nents);
+   printf("Combined:\n");
+   DumpEntity(Ent);*/
+
+   if (S_GUI_EditEntity(Ent))
+   {
+      for (i=0;i<nents;i++)
+         U_EntityModify(ents[i]);
+
+   /*   printf("After:\n");
+      DumpEntity(Ent);*/
+   
+      for (i=0;i<Ent->num_keys;i++)
+      {
+         if (strcmp(Ent->value[i],"?"))
+         {
+            for (j=0;j<nents;j++)
+            {
+               SetKeyValue(ents[j],Ent->key[i],Ent->value[i]);
+            }
+         }
+      }
+      for (i=0;i<nents;i++)
+      {
+         a=ents[i];
+   
+         for (j=0;j<a->num_keys;j++)
+         {
+            if (!GetKeyValue(Ent,a->key[j]))
+            {
+               RemoveKeyValue(a,a->key[j]);
+               j--;
+            }
+         }
+      }
+/*      for (i=0;i<nents;i++)
+      {
+         printf("entity %i:\n",i);
+         DumpEntity(ents[i]);
+      }*/
+   }
+
+   for (i=0;i<Ent->num_keys;i++)
+   {
+      Q_free(Ent->key[i]);
+      Q_free(Ent->value[i]);
+   }
+   Q_free(Ent->key);
+   Q_free(Ent->value);
+   Q_free(Ent);
 }
 

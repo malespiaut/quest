@@ -48,5 +48,7 @@ int Target_GetStrNum(const char *v);
 int Target_GetNum(entity_t *e,const char *key);
 int Target_GetLastNum(const char *key);
 
+void E_Edit(int nents,entity_t **ents);
+
 #endif
 
