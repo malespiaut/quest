@@ -24,6 +24,7 @@ See legal.txt for more information.
 #include "quest.h"
 #include "status.h"
 #include "fe/3d.h"
+#include "fe/render.h"
 
 
 /* Rotate a viewport from one direction to another slowly */
@@ -96,7 +97,7 @@ void GetRotValues(viewport_t *v,float *rx,float *ry,float *rz)
       SNAP(v->rot.y)
       SNAP(v->rot.z)
 
-#undef Snap
+#undef SNAP
    }
 
    v->rot.x-=360*(int)(v->rot.x/360); if (v->rot.x<0) v->rot.x+=360;
@@ -186,7 +187,7 @@ void Move90(viewport_t *v,int dir, vec3_t *delta, int amt)
    MOVEGEN()
 }
 
-void MoveCamera(viewport_t *v,int dir)
+void Camera_Move(viewport_t *v,int dir)
 {
 	vec3_t d;
 
@@ -196,68 +197,45 @@ void MoveCamera(viewport_t *v,int dir)
 	v->camera_pos.z += d.z;
 }
 
-void Cam_LookDown(void)
+void Camera_Look(vec3_t dir)
 {
-   if (S_cur_vport->axis_aligned)
-   	RotateDisplay(S_cur_vport->rot,(vec3_t){+90,0,0});
-   else
-      S_cur_vport->rot.x+=5;
+	if (S_cur_vport->axis_aligned)
+	{
+		dir.x*=90;
+		dir.y*=90;
+		dir.z*=90;
+		RotateDisplay(S_cur_vport->rot,dir);
+	}
+	else
+	{ /* TODO? customizable */
+		S_cur_vport->rot.x+=dir.x*5;
+		S_cur_vport->rot.y+=dir.y*5;
+		S_cur_vport->rot.z+=dir.z*5;
+	}
+	S_R_SetUpdate(R_UPDATE_CURRENT);
 }
-
-void Cam_LookUp(void)
-{
-   if (S_cur_vport->axis_aligned)
-   	RotateDisplay(S_cur_vport->rot,(vec3_t){-90,0,0});
-   else
-      S_cur_vport->rot.x-=5;
-}
-
-void Cam_TurnLeft(void)
-{
-   if (S_cur_vport->axis_aligned)
-   	RotateDisplay(S_cur_vport->rot,(vec3_t){0,0,-90});
-   else
-      S_cur_vport->rot.z-=5;
-}
-
-void Cam_TurnRight(void)
-{
-   if (S_cur_vport->axis_aligned)
-   	RotateDisplay(S_cur_vport->rot,(vec3_t){0,0,+90});
-   else
-      S_cur_vport->rot.z+=5;
-}
-
-void Cam_RollLeft(void)
-{
-   if (!S_cur_vport->axis_aligned)
-      S_cur_vport->rot.y-=5;
-}
-
-void Cam_RollRight(void)
-{
-   if (!S_cur_vport->axis_aligned)
-      S_cur_vport->rot.y+=5;
-}
-
 
 static vec3_t az_vec;
 static void AutoZoom_VP(viewport_t *v)
 {
-   int j;
+	int j;
    
-   v->camera_pos.x = az_vec.x;
-   v->camera_pos.y = az_vec.y;
-   v->camera_pos.z = az_vec.z;
-   
-   for (j=0;j<100;j+=cv_cam_pan_speed->i)
-      MoveCamera(v,MOVE_BACKWARD);
+	v->camera_pos.x = az_vec.x;
+	v->camera_pos.y = az_vec.y;
+	v->camera_pos.z = az_vec.z;
+
+	/* HACK */
+	for (j=0;j<100;j+=cv_cam_pan_speed->i)
+		Camera_Move(v,MOVE_BACKWARD);
 }
 
-void AutoZoom(vec3_t w)
+void Camera_AutoZoom(vec3_t w)
 {
-   az_vec=w;
-   S_R_ForEachViewport(AutoZoom_VP);
+	az_vec=w;
+/* TODO? */
+/*   S_R_ForEachViewport(AutoZoom_VP);*/
+	AutoZoom_VP(S_cur_vport);
+	S_R_SetUpdate(R_UPDATE_CURRENT);
 }
 
 

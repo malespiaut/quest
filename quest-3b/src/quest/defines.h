@@ -31,6 +31,9 @@ See legal.txt for more information.
 #define  MOVE_FORWARD   5
 #define  MOVE_BACKWARD  6
 
+#define  MOVE_MIN       1
+#define  MOVE_MAX       6
+
 #ifndef PI
 #define PI 3.14159265358979323846
 #endif
