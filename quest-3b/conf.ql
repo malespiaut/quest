@@ -29,6 +29,10 @@ Interfaces with Quest v3.0:
 	
 	(plugin.load game.sys.quake1)
 	
+	(menu.set menu_game)
+	(bind game.sys.quake1.select_wad (menu "_Select .wad"))
+	(menu.set nil)
+	
 	(entity_set.load "game/quake1/quake.es")
 	(texcat.load "game/quake1/quake.tc")
 )
@@ -133,6 +137,7 @@ Interfaces with Quest v3.0:
 	(set menu_group (menu.add nil "_Group"))
 	(set menu_camera (menu.add nil "_Camera"))
 	(set menu_view (menu.add nil "_View"))
+	(set menu_game (menu.add nil "_Game"))
 	(set menu_misc (menu.add nil "_Misc"))
 	(set menu_plugins (menu.add nil "_Plugins"))
 	(set menu_help (menu.add nil "_Help"))
