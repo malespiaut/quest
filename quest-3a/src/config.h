@@ -13,6 +13,10 @@ typedef struct config_var_s
 } config_var_t;
 
 
+extern config_var_t **cvars;
+extern int num_cvars;
+
+
 /* Define the variable, give it the value 'value' if it doesn't already exist. */
 config_var_t *Cfg_DefVar(const char *name,const char *value,const char *desc);
 

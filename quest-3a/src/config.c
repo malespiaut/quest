@@ -13,8 +13,8 @@
 #include "version.h"
 
 
-static config_var_t **cvars;
-static int num_cvars;
+config_var_t **cvars;
+int num_cvars;
 
 
 static config_var_t *Cfg_GetVar(const char *name)
