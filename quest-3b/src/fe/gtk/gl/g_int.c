@@ -207,7 +207,8 @@ void S_I_Setup(s_event_t *e,int pflags,const char *msg)
    memset(e,0,sizeof(s_event_t));
    flags=pflags;
 
-   S_NewMessage("%s",msg);
+	if (msg)
+		S_NewMessage("%s",msg);
    
    S_process_key=S_process_mouse=0;
 
