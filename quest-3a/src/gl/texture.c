@@ -163,10 +163,12 @@ void S_T_Clear(void)
    int i;
    for (i=0;i<num_tex;i++)
    {
-      glDeleteTextures(1,&(tex[i]->num));
+      if (tex[i]->load==2)
+         glDeleteTextures(1,&(tex[i]->num));
       Q_free(tex[i]);
    }
    Q_free(tex);
+   tex=NULL;
    num_tex=0;
 }
 
