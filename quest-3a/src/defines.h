@@ -15,7 +15,9 @@ See legal.txt for more information.
 #define FALSE 0
 
 
+#ifndef MAX_PATH
 #define MAX_PATH 256
+#endif
 
 #define MAX_TEXTURE_NAME 128
 /* If we can't find a real texture name */
@@ -38,9 +40,16 @@ See legal.txt for more information.
 
 #define stricmp(a, b) strcasecmp((a), (b))
 #define strnicmp(a, b, c) strncasecmp((a), (b), (c))
+
 char *strlwr(char *string);
 
 #endif  /* _UNIX */
+
+
+#ifdef _MINGW32
+char *strlwr(char *string);
+double rint(double d);
+#endif
 
 
 /* TODO: while debugging */

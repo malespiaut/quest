@@ -80,6 +80,8 @@ void S_NewMessage(const char *format, ...)
 
    gtk_text_thaw(mtext);
 
+#ifndef _MINGW32 /* TODO: for some reason, this crashes Win32 */
    gtk_adjustment_set_value(mtext->vadj,mtext->vadj->upper);
+#endif
 }
 

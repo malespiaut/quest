@@ -1,0 +1,125 @@
+# Makefile for compiling with mingw32/cygwin. You'll need Win32 versions
+# of glib, gdk, gtk+, and gtkglarea. www.gtk.org has links (or use Freshmeat).
+# Instructions for installing the whole thing can be found somewhere around 
+# there too. You might need a fnmatch() to get the thing to work. I used
+# the one from DJGPP (www.delorie.com/djgpp/).
+# Change the directories below according to where you installed stuff.
+
+all:: ../quest.exe
+
+QUEST_SRC_DIR=c:/alex/qgtk3/src
+GLIB_DIR=c:/alex/qgtk/src/glib
+GTK_DIR=c:/alex/qgtk/src/gtk+
+GTKGLAREA_DIR=c:/alex/qgtk/src/gtkglarea
+GL_HEADER_DIR=c:/alex/qgtk/glut-cygwin/include
+GL_LIB_DIR=c:/alex/qgtk/glut-cygwin/lib
+
+CFLAGS = -mwindows -mno-cygwin -fnative-struct -g -Wall -O2 \
+	-D_UNIX -D_MINGW32 \
+	-I$(QUEST_SRC_DIR) \
+	-I$(GLIB_DIR) -I$(GTK_DIR) \
+	-I$(GTK_DIR)/gdk -I$(GTK_DIR)/gtk \
+	-I$(GTKGLAREA_DIR) -I$(GL_HEADER_DIR)
+
+ALL_OBJECTS= \
+	brush.o \
+	camera.o \
+	clip.o \
+	cmds.o \
+	config.o \
+	csg.o \
+	edbrush.o \
+	edit.o \
+	edprim.o \
+	edsel.o \
+	entclass.o \
+	entity.o \
+	game.o \
+	geom.o \
+	map.o \
+	matrix.o \
+	memory.o \
+	group.o \
+	plugin.o \
+	quest.o \
+	s_input.o \
+	sel.o \
+	status.o \
+	texalign.o \
+	texdef.o \
+	token.o \
+	trace.o \
+	transform.o \
+	uid.o \
+	undo.o \
+	\
+	cmd/basic.o \
+	cmd/cam.o \
+	cmd/cbrush.o \
+	cmd/crcurve.o \
+	cmd/entity.o \
+	cmd/fsplit.o \
+	cmd/link.o \
+	cmd/modes.o \
+	cmd/rflags.o \
+	cmd/snap.o \
+	cmd/snap_to_vert.o \
+	cmd/texmove.o \
+	cmd/texset.o \
+	cmd/trans.o \
+	\
+	cmd/edit/clipboard.o \
+	cmd/edit/misc.o \
+	cmd/edit/select.o \
+	cmd/edit/move.o \
+	\
+	cmd/csg/intersect.o \
+	cmd/csg/join.o \
+	cmd/csg/rmhl.o \
+	cmd/csg/sub.o \
+	cmd/csg/weld.o \
+	\
+	cmd/games/qengine/q_tex.o \
+	cmd/games/qengine/qmap.o \
+	\
+	gtk/g_error.o \
+	gtk/g_gui.o \
+	gtk/g_input.o \
+	gtk/g_int.o \
+	gtk/g_main.o \
+	gtk/g_menu.o \
+	gtk/g_message.o \
+	gtk/g_signals.o \
+	gtk/g_sys.o \
+	gtk/g_toolbar.o \
+	gtk/g_popup.o \
+	gtk/unixext.o \
+	gtk/dir.o \
+	gtk/prefs.o \
+	gtk/glade_support.o \
+	\
+	gtk/ee/callbacks.o \
+	gtk/ee/interface.o \
+	gtk/ep/callbacks.o \
+	gtk/ep/interface.o \
+	\
+	gtk/gl/g_int.o \
+	gtk/gl/g_3d.o \
+	gtk/gl/texpick.o \
+	\
+	gl/render.o \
+	gl/texture.o
+
+../quest.exe: $(ALL_OBJECTS)
+	$(CC) -fnative-struct -mwindows -mno-cygwin \
+	$(ALL_OBJECTS) \
+	-o ../quest.exe \
+	-L$(GTKGLAREA_DIR)/gtkgl/ -lgtkgl \
+	-L$(GTK_DIR)/gtk/ -lgtk-1.3 \
+	-L$(GTK_DIR)/gdk/ -lgdk-1.3 \
+	$(GLIB_DIR)/libglib-1.3.a \
+	-L$(GL_LIB_DIR) -lgdi32 -lopengl32 -lglu32
+
+clean:: Makefile.win32
+	rm -f $(ALL_OBJECTS) ../quest.exe *.o */*.o */*/*.o
+

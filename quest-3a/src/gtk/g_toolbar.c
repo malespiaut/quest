@@ -45,9 +45,11 @@ static void NewButton(const char *pic,const char *cmd,int x,int y)
       &(gtk_widget_get_style(GTK_WIDGET(toolbar))->bg[GTK_STATE_NORMAL]),
       pic);
 
+#ifndef _MINGW32 /* TODO */
    pm=gtk_pixmap_new(p,NULL);
    gtk_widget_show(pm);
    gtk_container_add(GTK_CONTAINER(b),pm);
+#endif
    
    gtk_widget_show(b);
    gtk_table_attach(GTK_TABLE(tb),b,

@@ -16,6 +16,14 @@ int Sys_Exists(const char *fname)
    return 0;
 }
 
+#ifdef _MINGW32
+/* TODO */
+double Sys_Time(void)
+{
+   return 0;
+}
+#else
+
 #include <sys/time.h>
 #include <time.h>
 #include <unistd.h>
@@ -34,4 +42,5 @@ static int base=-1;
 
     return tv.tv_sec+((double)tv.tv_usec)/1000000.0;
 }
+#endif
 
